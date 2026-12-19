@@ -118,7 +118,7 @@ export default function ProgressPage() {
   };
 
   return (
-    <div className="max-w-[1069px] mx-auto px-4 sm:px-8 pt-10 sm:pt-14 pb-[136px]">
+    <div className="max-w-[1069px] mx-auto px-4 sm:px-8 pt-8 sm:pt-14 pb-[180px] md:pb-[136px]">
       <SectionHeader
         eyebrow="Progress"
         title="Measure what moves."
@@ -177,7 +177,7 @@ export default function ProgressPage() {
               role="tab"
               aria-selected={tab === item.id}
               onClick={() => setTab(item.id)}
-              className={`shrink-0 h-[36px] px-3.5 sm:px-4 rounded-full type-tab transition-colors whitespace-nowrap ${
+              className={`shrink-0 h-[42px] sm:h-[38px] px-4 rounded-full type-tab transition-colors whitespace-nowrap ${
                 tab === item.id
                   ? "bg-primary text-on-primary"
                   : "text-ink-inactive hover:text-ink"
@@ -208,7 +208,7 @@ export default function ProgressPage() {
             </button>
             <button
               type="button"
-              onClick={() => navigate("/")}
+              onClick={() => navigate("/log")}
               className="h-[44px] px-5 rounded-full border border-hairline bg-canvas hover:border-ink type-button-link text-ink inline-flex items-center gap-2 transition-colors"
             >
               Log a session
@@ -227,7 +227,7 @@ export default function ProgressPage() {
                   key={name}
                   type="button"
                   onClick={() => setSelectedExercise(name)}
-                  className={`h-[34px] px-3.5 rounded-full border type-tab transition-colors ${
+                  className={`h-[40px] sm:h-[36px] px-4 rounded-full border type-tab transition-colors ${
                     activeExerciseName === name
                       ? "bg-primary text-on-primary border-primary"
                       : "border-hairline bg-track text-ink-inactive hover:text-ink hover:border-ink"
@@ -526,7 +526,7 @@ export default function ProgressPage() {
         onGhost={() => navigate("/data")}
         primaryLabel="Log a workout"
         primaryIcon={<Dumbbell size={16} strokeWidth={1.7} aria-hidden="true" />}
-        onPrimary={() => navigate("/")}
+        onPrimary={() => navigate("/log")}
       />
     </div>
   );

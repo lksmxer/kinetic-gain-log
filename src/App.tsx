@@ -1,15 +1,42 @@
-import { HashRouter, Routes, Route } from "react-router-dom";
+import { HashRouter, Routes, Route, useLocation } from "react-router-dom";
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "@/hooks/use-theme";
 import { WorkoutStoreProvider } from "@/lib/store";
 import { RestTimerProvider } from "@/hooks/use-rest-timer";
 import { DriveSyncProvider } from "@/hooks/use-drive-sync";
 import { AppShell } from "@/components/AppShell";
+import LandingPage from "@/pages/LandingPage";
 import LogPage from "@/pages/LogPage";
 import HistoryPage from "@/pages/HistoryPage";
 import TimerPage from "@/pages/TimerPage";
 import ProgressPage from "@/pages/ProgressPage";
 import DataPage from "@/pages/DataPage";
+
+function ShellRoutes() {
+  const location = useLocation();
+  const isLanding = location.pathname === "/";
+
+  if (isLanding) {
+    return (
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+      </Routes>
+    );
+  }
+
+  return (
+    <AppShell>
+      <Routes>
+        <Route path="/log" element={<LogPage />} />
+        <Route path="/history" element={<HistoryPage />} />
+        <Route path="/timer" element={<TimerPage />} />
+        <Route path="/progress" element={<ProgressPage />} />
+        <Route path="/data" element={<DataPage />} />
+        <Route path="*" element={<LogPage />} />
+      </Routes>
+    </AppShell>
+  );
+}
 
 const App = () => (
   <ThemeProvider defaultTheme="dark">
@@ -18,16 +45,7 @@ const App = () => (
         <DriveSyncProvider>
           <Toaster />
           <HashRouter>
-            <AppShell>
-              <Routes>
-                <Route path="/" element={<LogPage />} />
-                <Route path="/history" element={<HistoryPage />} />
-                <Route path="/timer" element={<TimerPage />} />
-                <Route path="/progress" element={<ProgressPage />} />
-                <Route path="/data" element={<DataPage />} />
-                <Route path="*" element={<LogPage />} />
-              </Routes>
-            </AppShell>
+            <ShellRoutes />
           </HashRouter>
         </DriveSyncProvider>
       </RestTimerProvider>

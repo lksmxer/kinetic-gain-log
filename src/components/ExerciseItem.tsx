@@ -127,7 +127,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
               onChange={handleNameChange}
               placeholder="Exercise name"
               aria-label="Exercise name"
-              className="w-full h-[42px] px-3.5 rounded-md border border-hairline bg-track type-title text-ink placeholder:text-ink-muted focus:border-ink"
+              className="w-full h-[44px] px-3.5 rounded-md border border-hairline bg-track type-title text-ink placeholder:text-ink-muted focus:border-ink"
             />
             <datalist id={datalistId}>
               {suggestions.map((name) => (
@@ -162,7 +162,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
                 aria-label={showWarmupSets ? "Hide warm-up sets" : "Show warm-up sets"}
                 aria-expanded={showWarmupSets}
                 className={cn(
-                  "h-[36px] w-[36px] rounded-full border inline-flex items-center justify-center transition-colors",
+                  "h-[40px] w-[40px] rounded-full border inline-flex items-center justify-center transition-colors",
                   showWarmupSets
                     ? "bg-primary text-on-primary border-primary"
                     : "border-hairline bg-track text-ink-inactive hover:text-ink hover:border-ink"
@@ -177,7 +177,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
               onClick={() => setExpanded((prev) => !prev)}
               aria-label={expanded ? "Collapse exercise" : "Expand exercise"}
               aria-expanded={expanded}
-              className="h-[36px] w-[36px] rounded-full border border-hairline bg-track text-ink-inactive hover:text-ink hover:border-ink inline-flex items-center justify-center transition-colors"
+              className="h-[40px] w-[40px] rounded-full border border-hairline bg-track text-ink-inactive hover:text-ink hover:border-ink inline-flex items-center justify-center transition-colors"
             >
               {expanded ? (
                 <ChevronUp size={16} strokeWidth={1.6} aria-hidden="true" />
@@ -190,7 +190,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
               type="button"
               onClick={() => onDelete(exercise.id)}
               aria-label="Delete exercise"
-              className="h-[36px] w-[36px] rounded-full border border-hairline bg-track text-ink-inactive hover:text-danger hover:border-danger inline-flex items-center justify-center transition-colors"
+              className="h-[40px] w-[40px] rounded-full border border-hairline bg-track text-ink-inactive hover:text-danger hover:border-danger inline-flex items-center justify-center transition-colors"
             >
               <Trash2 size={15} strokeWidth={1.6} aria-hidden="true" />
             </button>
@@ -259,7 +259,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
               <button
                 type="button"
                 onClick={addSet}
-                className="h-[40px] px-4 rounded-full border border-dashed border-hairline hover:border-ink bg-track hover:bg-toggle type-button-link text-ink inline-flex items-center justify-center gap-2 transition-colors sm:w-auto"
+                className="h-[44px] px-4 rounded-full border border-dashed border-hairline hover:border-ink bg-track hover:bg-toggle type-button-link text-ink inline-flex items-center justify-center gap-2 transition-colors sm:w-auto"
               >
                 <Plus size={15} strokeWidth={1.7} aria-hidden="true" />
                 Add Set
@@ -271,7 +271,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
                 onChange={handleNotesChange}
                 placeholder="Exercise note (optional)"
                 aria-label="Exercise note"
-                className="w-full sm:w-auto sm:flex-1 h-[40px] shrink-0 px-3.5 rounded-md border border-hairline bg-track type-body-sm text-ink placeholder:text-ink-muted"
+                className="w-full sm:w-auto sm:flex-1 h-[44px] shrink-0 px-3.5 rounded-md border border-hairline bg-track type-body-sm text-ink placeholder:text-ink-muted"
               />
             </div>
           </div>
@@ -334,8 +334,8 @@ const SetRow: React.FC<SetRowProps> = memo(({ set, index, unit, onChange, onDele
         set.completed ? "surface-accent-tint" : "border-hairline bg-track"
       )}
     >
-      <div className="grid grid-cols-[auto_24px_1fr_1fr_auto] md:grid-cols-[44px_32px_100px_88px_1fr_1fr_36px] gap-2.5 md:gap-3 items-center">
-        <div className="flex justify-center">
+      <div className="grid grid-cols-[auto_24px_1fr_1fr_auto] md:grid-cols-[44px_32px_100px_88px_1fr_1fr_36px] gap-2 md:gap-3 items-center">
+        <div className="flex items-center justify-center min-h-[40px] min-w-[40px]">
           <Checkbox
             checked={set.completed}
             onCheckedChange={handleComplete}
@@ -358,7 +358,7 @@ const SetRow: React.FC<SetRowProps> = memo(({ set, index, unit, onChange, onDele
             onChange={(e) => handleNumberChange(e, "weight")}
             placeholder={unit}
             aria-label={`Weight for set ${index + 1}`}
-            className="w-full h-[38px] px-2 text-center rounded-sm border border-hairline bg-canvas type-body-sm text-ink tabular-nums placeholder:text-ink-muted"
+            className="w-full h-[44px] px-2 text-center rounded-sm border border-hairline bg-canvas type-body-sm text-ink tabular-nums placeholder:text-ink-muted"
           />
         </div>
 
@@ -371,7 +371,7 @@ const SetRow: React.FC<SetRowProps> = memo(({ set, index, unit, onChange, onDele
             onChange={(e) => handleNumberChange(e, "reps")}
             placeholder="#"
             aria-label={`Reps for set ${index + 1}`}
-            className="w-full h-[38px] px-2 text-center rounded-sm border border-hairline bg-canvas type-body-sm text-ink tabular-nums placeholder:text-ink-muted"
+            className="w-full h-[44px] px-2 text-center rounded-sm border border-hairline bg-canvas type-body-sm text-ink tabular-nums placeholder:text-ink-muted"
           />
         </div>
 
@@ -413,7 +413,7 @@ const SetRow: React.FC<SetRowProps> = memo(({ set, index, unit, onChange, onDele
             type="button"
             onClick={() => onDelete(set.id)}
             aria-label={`Delete set ${index + 1}`}
-            className="h-[32px] w-[32px] rounded-full text-ink-muted hover:text-danger hover:bg-toggle inline-flex items-center justify-center transition-colors"
+            className="h-[38px] w-[38px] rounded-full text-ink-muted hover:text-danger hover:bg-toggle inline-flex items-center justify-center transition-colors"
           >
             <Minus size={14} strokeWidth={1.8} aria-hidden="true" />
           </button>

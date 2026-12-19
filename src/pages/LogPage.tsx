@@ -143,10 +143,10 @@ export default function LogPage() {
   };
 
   const actionChip =
-    "h-[38px] px-3.5 rounded-full border border-hairline bg-track hover:border-ink type-tab text-ink-inactive hover:text-ink inline-flex items-center gap-1.5 transition-colors whitespace-nowrap disabled:opacity-40";
+    "min-h-[42px] sm:h-[38px] px-3.5 rounded-full border border-hairline bg-track hover:border-ink type-tab text-ink-inactive hover:text-ink inline-flex items-center gap-1.5 transition-colors whitespace-nowrap disabled:opacity-40";
 
   return (
-    <div className="max-w-[1069px] mx-auto px-4 sm:px-8 pt-8 sm:pt-12 pb-[136px]">
+    <div className="max-w-[1069px] mx-auto px-4 sm:px-8 pt-6 sm:pt-12 pb-[180px] md:pb-[136px]">
       {/* Session Header */}
       <div className="flex flex-col gap-5">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -158,7 +158,7 @@ export default function LogPage() {
               onChange={(e) => setActiveDraft((prev) => ({ ...prev, name: e.target.value }))}
               placeholder="Workout name"
               aria-label="Workout name"
-              className="w-full type-heading-lg text-ink bg-transparent border-none p-0 focus:outline-none placeholder:text-ink-muted"
+              className="w-full min-h-[44px] type-heading-lg text-ink bg-transparent border-none p-0 focus:outline-none placeholder:text-ink-muted"
             />
           </div>
 
@@ -168,7 +168,7 @@ export default function LogPage() {
               value={activeDraft.date}
               onChange={(e) => setActiveDraft((prev) => ({ ...prev, date: e.target.value }))}
               aria-label="Workout date"
-              className="h-[42px] px-3.5 rounded-md border border-hairline bg-track type-body-sm text-ink tabular-nums"
+              className="h-[44px] px-3.5 rounded-md border border-hairline bg-track type-body-sm text-ink tabular-nums"
             />
           </div>
         </div>

@@ -43,7 +43,7 @@ export default function HistoryPage() {
     const found = workouts.find((w) => w.id === id);
     if (!found) return;
     loadWorkoutIntoDraft(found);
-    navigate("/");
+    navigate("/log");
   };
 
   const handleRepeat = (id: string) => {
@@ -54,7 +54,7 @@ export default function HistoryPage() {
       title: "Template loaded",
       description: `Ready to repeat ${found.name}.`,
     });
-    navigate("/");
+    navigate("/log");
   };
 
   const handleDelete = (id: string, name: string) => {
@@ -71,15 +71,15 @@ export default function HistoryPage() {
   };
 
   return (
-    <div className="max-w-[1069px] mx-auto px-4 sm:px-8 pt-10 sm:pt-14 pb-20">
+    <div className="max-w-[1069px] mx-auto px-4 sm:px-8 pt-8 sm:pt-14 pb-[110px] md:pb-20">
       <SectionHeader
         eyebrow="History"
         title="Every session logged."
         intro="Search, reopen, repeat, or export past training blocks."
       />
 
-      {/* Streak + 7-day Calendar (exact APEX GymTracker pattern) */}
-      <div className="mt-10 rounded-md border border-hairline bg-canvas p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+      {/* Streak + 7-day Calendar (grid-cols-7 prevents clipping on narrow phones) */}
+      <div className="mt-10 rounded-md border border-hairline bg-canvas p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
         <div>
           <p className="type-mono text-ink-eyebrow">Training streak</p>
           <p className="type-heading-md text-ink tabular-nums mt-1">
@@ -90,12 +90,12 @@ export default function HistoryPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <div className="grid grid-cols-7 gap-1.5 w-full sm:w-auto sm:flex sm:items-center sm:gap-2">
           {last7.map((day) => (
-            <div key={day.date} className="flex flex-col items-center gap-1.5 shrink-0">
+            <div key={day.date} className="flex flex-col items-center gap-1.5 min-w-0">
               <span
                 title={`${day.date}: ${day.count} session${day.count === 1 ? "" : "s"}`}
-                className={`w-10 h-10 rounded-full inline-flex items-center justify-center type-tab transition-colors ${
+                className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full inline-flex items-center justify-center type-tab transition-colors ${
                   day.done
                     ? "bg-primary text-on-primary"
                     : "bg-track border border-hairline text-ink-inactive"
@@ -128,7 +128,7 @@ export default function HistoryPage() {
         </div>
         <button
           type="button"
-          onClick={() => navigate("/")}
+          onClick={() => navigate("/log")}
           className="h-[46px] px-5 rounded-full bg-primary text-on-primary type-button inline-flex items-center justify-center gap-2 hover:brightness-95 transition shrink-0"
         >
           <Plus size={16} strokeWidth={1.7} aria-hidden="true" />
@@ -188,7 +188,7 @@ export default function HistoryPage() {
                     <button
                       type="button"
                       onClick={() => handleOpen(workout.id)}
-                      className="h-[36px] px-3.5 rounded-full border border-hairline bg-track hover:border-ink type-tab text-ink inline-flex items-center gap-1.5 transition-colors"
+                      className="h-[42px] sm:h-[38px] px-4 rounded-full border border-hairline bg-track hover:border-ink type-tab text-ink inline-flex items-center gap-1.5 transition-colors"
                     >
                       <FolderOpen size={14} strokeWidth={1.6} aria-hidden="true" />
                       Open
@@ -196,7 +196,7 @@ export default function HistoryPage() {
                     <button
                       type="button"
                       onClick={() => handleRepeat(workout.id)}
-                      className="h-[36px] px-3.5 rounded-full border border-hairline bg-track hover:border-ink type-tab text-ink-inactive hover:text-ink inline-flex items-center gap-1.5 transition-colors"
+                      className="h-[42px] sm:h-[38px] px-4 rounded-full border border-hairline bg-track hover:border-ink type-tab text-ink-inactive hover:text-ink inline-flex items-center gap-1.5 transition-colors"
                     >
                       <Copy size={14} strokeWidth={1.6} aria-hidden="true" />
                       Repeat
@@ -205,7 +205,7 @@ export default function HistoryPage() {
                       type="button"
                       onClick={() => downloadWorkout(workout)}
                       aria-label={`Export ${workout.name}`}
-                      className="h-[36px] w-[36px] rounded-full border border-hairline bg-track hover:border-ink text-ink-inactive hover:text-ink inline-flex items-center justify-center transition-colors"
+                      className="h-[42px] w-[42px] sm:h-[38px] sm:w-[38px] rounded-full border border-hairline bg-track hover:border-ink text-ink-inactive hover:text-ink inline-flex items-center justify-center transition-colors"
                     >
                       <Download size={14} strokeWidth={1.6} aria-hidden="true" />
                     </button>
@@ -213,7 +213,7 @@ export default function HistoryPage() {
                       type="button"
                       onClick={() => handleDelete(workout.id, workout.name)}
                       aria-label={isConfirming ? `Confirm delete ${workout.name}` : `Delete ${workout.name}`}
-                      className={`h-[36px] px-3 rounded-full border type-tab inline-flex items-center gap-1.5 transition-colors ${
+                      className={`h-[42px] sm:h-[38px] px-3.5 rounded-full border type-tab inline-flex items-center gap-1.5 transition-colors ${
                         isConfirming
                           ? "bg-primary text-on-primary border-primary"
                           : "border-hairline bg-track text-ink-inactive hover:text-danger hover:border-danger"
