@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- KineticLog 3-bar stepped mark in pale lime (#dafa9c), centered inside adaptive safe zone -->
+    <path
+        android:fillColor="#DAFA9C"
+        android:pathData="M34.5,33 L73.5,33 A4.5,4.5 0 0 1 73.5,42 L34.5,42 A4.5,4.5 0 0 1 34.5,33 Z" />
+    <path
+        android:fillColor="#DAFA9C"
+        android:pathData="M34.5,49.5 L61.5,49.5 A4.5,4.5 0 0 1 61.5,58.5 L34.5,58.5 A4.5,4.5 0 0 1 34.5,49.5 Z" />
+    <path
+        android:fillColor="#DAFA9C"
+        android:pathData="M34.5,66 L49.5,66 A4.5,4.5 0 0 1 49.5,75 L34.5,75 A4.5,4.5 0 0 1 34.5,66 Z" />
+</vector>

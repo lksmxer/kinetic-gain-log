@@ -161,7 +161,7 @@ export default function DataPage() {
   };
 
   const rowBtn =
-    "h-[40px] px-4 rounded-full border border-hairline bg-track hover:border-ink type-button-link text-ink inline-flex items-center gap-2 transition-colors whitespace-nowrap disabled:opacity-40";
+    "h-[44px] px-4 rounded-full border border-hairline bg-track hover:border-ink type-button-link text-ink inline-flex items-center gap-2 transition-colors whitespace-nowrap disabled:opacity-40";
 
   const statusBadge = () => {
     if (status === "syncing") {
@@ -201,7 +201,7 @@ export default function DataPage() {
   };
 
   return (
-    <div className="max-w-[660px] mx-auto px-4 sm:px-8 pt-10 sm:pt-14 pb-24">
+    <div className="max-w-[660px] mx-auto px-4 sm:px-8 pt-8 sm:pt-14 pb-[110px] md:pb-24">
       <SectionHeader
         eyebrow="Data & sync"
         title="Your data, your control."
@@ -354,7 +354,7 @@ export default function DataPage() {
                       setConfirmPull(false);
                       pullReplaceFromDrive();
                     }}
-                    className={`h-[40px] px-4 rounded-full border type-button-link inline-flex items-center gap-2 transition-colors ${
+                    className={`h-[44px] px-4 rounded-full border type-button-link inline-flex items-center gap-2 transition-colors ${
                       confirmPull
                         ? "bg-primary text-on-primary border-primary"
                         : "border-hairline bg-track hover:border-ink text-ink"
@@ -388,36 +388,38 @@ export default function DataPage() {
                     value={clientIdDraft}
                     onChange={(e) => setClientIdDraft(e.target.value)}
                     placeholder="123456789-abc.apps.googleusercontent.com"
-                    className="flex-1 h-[40px] px-3 rounded-sm border border-hairline bg-canvas type-body-sm font-mono text-ink placeholder:text-ink-muted"
+                    className="w-full sm:flex-1 h-[44px] shrink-0 px-3 rounded-sm border border-hairline bg-canvas type-body-sm font-mono text-ink placeholder:text-ink-muted"
                   />
                   <button
                     type="button"
                     onClick={handleSaveClientId}
-                    className="h-[40px] px-4 rounded-full border border-hairline bg-canvas hover:border-ink type-button-link text-ink transition-colors shrink-0"
+                    className="h-[44px] px-5 rounded-full border border-hairline bg-canvas hover:border-ink type-button-link text-ink transition-colors shrink-0"
                   >
                     Save ID
                   </button>
                 </div>
 
-                <div className="text-ink-muted type-body-sm space-y-1.5 pt-1">
+                <div className="text-ink-muted type-body-sm space-y-2 pt-1">
                   <p className="type-mono text-ink-eyebrow">Quick setup (3 steps)</p>
-                  <ol className="list-decimal list-inside space-y-1">
+                  <ol className="list-decimal list-inside space-y-1.5">
                     <li>Enable the Google Drive API in Google Cloud Console.</li>
                     <li>Create an OAuth 2.0 Client ID (Web application).</li>
-                    <li className="flex flex-wrap items-center gap-1.5">
-                      <span>Add authorized JavaScript origin:</span>
-                      <code className="font-mono text-xs text-ink bg-canvas border border-hairline px-2 py-0.5 rounded-xs">
-                        {origin}
-                      </code>
-                      <button
-                        type="button"
-                        onClick={handleCopyOrigin}
-                        aria-label="Copy origin URL"
-                        className="inline-flex items-center gap-1 type-key text-primary hover:underline"
-                      >
-                        {copiedOrigin ? <Check size={12} /> : <Copy size={12} />}
-                        {copiedOrigin ? "Copied" : "Copy"}
-                      </button>
+                    <li>
+                      Add authorized JavaScript origin:
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <code className="font-mono text-xs text-ink bg-canvas border border-hairline px-2.5 py-2 rounded-xs break-all">
+                          {origin}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={handleCopyOrigin}
+                          aria-label="Copy origin URL"
+                          className="h-[36px] px-3.5 rounded-full border border-hairline bg-canvas hover:border-ink inline-flex items-center gap-1.5 type-tab text-primary transition-colors"
+                        >
+                          {copiedOrigin ? <Check size={13} /> : <Copy size={13} />}
+                          {copiedOrigin ? "Copied" : "Copy"}
+                        </button>
+                      </div>
                     </li>
                   </ol>
                 </div>
@@ -466,7 +468,7 @@ export default function DataPage() {
                 key={unitOpt}
                 type="button"
                 onClick={() => updateSettings({ unit: unitOpt })}
-                className={`h-[32px] px-4 rounded-full type-tab uppercase transition-colors ${
+                className={`h-[38px] px-4 rounded-full type-tab uppercase transition-colors ${
                   settings.unit === unitOpt
                     ? "bg-primary text-on-primary"
                     : "text-ink-inactive hover:text-ink"
@@ -487,7 +489,7 @@ export default function DataPage() {
             <button
               type="button"
               onClick={() => setTheme("dark")}
-              className={`h-[32px] px-3.5 rounded-full type-tab inline-flex items-center gap-1.5 transition-colors ${
+              className={`h-[38px] px-3.5 rounded-full type-tab inline-flex items-center gap-1.5 transition-colors ${
                 theme === "dark"
                   ? "bg-primary text-on-primary"
                   : "text-ink-inactive hover:text-ink"
@@ -499,7 +501,7 @@ export default function DataPage() {
             <button
               type="button"
               onClick={() => setTheme("light")}
-              className={`h-[32px] px-3.5 rounded-full type-tab inline-flex items-center gap-1.5 transition-colors ${
+              className={`h-[38px] px-3.5 rounded-full type-tab inline-flex items-center gap-1.5 transition-colors ${
                 theme === "light"
                   ? "bg-primary text-on-primary"
                   : "text-ink-inactive hover:text-ink"
@@ -603,7 +605,7 @@ export default function DataPage() {
           <button
             type="button"
             onClick={handleLoadDemo}
-            className={`h-[40px] px-4 rounded-full border type-button-link inline-flex items-center gap-2 transition-colors ${
+            className={`h-[44px] px-4 rounded-full border type-button-link inline-flex items-center gap-2 transition-colors ${
               confirmDemo
                 ? "bg-primary text-on-primary border-primary"
                 : "border-hairline bg-track hover:border-ink text-ink"
@@ -619,7 +621,7 @@ export default function DataPage() {
           <button
             type="button"
             onClick={handleClear}
-            className={`h-[40px] px-4 rounded-full border type-button-link inline-flex items-center gap-2 transition-colors ${
+            className={`h-[44px] px-4 rounded-full border type-button-link inline-flex items-center gap-2 transition-colors ${
               confirmClear
                 ? "bg-primary text-on-primary border-primary"
                 : "border-hairline bg-track hover:border-danger text-ink-inactive hover:text-danger"
@@ -646,7 +648,7 @@ export default function DataPage() {
                 setPendingVault(null);
                 setMessage("Backup merged into your library.");
               }}
-              className="h-[40px] px-5 rounded-full bg-primary text-on-primary type-button"
+              className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button"
             >
               Merge library
             </button>
@@ -687,7 +689,7 @@ export default function DataPage() {
                 setPendingWorkout(null);
                 setMessage(`Saved ${pendingWorkout.name} to history.`);
               }}
-              className="h-[40px] px-5 rounded-full bg-primary text-on-primary type-button"
+              className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button"
             >
               Save to history
             </button>
@@ -696,7 +698,7 @@ export default function DataPage() {
               onClick={() => {
                 importSingleWorkout(pendingWorkout, "open");
                 setPendingWorkout(null);
-                navigate("/");
+                navigate("/log");
               }}
               className={rowBtn}
             >
@@ -724,7 +726,7 @@ export default function DataPage() {
       <DriveBrowserDialog
         open={driveBrowserOpen}
         onOpenChange={setDriveBrowserOpen}
-        onLoaded={() => navigate("/")}
+        onLoaded={() => navigate("/log")}
       />
     </div>
   );

@@ -49,7 +49,7 @@ export default function TimerPage() {
   };
 
   return (
-    <div className="max-w-[660px] mx-auto px-4 sm:px-8 pt-10 sm:pt-14 pb-20">
+    <div className="max-w-[660px] mx-auto px-4 sm:px-8 pt-8 sm:pt-14 pb-[110px] md:pb-20">
       <SectionHeader
         eyebrow="Rest timer"
         title="Stay on the clock."
@@ -147,7 +147,7 @@ export default function TimerPage() {
                 key={preset}
                 type="button"
                 onClick={() => selectPreset(preset)}
-                className={`h-[38px] px-4 rounded-full border type-tab tabular-nums transition-colors ${
+                className={`h-[44px] px-4 rounded-full border type-tab tabular-nums transition-colors ${
                   active
                     ? "bg-primary text-on-primary border-primary"
                     : "border-hairline bg-track text-ink-inactive hover:text-ink hover:border-ink"
@@ -164,7 +164,7 @@ export default function TimerPage() {
           <button
             type="button"
             onClick={() => setSoundEnabled(!soundEnabled)}
-            className="h-[38px] px-4 rounded-full border border-hairline bg-track hover:border-ink type-tab text-ink inline-flex items-center gap-2 transition-colors"
+            className="h-[44px] px-4 rounded-full border border-hairline bg-track hover:border-ink type-tab text-ink inline-flex items-center gap-2 transition-colors"
           >
             {soundEnabled ? (
               <Volume2 size={15} strokeWidth={1.6} className="text-primary" aria-hidden="true" />
@@ -179,7 +179,7 @@ export default function TimerPage() {
               type="button"
               onClick={handleEnableNotifications}
               disabled={notifStatus === "granted"}
-              className="h-[38px] px-4 rounded-full border border-hairline bg-track hover:border-ink type-tab text-ink-inactive hover:text-ink inline-flex items-center gap-2 transition-colors disabled:opacity-70"
+              className="h-[44px] px-4 rounded-full border border-hairline bg-track hover:border-ink type-tab text-ink-inactive hover:text-ink inline-flex items-center gap-2 transition-colors disabled:opacity-70"
             >
               <Bell size={15} strokeWidth={1.6} aria-hidden="true" />
               {notifStatus === "granted"
