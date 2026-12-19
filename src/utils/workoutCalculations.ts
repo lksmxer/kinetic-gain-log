@@ -76,13 +76,17 @@ const WARMUP_PROTOCOL = [
   { percentage: 0.9, reps: 3 },
 ];
 
-export const generateWarmupSets = (workingWeight: number): { weight: number; reps: number }[] => {
+export const generateWarmupSets = (
+  workingWeight: number,
+  rounding: number = 5
+): { weight: number; reps: number }[] => {
+  const step = rounding > 0 ? rounding : 5;
   const numSets = WARMUP_PROTOCOL.length;
   const warmupSets = new Array(numSets);
   for (let i = 0; i < numSets; i++) {
     const set = WARMUP_PROTOCOL[i];
     warmupSets[i] = {
-      weight: Math.round((workingWeight * set.percentage) / 5) * 5,
+      weight: Math.round((workingWeight * set.percentage) / step) * step,
       reps: set.reps,
     };
   }

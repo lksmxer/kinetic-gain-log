@@ -34,6 +34,11 @@ const DEFAULT_SETTINGS: AppSettings = {
   unit: "kg",
   autoSync: true,
   driveClientId: undefined,
+  defaultRestSeconds: 90,
+  autoStartTimer: false,
+  timerSound: true,
+  timerHaptics: true,
+  warmupRounding: 5,
 };
 
 export function createBlankWorkout(unit: AppSettings["unit"] = "kg", name: string = "New Workout"): Workout {
@@ -113,6 +118,11 @@ function loadInitialState(): PersistedState {
       unit: result.data.settings?.unit ?? DEFAULT_SETTINGS.unit,
       autoSync: result.data.settings?.autoSync ?? DEFAULT_SETTINGS.autoSync,
       driveClientId: result.data.settings?.driveClientId,
+      defaultRestSeconds: result.data.settings?.defaultRestSeconds ?? DEFAULT_SETTINGS.defaultRestSeconds,
+      autoStartTimer: result.data.settings?.autoStartTimer ?? DEFAULT_SETTINGS.autoStartTimer,
+      timerSound: result.data.settings?.timerSound ?? DEFAULT_SETTINGS.timerSound,
+      timerHaptics: result.data.settings?.timerHaptics ?? DEFAULT_SETTINGS.timerHaptics,
+      warmupRounding: result.data.settings?.warmupRounding ?? DEFAULT_SETTINGS.warmupRounding,
     };
     return {
       workouts: sortWorkouts(result.data.workouts),
@@ -323,6 +333,12 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
             settings: {
               ...prev.settings,
               unit: vault.settings?.unit ?? prev.settings.unit,
+              defaultRestSeconds:
+                vault.settings?.defaultRestSeconds ?? prev.settings.defaultRestSeconds,
+              autoStartTimer: vault.settings?.autoStartTimer ?? prev.settings.autoStartTimer,
+              timerSound: vault.settings?.timerSound ?? prev.settings.timerSound,
+              timerHaptics: vault.settings?.timerHaptics ?? prev.settings.timerHaptics,
+              warmupRounding: vault.settings?.warmupRounding ?? prev.settings.warmupRounding,
             },
           };
         }
@@ -386,9 +402,24 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
       settings: {
         unit: state.settings.unit,
         autoSync: state.settings.autoSync,
+        defaultRestSeconds: state.settings.defaultRestSeconds,
+        autoStartTimer: state.settings.autoStartTimer,
+        timerSound: state.settings.timerSound,
+        timerHaptics: state.settings.timerHaptics,
+        warmupRounding: state.settings.warmupRounding,
       },
     };
-  }, [state.workouts, state.deleted, state.settings.unit, state.settings.autoSync]);
+  }, [
+    state.workouts,
+    state.deleted,
+    state.settings.unit,
+    state.settings.autoSync,
+    state.settings.defaultRestSeconds,
+    state.settings.autoStartTimer,
+    state.settings.timerSound,
+    state.settings.timerHaptics,
+    state.settings.warmupRounding,
+  ]);
 
   const value = useMemo<WorkoutStoreContextValue>(
     () => ({

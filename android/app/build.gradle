@@ -2,7 +2,7 @@ apply plugin: 'com.android.application'
 
 def envVersionName = System.getenv("VERSION_NAME")
 def envVersionCode = System.getenv("VERSION_CODE")
-def parsedVersionCode = envVersionCode ? envVersionCode.toInteger() : 20000
+def parsedVersionCode = envVersionCode ? envVersionCode.toInteger() : 20100
 def releaseKeystore = file("release-key.jks")
 def hasReleaseSigning = releaseKeystore.exists() && System.getenv("KEYSTORE_PASSWORD") && System.getenv("KEY_ALIAS") && System.getenv("KEY_PASSWORD")
 
@@ -14,7 +14,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode parsedVersionCode
-        versionName envVersionName ?: "2.0.0"
+        versionName envVersionName ?: "2.1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -29,6 +29,9 @@ android {
                 storePassword System.getenv("KEYSTORE_PASSWORD")
                 keyAlias System.getenv("KEY_ALIAS")
                 keyPassword System.getenv("KEY_PASSWORD")
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
     }
@@ -36,8 +39,11 @@ android {
         release {
             // Uses release keystore when CI secrets are present; otherwise falls back to debug signing so APKs are installable immediately.
             signingConfig hasReleaseSigning ? signingConfigs.release : signingConfigs.debug
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            debuggable false
+            jniDebuggable false
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }

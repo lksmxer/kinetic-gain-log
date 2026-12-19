@@ -1,17 +1,35 @@
 {
   "name": "KineticLog — Strength & Workout Tracker",
   "short_name": "KineticLog",
-  "description": "Local-first strength and workout tracker with RIR/RPE logging, warm-up ramps, rest timer, progress analytics, and optional Google Drive sync.",
+  "description": "Local-first strength and workout tracker with RIR/RPE logging, warm-up ramps, rest timer, progress analytics, settings menu, and optional Google Drive sync.",
   "start_url": "./#/log",
   "display": "standalone",
-  "background_color": "#0f0f0f",
-  "theme_color": "#0f0f0f",
+  "background_color": "#08070c",
+  "theme_color": "#08070c",
   "icons": [
     {
       "src": "./favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

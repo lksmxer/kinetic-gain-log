@@ -42,10 +42,18 @@ export const deletedRecordSchema = z.object({
 
 export type DeletedRecord = z.infer<typeof deletedRecordSchema>;
 
+export const warmupRoundingSchema = z.union([z.literal(2.5), z.literal(5)]);
+export type WarmupRounding = z.infer<typeof warmupRoundingSchema>;
+
 export const appSettingsSchema = z.object({
   unit: weightUnitSchema,
   autoSync: z.boolean(),
   driveClientId: z.string().optional(),
+  defaultRestSeconds: z.number().min(15).max(600).optional(),
+  autoStartTimer: z.boolean().optional(),
+  timerSound: z.boolean().optional(),
+  timerHaptics: z.boolean().optional(),
+  warmupRounding: warmupRoundingSchema.optional(),
 });
 
 export type AppSettings = z.infer<typeof appSettingsSchema>;

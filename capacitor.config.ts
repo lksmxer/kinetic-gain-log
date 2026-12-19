@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: "KineticLog",
   webDir: "dist",
   android: {
-    backgroundColor: "#0f0f0f",
+    backgroundColor: "#08070c",
   },
 };
 

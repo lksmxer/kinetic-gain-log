@@ -15,12 +15,12 @@ export default {
     },
     extend: {
       fontFamily: {
-        display: ["'Reddit Sans'", "system-ui", "-apple-system", "sans-serif"],
-        sans: ["'Reddit Sans'", "system-ui", "-apple-system", "sans-serif"],
+        display: ["'Space Grotesk'", "system-ui", "-apple-system", "sans-serif"],
+        sans: ["'Plus Jakarta Sans'", "system-ui", "-apple-system", "sans-serif"],
         mono: ["'JetBrains Mono'", "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
       },
       colors: {
-        // APEX / jum.us.ci design tokens
+        // KineticLog Obsidian-Violet / Porcelain-Violet tokens
         canvas: "var(--canvas)",
         track: "var(--surface-track)",
         toggle: "var(--surface-toggle)",
@@ -37,6 +37,7 @@ export default {
         "ink-eyebrow": "var(--ink-eyebrow)",
         "on-primary": "var(--on-primary)",
         "on-primary-muted": "var(--on-primary-muted)",
+        "accent-text": "var(--primary-bright)",
         "accent-mid": "var(--accent-mid)",
         "accent-dim": "var(--accent-dim)",
         danger: "var(--danger)",
@@ -77,11 +78,12 @@ export default {
         },
       },
       borderRadius: {
-        xs: "5px",
-        sm: "8px",
+        xs: "6px",
+        sm: "10px",
         md: "12px",
         lg: "16px",
-        xl: "24px",
+        xl: "20px",
+        "2xl": "24px",
         pill: "60px",
         full: "9999px",
       },
@@ -90,8 +92,8 @@ export default {
         "section-lg": "96px",
       },
       boxShadow: {
-        "up-bar": "0 -8px 28px rgba(0, 0, 0, 0.45)",
-        stuck: "0 8px 24px rgba(0, 0, 0, 0.5)",
+        "up-bar": "0 -10px 30px rgba(8, 7, 12, 0.35)",
+        stuck: "0 12px 32px rgba(8, 7, 12, 0.45)",
       },
       keyframes: {
         "accordion-down": {

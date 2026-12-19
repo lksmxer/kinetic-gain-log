@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Cloud, FileJson, Loader2, RefreshCw, Search } from "lucide-react";
-import { DriveFileSummary } from "@/lib/googleDrive";
+import type { DriveFileSummary } from "@/lib/googleDrive";
 import { useDriveSync } from "@/hooks/use-drive-sync";
 import { useWorkoutStore } from "@/lib/store";
 import { importAnyWorkoutData } from "@/utils/fileUtils";
@@ -104,10 +104,10 @@ export const DriveBrowserDialog: React.FC<DriveBrowserDialogProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-canvas border border-hairline rounded-md max-w-[560px] text-ink p-6">
+      <DialogContent className="bg-canvas border border-hairline rounded-2xl max-w-[560px] text-ink p-6">
         <DialogHeader>
           <DialogTitle className="type-title text-ink flex items-center gap-2">
-            <Cloud size={18} strokeWidth={1.6} className="text-primary" aria-hidden="true" />
+            <Cloud size={18} strokeWidth={1.7} className="text-accent-text" aria-hidden="true" />
             Google Drive files
           </DialogTitle>
           <DialogDescription className="type-body-sm text-ink-muted">
@@ -128,7 +128,7 @@ export const DriveBrowserDialog: React.FC<DriveBrowserDialogProps> = ({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search Drive files..."
               aria-label="Search Drive files"
-              className="w-full h-[40px] pl-9 pr-3 rounded-md border border-hairline bg-track type-body-sm text-ink placeholder:text-ink-muted"
+              className="w-full h-[40px] pl-9 pr-3 rounded-xl border border-hairline bg-track type-body-sm text-ink placeholder:text-ink-muted"
             />
           </div>
           <button
@@ -136,16 +136,16 @@ export const DriveBrowserDialog: React.FC<DriveBrowserDialogProps> = ({
             onClick={fetchFiles}
             disabled={loading}
             aria-label="Refresh Drive files"
-            className="h-[40px] w-[40px] rounded-md border border-hairline bg-track hover:border-ink text-ink-inactive hover:text-ink inline-flex items-center justify-center transition-colors disabled:opacity-50"
+            className="h-[40px] w-[40px] rounded-xl border border-hairline bg-track hover:bg-toggle text-ink-inactive hover:text-ink inline-flex items-center justify-center transition-colors disabled:opacity-50"
           >
             <RefreshCw size={15} className={loading ? "animate-spin" : ""} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="mt-3 max-h-[320px] overflow-y-auto border border-hairline rounded-md divide-y divide-hairline">
+        <div className="mt-3 max-h-[320px] overflow-y-auto border border-hairline rounded-xl divide-y divide-hairline bg-canvas">
           {loading ? (
             <div className="py-12 flex flex-col items-center justify-center gap-2 text-ink-muted type-body-sm">
-              <Loader2 size={20} className="animate-spin text-primary" aria-hidden="true" />
+              <Loader2 size={20} className="animate-spin text-accent-text" aria-hidden="true" />
               <span>Loading files from Drive...</span>
             </div>
           ) : error ? (
@@ -163,8 +163,8 @@ export const DriveBrowserDialog: React.FC<DriveBrowserDialogProps> = ({
                 <div className="flex items-start gap-3 min-w-0">
                   <FileJson
                     size={18}
-                    strokeWidth={1.5}
-                    className="text-ink-inactive shrink-0 mt-0.5"
+                    strokeWidth={1.6}
+                    className="text-accent-text shrink-0 mt-0.5"
                     aria-hidden="true"
                   />
                   <div className="min-w-0">
@@ -182,7 +182,7 @@ export const DriveBrowserDialog: React.FC<DriveBrowserDialogProps> = ({
                   type="button"
                   onClick={() => handleLoad(file)}
                   disabled={loadingFileId !== null}
-                  className="shrink-0 h-[34px] px-3.5 rounded-full border border-hairline bg-canvas hover:border-ink type-tab text-ink transition-colors disabled:opacity-50"
+                  className="shrink-0 h-[34px] px-3.5 rounded-lg border border-hairline bg-canvas hover:bg-toggle type-tab text-ink transition-colors disabled:opacity-50"
                 >
                   {loadingFileId === file.id ? "Loading..." : "Load"}
                 </button>

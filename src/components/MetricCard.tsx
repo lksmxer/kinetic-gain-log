@@ -70,15 +70,25 @@ export function MetricCard({
     : value;
 
   return (
-    <div className="rounded-md border border-hairline bg-track px-4 py-3.5 sm:px-5 sm:py-4 min-w-0">
+    <div
+      className={`kinetic-card relative overflow-hidden px-4 py-3.5 sm:px-5 sm:py-4 min-w-0 ${
+        tone === "accent" ? "surface-accent-tint" : ""
+      }`}
+    >
+      {tone === "accent" ? (
+        <span
+          className="absolute inset-y-3 left-0 w-[3px] rounded-r-full bg-primary"
+          aria-hidden="true"
+        />
+      ) : null}
       <p className="type-mono text-ink-eyebrow mb-1.5 truncate">{label}</p>
       <p
         className={`type-heading-md tabular-nums truncate ${
-          tone === "accent" ? "text-primary" : "text-ink"
+          tone === "accent" ? "text-accent-text" : "text-ink"
         }`}
       >
         {formattedValue}
-        {unit ? <span className="type-body-sm text-ink-muted ml-1">{unit}</span> : null}
+        {unit ? <span className="type-body-sm font-normal text-ink-muted ml-1">{unit}</span> : null}
       </p>
       {sub ? <p className="type-body-sm text-ink-muted mt-1 truncate">{sub}</p> : null}
     </div>

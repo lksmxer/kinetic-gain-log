@@ -10,7 +10,7 @@ import LogPage from "@/pages/LogPage";
 import HistoryPage from "@/pages/HistoryPage";
 import TimerPage from "@/pages/TimerPage";
 import ProgressPage from "@/pages/ProgressPage";
-import DataPage from "@/pages/DataPage";
+import SettingsPage from "@/pages/SettingsPage";
 
 function ShellRoutes() {
   const location = useLocation();
@@ -31,7 +31,8 @@ function ShellRoutes() {
         <Route path="/history" element={<HistoryPage />} />
         <Route path="/timer" element={<TimerPage />} />
         <Route path="/progress" element={<ProgressPage />} />
-        <Route path="/data" element={<DataPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/data" element={<SettingsPage />} />
         <Route path="*" element={<LogPage />} />
       </Routes>
     </AppShell>
