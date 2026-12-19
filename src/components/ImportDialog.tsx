@@ -68,7 +68,7 @@ const ImportDialog: React.FC<ImportDialogProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-canvas border border-hairline rounded-2xl max-w-[560px] text-ink p-6">
+      <DialogContent className="bg-surface-low border border-hairline rounded-[28px] sm:rounded-[28px] max-w-[560px] text-ink p-6">
         <DialogHeader>
           <DialogTitle className="type-title text-ink">Import workout or backup</DialogTitle>
           <DialogDescription className="type-body-sm text-ink-muted">
@@ -83,15 +83,15 @@ const ImportDialog: React.FC<ImportDialogProps> = ({
             onChange={(e) => setText(e.target.value)}
             placeholder="Paste exported workout JSON here..."
             aria-label="Workout import JSON"
-            className="w-full min-h-[180px] p-4 rounded-xl border border-hairline bg-track type-body-sm font-mono text-ink placeholder:text-ink-muted resize-y"
+            className="w-full min-h-[180px] p-4 rounded-[16px] border border-hairline bg-track type-body-sm font-mono text-ink placeholder:text-ink-muted resize-y"
           />
 
           {preview?.kind === "workout" ? (
-            <div className="rounded-xl border surface-accent-tint px-4 py-3 flex items-start gap-2.5">
-              <CheckCircle2 size={16} className="text-accent-text shrink-0 mt-0.5" aria-hidden="true" />
-              <div className="type-body-sm text-ink min-w-0">
+            <div className="rounded-[16px] border bg-primary-container border-primary px-4 py-3 flex items-start gap-2.5 text-on-primary-container">
+              <CheckCircle2 size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="type-body-sm min-w-0">
                 <p className="font-medium truncate">Workout: {preview.workout.name}</p>
-                <p className="text-ink-muted tabular-nums">
+                <p className="opacity-80 tabular-nums">
                   {preview.workout.date} · {preview.workout.exercises.length} exercise
                   {preview.workout.exercises.length === 1 ? "" : "s"}
                 </p>
@@ -100,11 +100,11 @@ const ImportDialog: React.FC<ImportDialogProps> = ({
           ) : null}
 
           {preview?.kind === "vault" ? (
-            <div className="rounded-xl border surface-accent-tint px-4 py-3 flex items-start gap-2.5">
-              <CheckCircle2 size={16} className="text-accent-text shrink-0 mt-0.5" aria-hidden="true" />
-              <div className="type-body-sm text-ink min-w-0">
+            <div className="rounded-[16px] border bg-primary-container border-primary px-4 py-3 flex items-start gap-2.5 text-on-primary-container">
+              <CheckCircle2 size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="type-body-sm min-w-0">
                 <p className="font-medium">Full library backup (v{preview.vault.schemaVersion})</p>
-                <p className="text-ink-muted tabular-nums">
+                <p className="opacity-80 tabular-nums">
                   {preview.vault.workouts.length} workout
                   {preview.vault.workouts.length === 1 ? "" : "s"}
                 </p>
@@ -113,7 +113,7 @@ const ImportDialog: React.FC<ImportDialogProps> = ({
           ) : null}
 
           {preview?.kind === "invalid" ? (
-            <div className="rounded-xl border border-danger bg-track px-4 py-3 flex items-start gap-2.5">
+            <div className="rounded-[16px] border border-danger bg-track px-4 py-3 flex items-start gap-2.5">
               <AlertCircle size={16} className="text-danger shrink-0 mt-0.5" aria-hidden="true" />
               <p className="type-body-sm text-danger">{preview.reason}</p>
             </div>
@@ -131,7 +131,7 @@ const ImportDialog: React.FC<ImportDialogProps> = ({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="h-[40px] px-4 rounded-xl border border-hairline bg-track hover:bg-toggle type-button-link text-ink inline-flex items-center gap-2 transition-colors"
+                className="h-[42px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-button-link inline-flex items-center gap-2 hover:brightness-110 transition"
               >
                 <Upload size={15} strokeWidth={1.7} aria-hidden="true" />
                 Upload file
@@ -144,14 +144,14 @@ const ImportDialog: React.FC<ImportDialogProps> = ({
                   <button
                     type="button"
                     onClick={() => applyVault("replace")}
-                    className="h-[40px] px-4 rounded-xl border border-hairline bg-track hover:bg-toggle type-button-link text-ink transition-colors"
+                    className="h-[42px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-button-link hover:brightness-110 transition"
                   >
                     Replace all
                   </button>
                   <button
                     type="button"
                     onClick={() => applyVault("merge")}
-                    className="h-[40px] px-5 rounded-xl bg-primary text-on-primary type-button hover:brightness-110 transition"
+                    className="h-[42px] px-5 rounded-full bg-primary text-on-primary type-button hover:brightness-110 transition"
                   >
                     Merge library
                   </button>
@@ -162,7 +162,7 @@ const ImportDialog: React.FC<ImportDialogProps> = ({
                     <button
                       type="button"
                       onClick={() => applyWorkout("save")}
-                      className="h-[40px] px-4 rounded-xl border border-hairline bg-track hover:bg-toggle type-button-link text-ink transition-colors"
+                      className="h-[42px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-button-link hover:brightness-110 transition"
                     >
                       Save to history
                     </button>
@@ -171,7 +171,7 @@ const ImportDialog: React.FC<ImportDialogProps> = ({
                     type="button"
                     disabled={preview?.kind !== "workout"}
                     onClick={() => applyWorkout("open")}
-                    className="h-[40px] px-5 rounded-xl bg-primary text-on-primary type-button hover:brightness-110 transition disabled:opacity-40"
+                    className="h-[42px] px-5 rounded-full bg-primary text-on-primary type-button hover:brightness-110 transition disabled:opacity-40"
                   >
                     Open in log
                   </button>

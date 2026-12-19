@@ -54,7 +54,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-canvas border border-hairline rounded-2xl max-w-[460px] text-ink p-6">
+      <DialogContent className="bg-surface-low border border-hairline rounded-[28px] sm:rounded-[28px] max-w-[460px] text-ink p-6">
         <DialogHeader>
           <DialogTitle className="type-title text-ink flex items-center gap-2">
             <Settings size={18} strokeWidth={1.8} className="text-accent-text" aria-hidden="true" />
@@ -79,16 +79,16 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange
                     type="button"
                     onClick={() => setTheme(opt.id)}
                     aria-pressed={active}
-                    className={`rounded-xl border px-3 py-3 text-left transition-colors ${
+                    className={`rounded-[18px] border px-3 py-3 text-left transition-colors ${
                       active
-                        ? "surface-accent-tint text-ink"
+                        ? "bg-primary-container border-primary text-on-primary-container"
                         : "border-hairline bg-track text-ink-inactive hover:text-ink hover:bg-toggle"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1 mb-1.5">
                       <Icon
                         size={15}
-                        className={active ? "text-accent-text" : "text-ink-muted"}
+                        className={active ? "text-on-primary-container" : "text-ink-muted"}
                         aria-hidden="true"
                       />
                       <span className="flex items-center gap-0.5" aria-hidden="true">
@@ -110,8 +110,14 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange
                         )}
                       </span>
                     </div>
-                    <p className="type-tab text-ink">{opt.label}</p>
-                    <p className="text-[11px] text-ink-muted leading-tight mt-0.5">{opt.hint}</p>
+                    <p className="type-tab font-medium">{opt.label}</p>
+                    <p
+                      className={`text-[11px] leading-tight mt-0.5 ${
+                        active ? "text-on-primary-container opacity-80" : "text-ink-muted"
+                      }`}
+                    >
+                      {opt.hint}
+                    </p>
                   </button>
                 );
               })}
@@ -122,13 +128,13 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <p className="type-mono text-ink-eyebrow">Weight unit</p>
-              <div className="grid grid-cols-2 gap-1 rounded-xl bg-track border border-hairline p-1">
+              <div className="grid grid-cols-2 gap-1 rounded-full bg-track border border-hairline p-1">
                 {(["kg", "lb"] as const).map((unitOpt) => (
                   <button
                     key={unitOpt}
                     type="button"
                     onClick={() => updateSettings({ unit: unitOpt })}
-                    className={`h-[36px] rounded-lg type-tab uppercase transition-colors ${
+                    className={`h-[36px] rounded-full type-tab uppercase transition-colors ${
                       settings.unit === unitOpt
                         ? "bg-primary text-on-primary"
                         : "text-ink-inactive hover:text-ink"
@@ -142,13 +148,13 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange
 
             <div className="space-y-2">
               <p className="type-mono text-ink-eyebrow">Warm-up step</p>
-              <div className="grid grid-cols-2 gap-1 rounded-xl bg-track border border-hairline p-1">
+              <div className="grid grid-cols-2 gap-1 rounded-full bg-track border border-hairline p-1">
                 {([2.5, 5] as const).map((step) => (
                   <button
                     key={step}
                     type="button"
                     onClick={() => updateSettings({ warmupRounding: step })}
-                    className={`h-[36px] rounded-lg type-tab tabular-nums transition-colors ${
+                    className={`h-[36px] rounded-full type-tab tabular-nums transition-colors ${
                       rounding === step
                         ? "bg-primary text-on-primary"
                         : "text-ink-inactive hover:text-ink"
@@ -173,7 +179,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange
                   key={secs}
                   type="button"
                   onClick={() => updateSettings({ defaultRestSeconds: secs })}
-                  className={`h-[38px] rounded-xl border type-key tabular-nums transition-colors ${
+                  className={`h-[38px] rounded-full border type-key tabular-nums transition-colors ${
                     defaultRest === secs
                       ? "bg-primary text-on-primary border-primary"
                       : "border-hairline bg-track text-ink-inactive hover:text-ink"
@@ -188,9 +194,9 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange
               <button
                 type="button"
                 onClick={() => updateSettings({ autoStartTimer: !autoStart })}
-                className={`h-[40px] px-3 rounded-xl border type-tab inline-flex items-center justify-center gap-1.5 transition-colors ${
+                className={`h-[40px] px-3 rounded-full border type-tab inline-flex items-center justify-center gap-1.5 transition-colors ${
                   autoStart
-                    ? "surface-accent-tint text-accent-text"
+                    ? "bg-primary-container border-primary text-on-primary-container"
                     : "border-hairline bg-track text-ink-inactive hover:text-ink"
                 }`}
               >
@@ -199,9 +205,9 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange
               <button
                 type="button"
                 onClick={() => updateSettings({ timerSound: !soundEnabled })}
-                className={`h-[40px] px-3 rounded-xl border type-tab inline-flex items-center justify-center gap-1.5 transition-colors ${
+                className={`h-[40px] px-3 rounded-full border type-tab inline-flex items-center justify-center gap-1.5 transition-colors ${
                   soundEnabled
-                    ? "surface-accent-tint text-accent-text"
+                    ? "bg-primary-container border-primary text-on-primary-container"
                     : "border-hairline bg-track text-ink-inactive hover:text-ink"
                 }`}
               >
@@ -230,7 +236,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange
             <button
               type="button"
               onClick={handleOpenFull}
-              className="h-[40px] px-4 rounded-xl bg-primary text-on-primary type-button inline-flex items-center gap-1.5 hover:brightness-110 transition whitespace-nowrap"
+              className="h-[42px] px-5 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-1.5 hover:brightness-110 transition whitespace-nowrap"
             >
               All Settings &amp; Data
               <ArrowRight size={15} aria-hidden="true" />

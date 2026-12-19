@@ -150,18 +150,15 @@ export default function LogPage() {
   };
 
   const actionChip =
-    "min-h-[42px] sm:h-[38px] px-3.5 rounded-xl border border-hairline bg-track hover:bg-toggle hover:border-key-border type-tab text-ink-soft hover:text-ink inline-flex items-center gap-1.5 transition-colors whitespace-nowrap disabled:opacity-40";
+    "min-h-[42px] sm:h-[38px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 type-tab inline-flex items-center gap-1.5 transition whitespace-nowrap disabled:opacity-40";
 
   return (
-    <div className="max-w-[1120px] mx-auto px-4 sm:px-8 pt-6 sm:pt-10 pb-[180px] md:pb-[136px]">
+    <div className="max-w-[1069px] mx-auto px-4 sm:px-8 pt-6 sm:pt-12 pb-[184px] md:pb-[138px]">
       {/* Session Header */}
-      <div className="flex flex-col gap-5 pb-6 border-b border-hairline">
+      <div className="flex flex-col gap-5">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="flex-1 min-w-0">
-            <p className="type-mono text-accent-text mb-2 flex items-center gap-2">
-              <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary" aria-hidden="true" />
-              Active session
-            </p>
+            <p className="type-mono text-accent-text mb-2">Active session</p>
             <input
               type="text"
               value={activeDraft.name}
@@ -178,7 +175,7 @@ export default function LogPage() {
               value={activeDraft.date}
               onChange={(e) => setActiveDraft((prev) => ({ ...prev, date: e.target.value }))}
               aria-label="Workout date"
-              className="h-[44px] px-3.5 rounded-xl border border-hairline bg-track type-body-sm text-ink tabular-nums"
+              className="h-[44px] px-4 rounded-[16px] border border-hairline bg-track type-body-sm text-ink tabular-nums"
             />
           </div>
         </div>
@@ -215,7 +212,7 @@ export default function LogPage() {
                 disabled={driveStatus === "syncing"}
                 className={actionChip}
               >
-                <Cloud size={14} strokeWidth={1.7} className="text-accent-text" aria-hidden="true" />
+                <Cloud size={14} strokeWidth={1.7} aria-hidden="true" />
                 Save to Drive
               </button>
               <button
@@ -246,7 +243,7 @@ export default function LogPage() {
               onClick={() => navigate("/settings")}
               className={actionChip}
             >
-              <Cloud size={14} strokeWidth={1.7} className="text-accent-text" aria-hidden="true" />
+              <Cloud size={14} strokeWidth={1.7} aria-hidden="true" />
               Drive sync (optional)
             </button>
           )}
@@ -254,7 +251,7 @@ export default function LogPage() {
       </div>
 
       {/* Live Metric Cards */}
-      <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+      <div className="mt-7 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
         <MetricCard label="Exercises" value={summary.exerciseCount} decimals={0} />
         <MetricCard
           label="Sets done"
@@ -278,7 +275,7 @@ export default function LogPage() {
       </div>
 
       {/* Exercises List */}
-      <section className="mt-7 space-y-4" aria-label="Workout exercises">
+      <section className="mt-8 space-y-4" aria-label="Workout exercises">
         {activeDraft.exercises.length > 0 ? (
           <>
             {activeDraft.exercises.map((exercise) => (
@@ -297,15 +294,15 @@ export default function LogPage() {
             <button
               type="button"
               onClick={addExercise}
-              className="w-full h-[50px] rounded-xl border border-dashed border-key-border hover:border-primary bg-track hover:bg-toggle type-button text-ink inline-flex items-center justify-center gap-2 transition-colors"
+              className="w-full h-[52px] rounded-full border border-dashed border-key-border hover:border-primary bg-track hover:bg-toggle type-button text-ink inline-flex items-center justify-center gap-2 transition-colors"
             >
               <Plus size={16} strokeWidth={1.8} className="text-accent-text" aria-hidden="true" />
               Add Exercise
             </button>
           </>
         ) : (
-          <div className="kinetic-card px-6 py-12 text-center">
-            <div className="h-12 w-12 rounded-xl surface-accent-tint border mx-auto mb-4 inline-flex items-center justify-center text-accent-text">
+          <div className="m3-card px-6 py-12 text-center">
+            <div className="h-12 w-12 rounded-[16px] bg-primary-container text-on-primary-container mx-auto mb-4 inline-flex items-center justify-center">
               <Dumbbell size={22} strokeWidth={1.7} aria-hidden="true" />
             </div>
             <h2 className="type-title text-ink">No exercises added yet</h2>
@@ -316,7 +313,7 @@ export default function LogPage() {
               <button
                 type="button"
                 onClick={addExercise}
-                className="h-[44px] px-5 rounded-xl bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 transition"
+                className="h-[44px] px-6 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 transition"
               >
                 <Plus size={16} strokeWidth={1.8} aria-hidden="true" />
                 Add your first exercise
@@ -326,7 +323,7 @@ export default function LogPage() {
                 <button
                   type="button"
                   onClick={handleRepeatLast}
-                  className="h-[44px] px-5 rounded-xl border border-hairline bg-canvas hover:bg-toggle type-button-link text-ink inline-flex items-center gap-2 transition-colors"
+                  className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container type-button-link inline-flex items-center gap-2 hover:brightness-110 transition"
                 >
                   <Copy size={15} strokeWidth={1.7} aria-hidden="true" />
                   Repeat last
@@ -335,9 +332,9 @@ export default function LogPage() {
                 <button
                   type="button"
                   onClick={handleLoadDemo}
-                  className="h-[44px] px-5 rounded-xl border border-hairline bg-canvas hover:bg-toggle type-button-link text-ink inline-flex items-center gap-2 transition-colors"
+                  className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container type-button-link inline-flex items-center gap-2 hover:brightness-110 transition"
                 >
-                  <Sparkles size={15} strokeWidth={1.7} className="text-accent-text" aria-hidden="true" />
+                  <Sparkles size={15} strokeWidth={1.7} aria-hidden="true" />
                   Load demo workouts
                 </button>
               )}
@@ -347,7 +344,7 @@ export default function LogPage() {
       </section>
 
       {/* Workout Notes */}
-      <section className="mt-7 kinetic-card p-5">
+      <section className="mt-8 m3-card p-5 sm:p-6">
         <label htmlFor="workout-notes" className="type-mono text-ink-eyebrow block mb-2.5">
           Workout notes
         </label>
@@ -356,7 +353,7 @@ export default function LogPage() {
           value={activeDraft.notes ?? ""}
           onChange={(e) => setActiveDraft((prev) => ({ ...prev, notes: e.target.value }))}
           placeholder="How did the session feel? Sleep, tempo, cues, pain flags..."
-          className="w-full min-h-[100px] p-3.5 rounded-xl border border-hairline bg-canvas type-body-sm text-ink placeholder:text-ink-muted resize-y"
+          className="w-full min-h-[100px] p-4 rounded-[16px] border border-hairline bg-surface-low type-body-sm text-ink placeholder:text-ink-muted resize-y"
         />
       </section>
 

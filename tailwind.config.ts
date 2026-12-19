@@ -15,15 +15,17 @@ export default {
     },
     extend: {
       fontFamily: {
-        display: ["'Space Grotesk'", "system-ui", "-apple-system", "sans-serif"],
-        sans: ["'Plus Jakarta Sans'", "system-ui", "-apple-system", "sans-serif"],
+        display: ["'Reddit Sans'", "system-ui", "-apple-system", "sans-serif"],
+        sans: ["'Reddit Sans'", "system-ui", "-apple-system", "sans-serif"],
         mono: ["'JetBrains Mono'", "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
       },
       colors: {
-        // KineticLog Obsidian-Violet / Porcelain-Violet tokens
+        // Material You (M3) Purple-Black / Purple-White tokens
         canvas: "var(--canvas)",
+        "surface-low": "var(--surface-low)",
         track: "var(--surface-track)",
         toggle: "var(--surface-toggle)",
+        "surface-highest": "var(--surface-highest)",
         smoke: "var(--button-smoke)",
         hairline: "var(--hairline)",
         "hairline-bar": "var(--hairline-bar)",
@@ -37,6 +39,10 @@ export default {
         "ink-eyebrow": "var(--ink-eyebrow)",
         "on-primary": "var(--on-primary)",
         "on-primary-muted": "var(--on-primary-muted)",
+        "primary-container": "var(--primary-container)",
+        "on-primary-container": "var(--on-primary-container)",
+        "secondary-container": "var(--secondary-container)",
+        "on-secondary-container": "var(--on-secondary-container)",
         "accent-text": "var(--primary-bright)",
         "accent-mid": "var(--accent-mid)",
         "accent-dim": "var(--accent-dim)",
@@ -78,12 +84,13 @@ export default {
         },
       },
       borderRadius: {
-        xs: "6px",
-        sm: "10px",
+        xs: "5px",
+        sm: "8px",
         md: "12px",
         lg: "16px",
-        xl: "20px",
-        "2xl": "24px",
+        xl: "24px",
+        "m3-lg": "20px",
+        "m3-xl": "28px",
         pill: "60px",
         full: "9999px",
       },
@@ -92,8 +99,8 @@ export default {
         "section-lg": "96px",
       },
       boxShadow: {
-        "up-bar": "0 -10px 30px rgba(8, 7, 12, 0.35)",
-        stuck: "0 12px 32px rgba(8, 7, 12, 0.45)",
+        "up-bar": "0 -10px 32px rgba(8, 7, 12, 0.36)",
+        stuck: "0 14px 36px rgba(8, 7, 12, 0.42)",
       },
       keyframes: {
         "accordion-down": {
