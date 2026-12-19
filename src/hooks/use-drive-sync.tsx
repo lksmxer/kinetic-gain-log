@@ -21,6 +21,7 @@ import {
 } from "@/lib/googleDrive";
 import { MergeStats } from "@/lib/syncMerge";
 import { useWorkoutStore } from "@/lib/store";
+import { isNativeApp, requestDriveTokenNative } from "@/lib/nativeOAuth";
 import { useToast } from "@/hooks/use-toast";
 
 export type DriveSyncStatus =
