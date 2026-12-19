@@ -8,8 +8,11 @@ describe("cn", () => {
   });
 
   test("handles conditional classes", () => {
-    expect(cn("a", true && "b", false && "c")).toBe("a b");
-    expect(cn("base", undefined && "extra", "always")).toBe("base always");
+    const isB = true;
+    const isC = false;
+    const extra: string | undefined = undefined;
+    expect(cn("a", isB && "b", isC && "c")).toBe("a b");
+    expect(cn("base", extra && "extra", "always")).toBe("base always");
   });
 
   test("merges tailwind classes correctly", () => {

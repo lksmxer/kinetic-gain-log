@@ -1,0 +1,126 @@
+import { describe, expect, test } from "bun:test";
+import {
+  calculatePersonalRecords,
+  calculateStrengthProgress,
+  calculateStreak,
+  calculateWorkoutSummary,
+  getLast7DaysActivity,
+  workoutsToCsv,
+} from "./workoutCalculations";
+import { importAnyWorkoutData } from "./fileUtils";
+import type { KineticVault, Workout } from "@/models/workout";
+
+const sampleWorkouts: Workout[] = [
+  {
+    id: "w1",
+    date: "2026-12-17",
+    name: "Push 1",
+    unit: "kg",
+    exercises: [
+      {
+        id: "e1",
+        name: "Bench Press",
+        sets: [
+          { id: "s1", weight: 80, reps: 5, rir: 2, rpe: 8, completed: true },
+          { id: "s2", weight: 80, reps: 5, rir: 1, rpe: 9, completed: false },
+        ],
+      },
+    ],
+  },
+  {
+    id: "w2",
+    date: "2026-12-18",
+    name: "Push, Heavy",
+    unit: "kg",
+    notes: 'Said "felt great"',
+    exercises: [
+      {
+        id: "e2",
+        name: "Bench Press",
+        sets: [{ id: "s3", weight: 90, reps: 5, rir: 1, rpe: 9, completed: true }],
+      },
+    ],
+  },
+];
+
+describe("workout analytics helpers", () => {
+  test("calculateWorkoutSummary aggregates sets, reps, volume, and top e1RM", () => {
+    const summary = calculateWorkoutSummary(sampleWorkouts[0]);
+    expect(summary.exerciseCount).toBe(1);
+    expect(summary.totalSets).toBe(2);
+    expect(summary.completedSets).toBe(1);
+    expect(summary.totalReps).toBe(10);
+    expect(summary.totalVolume).toBe(800);
+    expect(summary.topOneRepMax).toBe(90);
+    expect(summary.topOneRepMaxExercise).toBe("Bench Press");
+  });
+
+  test("calculateStrengthProgress returns chronological e1RM points", () => {
+    const points = calculateStrengthProgress(sampleWorkouts, "bench press");
+    expect(points).toHaveLength(2);
+    expect(points[0].date).toBe("2026-12-17");
+    expect(points[0].e1rm).toBe(90);
+    expect(points[1].date).toBe("2026-12-18");
+    expect(points[1].topWeight).toBe(90);
+    expect(points[1].e1rm).toBe(101.3);
+  });
+
+  test("calculatePersonalRecords finds best e1RM, heaviest set, and totals", () => {
+    const prs = calculatePersonalRecords(sampleWorkouts);
+    expect(prs.bestE1rm).toBe(101.3);
+    expect(prs.bestE1rmExercise).toBe("Bench Press");
+    expect(prs.heaviestWeight).toBe(90);
+    expect(prs.totalVolume).toBe(1250);
+    expect(prs.totalSets).toBe(3);
+    expect(prs.totalWorkouts).toBe(2);
+  });
+
+  test("calculateStreak and getLast7DaysActivity use local calendar dates", () => {
+    const ref = new Date(2026, 11, 19, 12, 0, 0); // Dec 19, 2026
+    expect(calculateStreak(sampleWorkouts, ref)).toBe(2); // Dec 18 + Dec 17
+
+    const last7 = getLast7DaysActivity(sampleWorkouts, ref);
+    expect(last7).toHaveLength(7);
+    expect(last7[5].done).toBe(true); // Dec 18
+    expect(last7[4].done).toBe(true); // Dec 17
+    expect(last7[6].done).toBe(false); // Dec 19
+  });
+
+  test("workoutsToCsv escapes commas and quotes properly", () => {
+    const csv = workoutsToCsv(sampleWorkouts, "kg");
+    const lines = csv.split("\n");
+    expect(lines[0]).toBe("date,workout_name,exercise,set_number,weight,unit,reps,rir,rpe,completed,notes");
+    expect(lines[3]).toContain('"Push, Heavy"');
+    expect(lines[3]).toContain('"Said ""felt great"""');
+  });
+});
+
+describe("importAnyWorkoutData", () => {
+  test("detects single workout JSON", () => {
+    const res = importAnyWorkoutData(JSON.stringify(sampleWorkouts[0]));
+    expect(res.kind).toBe("workout");
+    if (res.kind === "workout") {
+      expect(res.workout.id).toBe("w1");
+    }
+  });
+
+  test("detects full KineticVault backup JSON", () => {
+    const vault: KineticVault = {
+      schemaVersion: 1,
+      exportedAt: "2026-12-19T10:00:00.000Z",
+      workouts: sampleWorkouts,
+      deleted: [],
+    };
+    const res = importAnyWorkoutData(JSON.stringify(vault));
+    expect(res.kind).toBe("vault");
+    if (res.kind === "vault") {
+      expect(res.vault.workouts).toHaveLength(2);
+    }
+  });
+
+  test("returns invalid for malformed or unknown JSON", () => {
+    expect(importAnyWorkoutData("not json").kind).toBe("invalid");
+    expect(importAnyWorkoutData('{"foo":"bar"}').kind).toBe("invalid");
+    expect(importAnyWorkoutData("").kind).toBe("invalid");
+  });
+});
