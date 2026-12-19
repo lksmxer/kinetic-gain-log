@@ -103,7 +103,7 @@ When unset, CI logs an informational notice and falls back to debug signing so A
 Verify any release APK's SLSA provenance with:
 
 ```bash
-gh attestation verify kineticlog-v2.2.1.apk --repo lksmxer/kinetic-gain-log
+gh attestation verify kineticlog-v2.2.2.apk --repo lksmxer/kinetic-gain-log
 ```
 
 ### Build the APK locally
