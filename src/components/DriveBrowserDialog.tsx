@@ -104,7 +104,7 @@ export const DriveBrowserDialog: React.FC<DriveBrowserDialogProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-canvas border border-hairline rounded-2xl max-w-[560px] text-ink p-6">
+      <DialogContent className="bg-surface-low border border-hairline rounded-[28px] sm:rounded-[28px] max-w-[560px] text-ink p-6">
         <DialogHeader>
           <DialogTitle className="type-title text-ink flex items-center gap-2">
             <Cloud size={18} strokeWidth={1.7} className="text-accent-text" aria-hidden="true" />
@@ -119,7 +119,7 @@ export const DriveBrowserDialog: React.FC<DriveBrowserDialogProps> = ({
           <div className="relative flex-1">
             <Search
               size={15}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted"
               aria-hidden="true"
             />
             <input
@@ -128,7 +128,7 @@ export const DriveBrowserDialog: React.FC<DriveBrowserDialogProps> = ({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search Drive files..."
               aria-label="Search Drive files"
-              className="w-full h-[40px] pl-9 pr-3 rounded-xl border border-hairline bg-track type-body-sm text-ink placeholder:text-ink-muted"
+              className="w-full h-[42px] pl-10 pr-4 rounded-full border border-hairline bg-track type-body-sm text-ink placeholder:text-ink-muted"
             />
           </div>
           <button
@@ -136,13 +136,13 @@ export const DriveBrowserDialog: React.FC<DriveBrowserDialogProps> = ({
             onClick={fetchFiles}
             disabled={loading}
             aria-label="Refresh Drive files"
-            className="h-[40px] w-[40px] rounded-xl border border-hairline bg-track hover:bg-toggle text-ink-inactive hover:text-ink inline-flex items-center justify-center transition-colors disabled:opacity-50"
+            className="h-[42px] w-[42px] rounded-full bg-secondary-container text-on-secondary-container inline-flex items-center justify-center hover:brightness-110 transition disabled:opacity-50"
           >
             <RefreshCw size={15} className={loading ? "animate-spin" : ""} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="mt-3 max-h-[320px] overflow-y-auto border border-hairline rounded-xl divide-y divide-hairline bg-canvas">
+        <div className="mt-3 max-h-[320px] overflow-y-auto border border-hairline rounded-[20px] divide-y divide-hairline bg-track">
           {loading ? (
             <div className="py-12 flex flex-col items-center justify-center gap-2 text-ink-muted type-body-sm">
               <Loader2 size={20} className="animate-spin text-accent-text" aria-hidden="true" />
@@ -158,7 +158,7 @@ export const DriveBrowserDialog: React.FC<DriveBrowserDialogProps> = ({
             filtered.map((file) => (
               <div
                 key={file.id}
-                className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-track transition-colors"
+                className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-toggle transition-colors"
               >
                 <div className="flex items-start gap-3 min-w-0">
                   <FileJson
@@ -182,7 +182,7 @@ export const DriveBrowserDialog: React.FC<DriveBrowserDialogProps> = ({
                   type="button"
                   onClick={() => handleLoad(file)}
                   disabled={loadingFileId !== null}
-                  className="shrink-0 h-[34px] px-3.5 rounded-lg border border-hairline bg-canvas hover:bg-toggle type-tab text-ink transition-colors disabled:opacity-50"
+                  className="shrink-0 h-[36px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-tab hover:brightness-110 transition disabled:opacity-50"
                 >
                   {loadingFileId === file.id ? "Loading..." : "Load"}
                 </button>

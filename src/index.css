@@ -2,8 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
-/* KineticLog design system — Obsidian-Violet (dark) & Porcelain-Violet (light).
-   Typography: Space Grotesk (display/headings), Plus Jakarta Sans (UI/body), JetBrains Mono (data/labels). */
+/* KineticLog design system — previous editorial layout with Material You (M3)
+   tonal surface hierarchy and Purple-Black (dark) / Purple-White (light) palettes. */
 
 :root,
 .dark {
@@ -11,47 +11,51 @@
   --on-primary: #ffffff;
   --on-primary-muted: #e9d5ff;
   --primary-bright: #c084fc;
+  --primary-container: #321f5e;
+  --on-primary-container: #ede4ff;
+  --secondary-container: #221b36;
+  --on-secondary-container: #e3dbf7;
   --accent-mid: #9333ea;
   --accent-dim: #2e1a52;
-  --button-smoke: #151221;
+  --button-smoke: #151122;
   --canvas: #08070c;
-  --surface-track: #110f1a;
-  --surface-toggle: #1a1628;
-  --hairline: #27213b;
-  --hairline-bar: #1f1a30;
-  --timeline-rail: #2d2545;
-  --key-border: #3d335c;
+  --surface-low: #100d18;
+  --surface-track: #151122;
+  --surface-toggle: #201a33;
+  --surface-highest: #2c2444;
+  --hairline: #27203d;
+  --hairline-bar: #1e1830;
+  --timeline-rail: #2d2447;
+  --key-border: #3d325e;
   --ink: #f8f7fc;
   --ink-soft: #e4dff2;
-  --ink-muted: #9d95b5;
-  --ink-inactive: #a9a1c2;
-  --ink-subtle: #8b82a6;
+  --ink-muted: #a198ba;
+  --ink-inactive: #aca3c4;
+  --ink-subtle: #8f86ab;
   --ink-eyebrow: #c4b5fd;
   --danger: #f87171;
-  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --aura-color: rgba(124, 58, 237, 0.16);
   color-scheme: dark;
 
   /* shadcn HSL mappings */
   --background: 252 26% 4%;
   --foreground: 250 45% 98%;
-  --card: 251 27% 8%;
+  --card: 254 33% 10%;
   --card-foreground: 250 45% 98%;
-  --popover: 251 27% 9%;
+  --popover: 254 33% 10%;
   --popover-foreground: 250 45% 98%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 253 29% 12%;
-  --secondary-foreground: 256 42% 91%;
-  --muted: 253 29% 12%;
-  --muted-foreground: 255 17% 65%;
-  --accent: 253 29% 14%;
-  --accent-foreground: 250 45% 98%;
+  --secondary: 256 33% 16%;
+  --secondary-foreground: 257 57% 91%;
+  --muted: 256 33% 15%;
+  --muted-foreground: 256 19% 66%;
+  --accent: 258 50% 25%;
+  --accent-foreground: 260 100% 95%;
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 98%;
-  --border: 254 28% 18%;
-  --input: 254 28% 18%;
+  --border: 255 31% 18%;
+  --input: 255 31% 18%;
   --ring: 270 95% 75%;
-  --radius: 14px;
+  --radius: 20px;
 }
 
 .light {
@@ -59,47 +63,51 @@
   --on-primary: #ffffff;
   --on-primary-muted: #ede9fe;
   --primary-bright: #6d28d9;
+  --primary-container: #e9ddff;
+  --on-primary-container: #270d5c;
+  --secondary-container: #f0e9fc;
+  --on-secondary-container: #2e1e52;
   --accent-mid: #9333ea;
   --accent-dim: #ede9fe;
-  --button-smoke: #f3effc;
+  --button-smoke: #f4effc;
   --canvas: #ffffff;
-  --surface-track: #f6f4fc;
-  --surface-toggle: #ede8fa;
-  --hairline: #e4ddf5;
-  --hairline-bar: #ebe6f7;
+  --surface-low: #faf8ff;
+  --surface-track: #f4effc;
+  --surface-toggle: #ebe3fa;
+  --surface-highest: #e0d5f6;
+  --hairline: #e5ddf5;
+  --hairline-bar: #ede6fa;
   --timeline-rail: #d9cef2;
   --key-border: #c5b4ec;
-  --ink: #110c1c;
-  --ink-soft: #271f3b;
+  --ink: #120d1d;
+  --ink-soft: #281f3d;
   --ink-muted: #5c5275;
   --ink-inactive: #685e82;
   --ink-subtle: #756b90;
   --ink-eyebrow: #6d28d9;
   --danger: #dc2626;
-  --card-shadow: 0 1px 3px rgba(17, 12, 28, 0.05);
-  --aura-color: rgba(109, 40, 217, 0.06);
   color-scheme: light;
 
   /* shadcn HSL mappings */
   --background: 0 0% 100%;
-  --foreground: 259 40% 8%;
-  --card: 255 50% 97%;
-  --card-foreground: 259 40% 8%;
+  --foreground: 259 38% 8%;
+  --card: 263 62% 96%;
+  --card-foreground: 259 38% 8%;
   --popover: 0 0% 100%;
-  --popover-foreground: 259 40% 8%;
+  --popover-foreground: 259 38% 8%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 257 60% 95%;
-  --secondary-foreground: 259 40% 8%;
-  --muted: 255 50% 96%;
+  --secondary: 262 68% 95%;
+  --secondary-foreground: 258 46% 22%;
+  --muted: 263 62% 96%;
   --muted-foreground: 257 18% 39%;
-  --accent: 257 60% 94%;
-  --accent-foreground: 259 40% 8%;
+  --accent: 261 100% 93%;
+  --accent-foreground: 260 75% 21%;
   --destructive: 0 72% 51%;
   --destructive-foreground: 0 0% 98%;
-  --border: 257 52% 91%;
-  --input: 257 52% 91%;
+  --border: 260 50% 91%;
+  --input: 260 50% 91%;
   --ring: 263 70% 50%;
-  --radius: 14px;
+  --radius: 20px;
 }
 
 @layer base {
@@ -115,7 +123,7 @@
 
   body {
     margin: 0;
-    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    font-family: "Reddit Sans", system-ui, -apple-system, sans-serif;
     font-weight: 400;
     color: var(--ink);
     background-color: var(--canvas);
@@ -162,98 +170,100 @@
 
 @layer components {
   .type-display {
-    font-family: "Space Grotesk", system-ui, sans-serif;
-    font-weight: 700;
-    font-size: clamp(38px, 6vw, 62px);
-    line-height: 1.03;
-    letter-spacing: -0.03em;
+    font-family: "Reddit Sans", system-ui, sans-serif;
+    font-weight: 500;
+    font-size: clamp(38px, 6.5vw, 64px);
+    line-height: 1.04;
+    letter-spacing: -0.04em;
   }
   .type-heading-lg {
-    font-family: "Space Grotesk", system-ui, sans-serif;
-    font-weight: 600;
-    font-size: clamp(28px, 4.2vw, 42px);
+    font-family: "Reddit Sans", system-ui, sans-serif;
+    font-weight: 500;
+    font-size: clamp(30px, 4.8vw, 46px);
     line-height: 1.08;
-    letter-spacing: -0.025em;
+    letter-spacing: -0.03em;
   }
   .type-heading-md {
-    font-family: "Space Grotesk", system-ui, sans-serif;
-    font-weight: 600;
-    font-size: clamp(22px, 3vw, 32px);
-    line-height: 1.12;
-    letter-spacing: -0.02em;
+    font-family: "Reddit Sans", system-ui, sans-serif;
+    font-weight: 500;
+    font-size: clamp(24px, 3.4vw, 34px);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
   }
   .type-lead {
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-family: "Reddit Sans", system-ui, sans-serif;
     font-weight: 400;
-    font-size: clamp(16px, 1.8vw, 19px);
-    line-height: 1.55;
-    letter-spacing: -0.01em;
+    font-size: clamp(18px, 2vw, 22px);
+    line-height: 1.38;
+    letter-spacing: -0.015em;
   }
   .type-title {
-    font-family: "Space Grotesk", system-ui, sans-serif;
-    font-weight: 600;
+    font-family: "Reddit Sans", system-ui, sans-serif;
+    font-weight: 500;
     font-size: 19px;
     line-height: 1.25;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.015em;
   }
   .type-body-lg {
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-family: "Reddit Sans", system-ui, sans-serif;
     font-weight: 400;
-    font-size: 17px;
-    line-height: 1.55;
-    letter-spacing: -0.005em;
-  }
-  .type-body {
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-    font-weight: 400;
-    font-size: 15px;
-    line-height: 1.55;
-  }
-  .type-subtitle {
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-    font-weight: 600;
-    font-size: 15px;
-    line-height: 1.35;
+    font-size: 18px;
+    line-height: 1.48;
     letter-spacing: -0.01em;
   }
+  .type-body {
+    font-family: "Reddit Sans", system-ui, sans-serif;
+    font-weight: 400;
+    font-size: 16px;
+    line-height: 1.5;
+    letter-spacing: -0.005em;
+  }
+  .type-subtitle {
+    font-family: "Reddit Sans", system-ui, sans-serif;
+    font-weight: 500;
+    font-size: 16px;
+    line-height: 1.35;
+    letter-spacing: -0.005em;
+  }
   .type-body-sm {
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-family: "Reddit Sans", system-ui, sans-serif;
     font-weight: 400;
     font-size: 14px;
-    line-height: 1.52;
+    line-height: 1.5;
   }
   .type-button {
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-    font-weight: 600;
-    font-size: 14px;
+    font-family: "Reddit Sans", system-ui, sans-serif;
+    font-weight: 500;
+    font-size: 15px;
     line-height: 1;
     letter-spacing: -0.005em;
   }
   .type-button-link {
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-family: "Reddit Sans", system-ui, sans-serif;
     font-weight: 500;
     font-size: 14px;
     line-height: 1;
     letter-spacing: -0.005em;
   }
   .type-pill {
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-    font-weight: 600;
-    font-size: 13px;
-    line-height: 1.2;
+    font-family: "Reddit Sans", system-ui, sans-serif;
+    font-weight: 500;
+    font-size: 14px;
+    line-height: 1.25;
   }
   .type-tab {
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-family: "Reddit Sans", system-ui, sans-serif;
     font-weight: 500;
-    font-size: 13.5px;
-    line-height: 1.25;
+    font-size: 14px;
+    line-height: 1.3;
+    letter-spacing: -0.005em;
   }
   .type-mono {
     font-family: "JetBrains Mono", ui-monospace, monospace;
     font-weight: 500;
     font-size: 11px;
     line-height: 1.45;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
   }
   .type-key {
@@ -263,20 +273,16 @@
     line-height: 1.1;
   }
 
-  .kinetic-card {
+  .m3-card {
     background-color: var(--surface-track);
     border: 1px solid var(--hairline);
-    border-radius: 16px;
-    box-shadow: var(--card-shadow);
+    border-radius: 24px;
   }
 
-  .kinetic-canvas-aura {
-    background-image: radial-gradient(
-      ellipse 80% 42% at 50% -12%,
-      var(--aura-color),
-      transparent 64%
-    );
-    background-repeat: no-repeat;
+  .m3-card-elevated {
+    background-color: var(--surface-track);
+    border: 1px solid var(--hairline);
+    border-radius: 28px;
   }
 
   .kinetic-frosted-bar {
@@ -286,8 +292,8 @@
   }
 
   .surface-accent-tint {
-    background-color: color-mix(in srgb, var(--primary) 11%, transparent);
-    border-color: color-mix(in srgb, var(--primary) 34%, transparent);
+    background-color: color-mix(in srgb, var(--primary-container) 72%, var(--surface-track));
+    border-color: color-mix(in srgb, var(--primary) 38%, transparent);
   }
 }
 

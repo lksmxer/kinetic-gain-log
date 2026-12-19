@@ -71,26 +71,40 @@ export function MetricCard({
 
   return (
     <div
-      className={`kinetic-card relative overflow-hidden px-4 py-3.5 sm:px-5 sm:py-4 min-w-0 ${
-        tone === "accent" ? "surface-accent-tint" : ""
+      className={`rounded-[20px] border px-4 py-3.5 sm:px-5 sm:py-4 min-w-0 ${
+        tone === "accent"
+          ? "bg-primary-container border-primary text-on-primary-container"
+          : "bg-track border-hairline text-ink"
       }`}
     >
-      {tone === "accent" ? (
-        <span
-          className="absolute inset-y-3 left-0 w-[3px] rounded-r-full bg-primary"
-          aria-hidden="true"
-        />
-      ) : null}
-      <p className="type-mono text-ink-eyebrow mb-1.5 truncate">{label}</p>
       <p
-        className={`type-heading-md tabular-nums truncate ${
-          tone === "accent" ? "text-accent-text" : "text-ink"
+        className={`type-mono mb-1.5 truncate ${
+          tone === "accent" ? "text-on-primary-container opacity-80" : "text-ink-eyebrow"
         }`}
       >
-        {formattedValue}
-        {unit ? <span className="type-body-sm font-normal text-ink-muted ml-1">{unit}</span> : null}
+        {label}
       </p>
-      {sub ? <p className="type-body-sm text-ink-muted mt-1 truncate">{sub}</p> : null}
+      <p className="type-heading-md tabular-nums truncate">
+        {formattedValue}
+        {unit ? (
+          <span
+            className={`type-body-sm ml-1 ${
+              tone === "accent" ? "text-on-primary-container opacity-80" : "text-ink-muted"
+            }`}
+          >
+            {unit}
+          </span>
+        ) : null}
+      </p>
+      {sub ? (
+        <p
+          className={`type-body-sm mt-1 truncate ${
+            tone === "accent" ? "text-on-primary-container opacity-80" : "text-ink-muted"
+          }`}
+        >
+          {sub}
+        </p>
+      ) : null}
     </div>
   );
 }

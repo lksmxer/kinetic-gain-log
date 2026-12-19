@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
 import {
   ArrowRight,
-  Check,
   ChevronDown,
   Cloud,
   Download,
@@ -11,9 +10,6 @@ import {
   Menu,
   Moon,
   Settings,
-  ShieldCheck,
-  SlidersHorizontal,
-  Smartphone,
   Sun,
   Timer,
   TrendingUp,
@@ -27,15 +23,15 @@ import { useWorkoutStore } from "@/lib/store";
 const FAQ_ITEMS = [
   {
     q: "Where is my workout data stored?",
-    a: "Everything lives locally on your device inside localStorage (kinetic-gain-log-v2). There is no KineticLog backend, no mandatory sign-in, and zero analytics or tracking.",
+    a: "Everything lives on your device in localStorage (kinetic-gain-log-v2). There is no KineticLog backend, no mandatory account, and no analytics or tracking.",
   },
   {
     q: "How does optional Google Drive sync work?",
-    a: "Open Settings → Cloud Sync to optionally connect your own Google account with least-privilege drive.file access. KineticLog stores KineticLog/kinetic-log-vault.json in your Drive and merges edits with last-write-wins + 90-day deletion tombstones. OAuth tokens remain in memory only.",
+    a: "In Settings → Cloud Sync, you can optionally connect your own Google account with least-privilege drive.file access. KineticLog stores KineticLog/kinetic-log-vault.json in your Drive and merges edits across devices using last-write-wins + 90-day deletion tombstones. OAuth tokens remain strictly in memory.",
   },
   {
     q: "What can I customize in the Settings menu?",
-    a: "Switch between Dark (purple & black), Light (purple & white), or System theme, pick kg/lb, set default rest timer length, enable auto-start timer on set completion, toggle chime/haptics, choose 2.5 or 5 warm-up rounding steps, and manage backups or Drive sync.",
+    a: "Switch between Dark (purple & black), Light (purple & white), or System theme, pick kg/lb, choose default rest timer length, toggle auto-start timer on set completion, toggle chime/haptics, set 2.5 or 5 warm-up rounding steps, and manage backups or Drive sync.",
   },
   {
     q: "How is estimated 1RM calculated?",
@@ -43,109 +39,47 @@ const FAQ_ITEMS = [
   },
   {
     q: "How do Android APK releases and Play Protect work?",
-    a: "Every version bump builds an R8-shrunk Capacitor Android APK automatically in GitHub Actions with SLSA build provenance, downloadable from GitHub Releases. Sideloaded APKs outside Google Play may show an informational Play Protect prompt unless signed with a persistent release key or distributed through Play.",
+    a: "Every version bump builds a hardened Capacitor Android APK automatically in GitHub Actions with R8 resource shrinking and SLSA build provenance, downloadable from GitHub Releases. Installed APKs open straight into the active workout logger. Sideloaded APKs outside Google Play may show an informational Play Protect prompt unless signed with a persistent release key or distributed through Play.",
   },
 ] as const;
 
 const SESSION_PREVIEWS = [
   {
     id: "push",
-    label: "Push A",
     name: "Push A — Strength",
     date: "Today",
+    meta: "3 exercises · 8 sets",
     volume: "2,885 kg",
-    lift: "Bench Press",
-    topSet: "87.5 × 5",
-    e1rm: "98.4 kg",
-    effort: "RIR 1 · RPE 9",
-    sets: [
-      { n: 1, load: "85 kg", reps: "5", rir: "2", done: true },
-      { n: 2, load: "85 kg", reps: "5", rir: "1.5", done: true },
-      { n: 3, load: "87.5 kg", reps: "5", rir: "1", done: true },
-    ],
-    warmup: [
-      { pct: "40%", w: "35 kg", r: "10" },
-      { pct: "60%", w: "52.5 kg", r: "8" },
-      { pct: "80%", w: "70 kg", r: "5" },
-      { pct: "90%", w: "80 kg", r: "3" },
+    highlight: "Bench Press 87.5 × 5 · e1RM 98.4 kg",
+    lifts: [
+      "Bench Press — 85×5, 85×5, 87.5×5",
+      "Overhead Press — 52.5×6, 52.5×6, 50×7",
+      "Incline DB Press — 32.5×10, 32.5×9",
     ],
   },
   {
     id: "pull",
-    label: "Pull A",
     name: "Pull A — Back & Hinge",
     date: "Yesterday",
+    meta: "2 exercises · 6 sets",
     volume: "2,332.5 kg",
-    lift: "Weighted Pull-Up",
-    topSet: "22.5 × 5",
-    e1rm: "25.3 kg",
-    effort: "RIR 1.5 · RPE 8.5",
-    sets: [
-      { n: 1, load: "20 kg", reps: "6", rir: "2", done: true },
-      { n: 2, load: "20 kg", reps: "6", rir: "2", done: true },
-      { n: 3, load: "22.5 kg", reps: "5", rir: "1.5", done: true },
-    ],
-    warmup: [
-      { pct: "40%", w: "10 kg", r: "10" },
-      { pct: "60%", w: "12.5 kg", r: "8" },
-      { pct: "80%", w: "17.5 kg", r: "5" },
-      { pct: "90%", w: "20 kg", r: "3" },
+    highlight: "Weighted Pull-Up 22.5 × 5 · e1RM 25.3 kg",
+    lifts: [
+      "Weighted Pull-Up — 20×6, 20×6, 22.5×5",
+      "Barbell Row — 82.5×8, 82.5×8, 82.5×8",
     ],
   },
   {
     id: "legs",
-    label: "Legs A",
     name: "Legs A — Squat Focus",
     date: "2 days ago",
+    meta: "2 exercises · 5 sets",
     volume: "3,562.5 kg",
-    lift: "Back Squat",
-    topSet: "127.5 × 5",
-    e1rm: "143.4 kg",
-    effort: "RIR 1 · RPE 9",
-    sets: [
-      { n: 1, load: "120 kg", reps: "5", rir: "2", done: true },
-      { n: 2, load: "125 kg", reps: "5", rir: "1.5", done: true },
-      { n: 3, load: "127.5 kg", reps: "5", rir: "1", done: true },
+    highlight: "Back Squat 127.5 × 5 · e1RM 143.4 kg",
+    lifts: [
+      "Back Squat — 120×5, 125×5, 127.5×5",
+      "Romanian Deadlift — 105×8, 107.5×8",
     ],
-    warmup: [
-      { pct: "40%", w: "50 kg", r: "10" },
-      { pct: "60%", w: "77.5 kg", r: "8" },
-      { pct: "80%", w: "102.5 kg", r: "5" },
-      { pct: "90%", w: "115 kg", r: "3" },
-    ],
-  },
-] as const;
-
-const CAPABILITIES = [
-  {
-    icon: Dumbbell,
-    title: "Precision set logger",
-    body: "Decimal loads, smart set carry-over, linked inverse RIR ↔ RPE sliders, lift autocomplete, per-exercise notes, and customizable 4-step warm-up ramps.",
-  },
-  {
-    icon: Timer,
-    title: "Persistent rest timer",
-    body: "Ticks across every tab with an optional auto-start on completed sets, Web Audio chime, vibration haptics, notifications, and screen wake lock.",
-  },
-  {
-    icon: TrendingUp,
-    title: "PR & volume analytics",
-    body: "Brzycki estimated 1RM line curves per exercise, session or all-time tonnage bar charts, and expandable 95%–70% training load reference grids.",
-  },
-  {
-    icon: SlidersHorizontal,
-    title: "Dedicated Settings hub",
-    body: "Customize purple-black dark, purple-white light, or system theme, units, default rest presets, rounding increment, alerts, and backups from one place.",
-  },
-  {
-    icon: Cloud,
-    title: "Optional Google Drive sync",
-    body: "Zero account required. Connect your own Drive via least-privilege drive.file scope to merge workouts across phone and desktop — tokens stay in memory only.",
-  },
-  {
-    icon: Smartphone,
-    title: "Web, PWA & Android APK",
-    body: "Install as a standalone PWA or grab the automated R8-shrunk Capacitor Android APK with SLSA provenance attestations on every version release.",
   },
 ] as const;
 
@@ -196,9 +130,9 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-[100dvh] bg-canvas text-ink overflow-x-hidden">
-      {/* Header */}
-      <header className="sticky top-0 z-40 h-[70px] kinetic-frosted-bar border-b border-hairline-bar">
-        <div className="max-w-[1240px] mx-auto h-full px-5 sm:px-8 lg:px-12 flex items-center justify-between gap-4">
+      {/* Landing Header */}
+      <header className="sticky top-0 z-40 h-[72px] kinetic-frosted-bar border-b border-hairline-bar">
+        <div className="max-w-[1280px] mx-auto h-full px-5 sm:px-10 lg:px-16 flex items-center justify-between gap-4">
           <a
             href="#top"
             onClick={(e) => {
@@ -208,23 +142,24 @@ export default function LandingPage() {
             className="inline-flex items-center gap-2.5 shrink-0"
             aria-label="KineticLog home"
           >
-            <BrandMark size={30} />
-            <span className="font-display font-bold text-[18px] tracking-[-0.025em] text-ink">
-              Kinetic<span className="text-accent-text">Log</span>
+            <BrandMark size={26} />
+            <span className="type-subtitle font-semibold tracking-[0.06em] uppercase text-ink">
+              Kinetic
             </span>
           </a>
 
           <nav className="hidden md:flex items-center gap-1" aria-label="Landing sections">
             {[
+              { id: "preview", label: "Overview" },
               { id: "features", label: "Features" },
-              { id: "sync", label: "Sync & APK" },
-              { id: "faq", label: "FAQ" },
+              { id: "sync", label: "Sync" },
+              { id: "faq", label: "Questions" },
             ].map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => scrollToSection(item.id)}
-                className="h-[38px] px-3.5 rounded-xl type-tab text-ink-inactive hover:text-ink hover:bg-track transition-colors"
+                className="h-[38px] px-4 rounded-full type-tab text-ink-inactive hover:text-ink hover:bg-track transition-colors"
               >
                 {item.label}
               </button>
@@ -237,7 +172,7 @@ export default function LandingPage() {
               onClick={toggleTheme}
               aria-label="Toggle theme"
               title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              className="h-[40px] w-[40px] rounded-xl border border-hairline bg-track text-ink-inactive hover:text-ink hover:bg-toggle inline-flex items-center justify-center transition-colors"
+              className="h-[42px] w-[42px] rounded-full border border-hairline bg-track text-ink-inactive hover:text-ink hover:bg-toggle inline-flex items-center justify-center transition-colors"
             >
               {theme === "dark" ? (
                 <Sun size={17} strokeWidth={1.7} aria-hidden="true" />
@@ -250,18 +185,17 @@ export default function LandingPage() {
               type="button"
               onClick={() => setSettingsOpen(true)}
               aria-label="Open website settings"
-              className="h-[40px] px-3 rounded-xl border border-hairline bg-track text-ink-soft hover:text-ink hover:bg-toggle inline-flex items-center gap-1.5 type-tab transition-colors"
+              className="hidden sm:inline-flex items-center gap-1.5 h-[42px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-tab hover:brightness-110 transition whitespace-nowrap"
             >
-              <Settings size={16} strokeWidth={1.75} aria-hidden="true" />
-              <span className="hidden sm:inline">Settings</span>
+              <Settings size={15} strokeWidth={1.8} aria-hidden="true" />
+              Settings
             </button>
 
             <Link
               to="/log"
-              className="hidden sm:inline-flex items-center justify-center gap-1.5 h-[40px] px-4 rounded-xl bg-primary text-on-primary type-button hover:brightness-110 transition whitespace-nowrap"
+              className="hidden sm:inline-flex items-center justify-center h-[42px] px-5 rounded-full bg-primary text-on-primary type-button hover:brightness-110 transition whitespace-nowrap"
             >
-              Open App
-              <ArrowRight size={15} strokeWidth={2} aria-hidden="true" />
+              Open the log
             </Link>
 
             <button
@@ -269,7 +203,7 @@ export default function LandingPage() {
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
-              className="md:hidden h-[40px] w-[40px] rounded-xl border border-hairline bg-track text-ink inline-flex items-center justify-center"
+              className="md:hidden h-[42px] w-[42px] rounded-full border border-hairline bg-track text-ink inline-flex items-center justify-center"
             >
               {menuOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
@@ -280,15 +214,16 @@ export default function LandingPage() {
         {menuOpen ? (
           <div className="md:hidden border-b border-hairline bg-canvas px-5 py-4 space-y-2 shadow-stuck">
             {[
+              { id: "preview", label: "Overview" },
               { id: "features", label: "Features" },
-              { id: "sync", label: "Sync & APK" },
-              { id: "faq", label: "FAQ" },
+              { id: "sync", label: "Sync" },
+              { id: "faq", label: "Questions" },
             ].map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => scrollToSection(item.id)}
-                className="w-full h-[44px] px-3 rounded-xl text-left type-body text-ink-soft hover:bg-track"
+                className="w-full h-[44px] px-4 rounded-full text-left type-body text-ink-soft hover:bg-track"
               >
                 {item.label}
               </button>
@@ -300,209 +235,150 @@ export default function LandingPage() {
                   setMenuOpen(false);
                   setSettingsOpen(true);
                 }}
-                className="w-full h-[44px] rounded-xl border border-hairline bg-track text-ink type-button-link inline-flex items-center justify-center gap-2"
+                className="w-full h-[44px] rounded-full bg-secondary-container text-on-secondary-container type-button-link inline-flex items-center justify-center gap-2"
               >
                 <Settings size={15} />
                 Website Settings &amp; Theme
               </button>
               <Link
                 to="/log"
-                className="w-full h-[46px] rounded-xl bg-primary text-on-primary type-button inline-flex items-center justify-center gap-2"
+                className="w-full h-[46px] rounded-full bg-primary text-on-primary type-button inline-flex items-center justify-center gap-2"
               >
-                Open KineticLog
+                Open the log
                 <ArrowRight size={16} />
               </Link>
               <a
                 href={RELEASES_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full h-[44px] rounded-xl border border-hairline bg-canvas text-ink-soft type-button-link inline-flex items-center justify-center gap-2"
+                className="w-full h-[46px] rounded-full border border-hairline bg-track text-ink type-button-link inline-flex items-center justify-center gap-2"
               >
                 <Download size={15} />
-                Download Android APK
+                Android APK releases
               </a>
             </div>
           </div>
         ) : null}
       </header>
 
-      <main id="top" className="kinetic-canvas-aura">
-        {/* Asymmetric Split Hero */}
-        <section className="max-w-[1240px] mx-auto px-5 sm:px-8 lg:px-12 pt-12 sm:pt-16 lg:pt-20 pb-16 sm:pb-24">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            {/* Left Copy & Actions */}
-            <div className="lg:col-span-6 space-y-6">
-              <p className="type-mono text-accent-text">
-                Strength Tracker · Web, PWA &amp; Android
-              </p>
-              <h1 className="type-display text-ink">
-                Train heavy.
-                <br />
-                Track clean.
-              </h1>
-              <p className="type-lead text-ink-muted max-w-[520px]">
-                A fast, local-first workout log with decimal weights, linked RIR/RPE sliders, warm-up ramps, rest timer, and full customization — no account or cloud lock-in.
-              </p>
+      <main id="top">
+        {/* Centered Editorial Hero */}
+        <section className="max-w-[1280px] mx-auto px-5 sm:px-10 lg:px-16 pt-12 sm:pt-20 pb-16 sm:pb-24">
+          <div className="max-w-[780px] mx-auto text-center">
+            <span className="inline-flex items-center h-[34px] px-4 rounded-full bg-primary-container text-on-primary-container type-mono">
+              Local-first · Optional Google Drive sync
+            </span>
+            <h1 className="type-display text-ink mt-6">
+              Strength log for lifters who track what matters.
+            </h1>
+            <p className="type-lead text-ink-muted mt-5 max-w-[600px] mx-auto">
+              Log sets, decimal loads, linked RIR/RPE, and warm-up ramps in seconds. Runs straight in your browser or Android APK — your numbers stay yours.
+            </p>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 mt-8">
+              <Link
+                to="/log"
+                className="h-[48px] px-7 rounded-full bg-primary text-on-primary type-button inline-flex items-center justify-center gap-2 hover:brightness-110 transition"
+              >
+                Open the log
+                <ArrowRight size={16} strokeWidth={1.8} />
+              </Link>
+              <button
+                type="button"
+                onClick={handleExploreDemo}
+                className="h-[48px] px-7 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 type-button inline-flex items-center justify-center gap-2 transition"
+              >
+                Explore demo data
+              </button>
+            </div>
+          </div>
 
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
-                <Link
-                  to="/log"
-                  className="h-[48px] px-6 rounded-xl bg-primary text-on-primary type-button inline-flex items-center justify-center gap-2 hover:brightness-110 transition whitespace-nowrap"
-                >
-                  Open KineticLog
-                  <ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleExploreDemo}
-                  className="h-[48px] px-6 rounded-xl border border-hairline bg-track hover:bg-toggle text-ink type-button inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
-                >
-                  Try Demo Block
-                </button>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-ink-muted type-body-sm">
-                <a
-                  href={RELEASES_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 hover:text-accent-text transition-colors font-medium"
-                >
-                  <Download size={14} aria-hidden="true" />
-                  Android APK v2.1.0
-                </a>
-                <button
-                  type="button"
-                  onClick={() => setSettingsOpen(true)}
-                  className="inline-flex items-center gap-1.5 hover:text-accent-text transition-colors"
-                >
-                  <Settings size={14} aria-hidden="true" />
-                  Dark / Light Theme
-                </button>
-                <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck size={14} className="text-accent-text" aria-hidden="true" />
-                  MIT / Apache-2.0
+          {/* Signature Atmospheric Window Frame — Material You Purple Wallpaper */}
+          <div
+            className="mt-12 sm:mt-16 rounded-[28px] p-4 sm:p-8 lg:p-12 border border-hairline shadow-stuck"
+            style={{
+              background:
+                "radial-gradient(120% 60% at 72% 115%, #5b21b6 0 42%, transparent 43%), radial-gradient(90% 50% at 10% 108%, #3b0764 0 44%, transparent 45%), radial-gradient(80% 42% at 58% 92%, #7e22ce 0 42%, transparent 43%), linear-gradient(135deg, #2e1065 0%, #4c1d95 55%, #6d28d9 100%)",
+            }}
+          >
+            <div className="rounded-[20px] overflow-hidden border border-white/15 bg-[#08070c] text-[#f8f7fc] shadow-[0_24px_60px_-24px_rgba(8,7,12,0.9)]">
+              <div className="h-[46px] px-4 border-b border-white/10 flex items-center justify-between gap-3 bg-[#100d18]">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex gap-1.5" aria-hidden="true">
+                    <span className="w-2.5 h-2.5 rounded-full bg-white/20" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-white/20" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-white/20" />
+                  </span>
+                  <span className="type-key text-white/75 ml-2">
+                    <strong className="font-medium text-white">KINETIC</strong> · {activePreview.name}
+                  </span>
+                </div>
+                <span className="hidden sm:inline type-key text-[#c084fc]">
+                  {activePreview.highlight.split("·")[1]?.trim() ?? "e1RM 98.4 kg"}
                 </span>
               </div>
 
-              {/* Architectural spec strip */}
-              <div className="grid grid-cols-3 gap-4 pt-6 border-t border-hairline">
-                <div>
-                  <p className="type-mono text-ink-muted">Storage</p>
-                  <p className="type-subtitle text-ink mt-1">Local-first</p>
-                </div>
-                <div>
-                  <p className="type-mono text-ink-muted">Formula</p>
-                  <p className="type-subtitle text-ink mt-1">Brzycki 1RM</p>
-                </div>
-                <div>
-                  <p className="type-mono text-ink-muted">Cloud Sync</p>
-                  <p className="type-subtitle text-accent-text mt-1">Optional Drive</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Interactive Workout Workspace Showcase */}
-            <div className="lg:col-span-6">
-              <div className="kinetic-card overflow-hidden shadow-stuck">
-                {/* Workspace card bar */}
-                <div className="px-5 py-4 border-b border-hairline bg-canvas flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <BrandMark size={22} />
-                    <div className="min-w-0">
-                      <p className="type-subtitle text-ink truncate">{activePreview.name}</p>
-                      <p className="type-key text-ink-muted tabular-nums">
-                        {activePreview.date} · {activePreview.volume}
+              <div className="grid grid-cols-1 md:grid-cols-[240px_1fr]">
+                <div className="hidden md:flex flex-col border-r border-white/10 p-3 gap-1.5 bg-[#0d0a14]">
+                  {SESSION_PREVIEWS.map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => setActiveSessionId(s.id)}
+                      className={`text-left rounded-[16px] px-3.5 py-2.5 transition-colors ${
+                        s.id === activePreview.id
+                          ? "bg-[#321f5e] border border-[#7c3aed]/60"
+                          : "border border-transparent hover:bg-white/5"
+                      }`}
+                    >
+                      <p className="text-[13px] font-medium text-white truncate">{s.name}</p>
+                      <p className="text-[11px] font-mono text-white/60 mt-0.5 tabular-nums">
+                        {s.date} · {s.volume}
                       </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1 rounded-xl border border-hairline bg-track p-1 shrink-0">
-                    {SESSION_PREVIEWS.map((s) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => setActiveSessionId(s.id)}
-                        className={`h-[30px] px-2.5 rounded-lg type-key transition-colors ${
-                          s.id === activePreview.id
-                            ? "bg-primary text-on-primary"
-                            : "text-ink-inactive hover:text-ink"
-                        }`}
-                      >
-                        {s.label}
-                      </button>
-                    ))}
-                  </div>
+                    </button>
+                  ))}
                 </div>
 
-                <div className="p-5 sm:p-6 space-y-5">
-                  {/* Lift header + e1RM pill */}
+                <div className="p-5 sm:p-7 space-y-5">
                   <div className="flex flex-wrap items-end justify-between gap-3">
                     <div>
-                      <p className="type-mono text-ink-eyebrow">{activePreview.lift}</p>
-                      <p className="type-heading-md text-ink tabular-nums mt-1">
-                        {activePreview.topSet}{" "}
-                        <span className="type-body-sm font-normal text-ink-muted">top set</span>
-                      </p>
+                      <p className="type-mono text-[#c4b5fd]">Bench Press · Working sets</p>
+                      <h2 className="type-heading-md text-white mt-1">87.5 kg × 5</h2>
                     </div>
-                    <div className="flex flex-col items-end gap-1">
-                      <span className="inline-flex items-center h-[26px] px-2.5 rounded-lg surface-accent-tint border type-key text-accent-text tabular-nums">
-                        e1RM {activePreview.e1rm}
-                      </span>
-                      <span className="type-key text-ink-muted">{activePreview.effort}</span>
-                    </div>
+                    <span className="inline-flex items-center h-[30px] px-3.5 rounded-full bg-[#7c3aed] text-white type-key font-medium">
+                      RIR 1 · RPE 9
+                    </span>
                   </div>
 
-                  {/* Logged Set Rows */}
-                  <div className="space-y-2">
-                    <div className="grid grid-cols-[28px_1fr_1fr_56px_32px] gap-2 px-3 type-mono text-ink-muted">
-                      <span>#</span>
-                      <span>Weight</span>
-                      <span>Reps</span>
-                      <span>RIR</span>
-                      <span className="text-right">OK</span>
-                    </div>
-                    {activePreview.sets.map((row) => (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {[
+                      { label: "40%", val: "35 kg", reps: "10 reps" },
+                      { label: "60%", val: "55 kg", reps: "8 reps" },
+                      { label: "80%", val: "70 kg", reps: "5 reps" },
+                      { label: "90%", val: "80 kg", reps: "3 reps" },
+                    ].map((w) => (
                       <div
-                        key={row.n}
-                        className="grid grid-cols-[28px_1fr_1fr_56px_32px] gap-2 items-center px-3 py-2.5 rounded-xl border surface-accent-tint"
+                        key={w.label}
+                        className="rounded-[16px] border border-white/10 bg-[#151122] px-3 py-2.5"
                       >
-                        <span className="type-key text-ink-muted tabular-nums">{row.n}</span>
-                        <span className="type-body-sm font-semibold text-ink tabular-nums">
-                          {row.load}
-                        </span>
-                        <span className="type-body-sm font-medium text-ink-soft tabular-nums">
-                          {row.reps}
-                        </span>
-                        <span className="type-key text-accent-text tabular-nums">{row.rir}</span>
-                        <span className="flex justify-end">
-                          <span className="w-6 h-6 rounded-md bg-primary text-on-primary inline-flex items-center justify-center">
-                            <Check size={13} strokeWidth={2.5} aria-hidden="true" />
-                          </span>
-                        </span>
+                        <p className="type-mono text-[#c4b5fd]">{w.label}</p>
+                        <p className="text-[15px] font-medium text-white tabular-nums mt-0.5">
+                          {w.val}
+                        </p>
+                        <p className="type-key text-white/60">{w.reps}</p>
                       </div>
                     ))}
                   </div>
 
-                  {/* Warm-up strip */}
-                  <div className="pt-4 border-t border-hairline">
-                    <div className="flex items-center justify-between mb-2.5">
-                      <span className="type-mono text-ink-muted">Warm-up ramp</span>
-                      <span className="type-key text-accent-text">Auto-computed</span>
-                    </div>
-                    <div className="grid grid-cols-4 gap-2">
-                      {activePreview.warmup.map((w) => (
-                        <div
-                          key={w.pct}
-                          className="rounded-xl border border-hairline bg-canvas px-2.5 py-2 text-center"
-                        >
-                          <p className="type-mono text-ink-muted">{w.pct}</p>
-                          <p className="type-body-sm font-semibold text-ink tabular-nums mt-0.5">
-                            {w.w}
-                          </p>
-                          <p className="type-key text-ink-subtle tabular-nums">{w.r} reps</p>
-                        </div>
-                      ))}
-                    </div>
+                  <div className="rounded-[16px] border border-[#7c3aed]/40 bg-[#321f5e]/60 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                    <span className="type-body-sm text-white/95">
+                      Session volume{" "}
+                      <strong className="font-medium text-[#e9d5ff] tabular-nums">
+                        {activePreview.volume}
+                      </strong>
+                    </span>
+                    <span className="type-key text-white/70">
+                      Auto-saved locally · Drive optional
+                    </span>
                   </div>
                 </div>
               </div>
@@ -510,127 +386,189 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Capabilities Grid */}
-        <section
-          id="features"
-          className="max-w-[1240px] mx-auto px-5 sm:px-8 lg:px-12 py-16 sm:py-22 border-t border-hairline"
-        >
-          <div className="max-w-[640px]">
-            <p className="type-mono text-accent-text mb-2.5">Built for lifting</p>
+        {/* Split App Frame */}
+        <section id="preview" className="max-w-[1280px] mx-auto px-5 sm:px-10 lg:px-16 py-16 sm:py-24 border-t border-hairline">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+            <div className="lg:col-span-5">
+              <p className="type-mono text-accent-text mb-3">History &amp; analytics</p>
+              <h2 className="type-heading-lg text-ink">
+                Every session in one clean list.
+              </h2>
+            </div>
+            <div className="lg:col-span-6 lg:col-start-7">
+              <p className="type-body-lg text-ink-muted">
+                Reopen past blocks, repeat your last workout in one tap, and read estimated 1RM progression and tonnage without spreadsheets.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-10 rounded-[28px] border border-hairline bg-track overflow-hidden grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+            <div className="divide-y divide-hairline border-b lg:border-b-0 lg:border-r border-hairline">
+              {SESSION_PREVIEWS.map((s) => {
+                const selected = s.id === activePreview.id;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setActiveSessionId(s.id)}
+                    className={`w-full text-left px-6 py-5 flex items-center justify-between gap-3 transition-colors ${
+                      selected
+                        ? "bg-primary-container text-on-primary-container shadow-[inset_4px_0_0_var(--primary)]"
+                        : "hover:bg-toggle text-ink"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="type-subtitle truncate">{s.name}</p>
+                      <p
+                        className={`type-key mt-0.5 tabular-nums ${
+                          selected ? "text-on-primary-container opacity-80" : "text-ink-muted"
+                        }`}
+                      >
+                        {s.meta}
+                      </p>
+                    </div>
+                    <span
+                      className={`type-key tabular-nums shrink-0 ${
+                        selected ? "text-on-primary-container" : "text-ink-inactive"
+                      }`}
+                    >
+                      {s.volume}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="p-6 sm:p-8 bg-surface-low flex flex-col justify-between gap-6">
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="type-mono text-ink-eyebrow">{activePreview.date}</p>
+                  <span className="inline-flex items-center h-[28px] px-3.5 rounded-full bg-primary text-on-primary type-key font-medium tabular-nums">
+                    {activePreview.volume}
+                  </span>
+                </div>
+                <h3 className="type-heading-md text-ink mt-2">{activePreview.name}</h3>
+                <p className="type-body-sm text-accent-text mt-2 tabular-nums">
+                  {activePreview.highlight}
+                </p>
+
+                <ul className="mt-5 space-y-2">
+                  {activePreview.lifts.map((lift) => (
+                    <li
+                      key={lift}
+                      className="type-body-sm text-ink-soft pl-4 relative before:content-[''] before:w-1.5 before:h-1.5 before:rounded-full before:bg-primary before:absolute before:left-0 before:top-[8px]"
+                    >
+                      {lift}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3 pt-4 border-t border-hairline">
+                <div>
+                  <p className="type-mono text-ink-muted">Best e1RM</p>
+                  <p className="type-title text-ink tabular-nums mt-0.5">143.4 kg</p>
+                </div>
+                <div>
+                  <p className="type-mono text-ink-muted">Total vol</p>
+                  <p className="type-title text-ink tabular-nums mt-0.5">16,313 kg</p>
+                </div>
+                <div>
+                  <p className="type-mono text-ink-muted">Streak</p>
+                  <p className="type-title text-accent-text tabular-nums mt-0.5">3 days</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 2x2 Feature Grid */}
+        <section id="features" className="max-w-[1280px] mx-auto px-5 sm:px-10 lg:px-16 py-16 sm:py-24 border-t border-hairline">
+          <div className="max-w-[660px]">
+            <p className="type-mono text-accent-text mb-3">Built for real training</p>
             <h2 className="type-heading-lg text-ink">
               Fast between sets. Clear after the session.
             </h2>
-            <p className="type-body text-ink-muted mt-3">
-              Designed from the ground up with its own high-contrast obsidian-violet and porcelain-violet workspace, customizable straight from the Settings menu.
-            </p>
           </div>
 
-          <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-            {CAPABILITIES.map((cap) => {
-              const Icon = cap.icon;
-              return (
-                <article key={cap.title} className="kinetic-card p-6 flex flex-col gap-4">
-                  <div className="h-11 w-11 rounded-xl surface-accent-tint border inline-flex items-center justify-center text-accent-text">
-                    <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
-                  </div>
-                  <div>
-                    <h3 className="type-title text-ink">{cap.title}</h3>
-                    <p className="type-body-sm text-ink-muted mt-2">{cap.body}</p>
-                  </div>
-                </article>
-              );
-            })}
+          <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+            <article className="m3-card p-6 sm:p-7 flex flex-col justify-between gap-6">
+              <div className="h-12 w-12 rounded-[16px] bg-primary-container text-on-primary-container inline-flex items-center justify-center">
+                <Dumbbell size={20} strokeWidth={1.8} />
+              </div>
+              <div>
+                <h3 className="type-title text-ink">Precision set logger</h3>
+                <p className="type-body-sm text-ink-muted mt-2">
+                  Decimal weights, smart set carry-over, linked inverse RIR (0–5) ↔ RPE (5–10) sliders, exercise autocomplete, per-lift notes, and auto-computed 4-step warm-up ramps.
+                </p>
+              </div>
+            </article>
+
+            <article className="m3-card p-6 sm:p-7 flex flex-col justify-between gap-6">
+              <div className="h-12 w-12 rounded-[16px] bg-primary-container text-on-primary-container inline-flex items-center justify-center">
+                <Timer size={20} strokeWidth={1.8} />
+              </div>
+              <div>
+                <h3 className="type-title text-ink">Persistent rest timer</h3>
+                <p className="type-body-sm text-ink-muted mt-2">
+                  Stays alive across tabs with a Material You indicator dot in mobile navigation and live countdown on desktop. Web Audio chime, vibration, notifications, and wake lock included.
+                </p>
+              </div>
+            </article>
+
+            <article className="m3-card p-6 sm:p-7 flex flex-col justify-between gap-6">
+              <div className="h-12 w-12 rounded-[16px] bg-primary-container text-on-primary-container inline-flex items-center justify-center">
+                <TrendingUp size={20} strokeWidth={1.8} />
+              </div>
+              <div>
+                <h3 className="type-title text-ink">PR &amp; volume analytics</h3>
+                <p className="type-body-sm text-ink-muted mt-2">
+                  Estimated 1RM line curves per lift, session or all-time volume bar charts, and expandable Brzycki load percentage tables from 95% down to 70%.
+                </p>
+              </div>
+            </article>
+
+            <article
+              id="sync"
+              className="m3-card p-6 sm:p-7 flex flex-col justify-between gap-6"
+            >
+              <div className="h-12 w-12 rounded-[16px] bg-primary-container text-on-primary-container inline-flex items-center justify-center">
+                <Cloud size={20} strokeWidth={1.8} />
+              </div>
+              <div>
+                <h3 className="type-title text-ink">Optional Google Drive sync</h3>
+                <p className="type-body-sm text-ink-muted mt-2">
+                  Zero account required. Connect your own Google Drive inside{" "}
+                  <Link to="/settings" className="text-accent-text hover:underline">
+                    Settings
+                  </Link>{" "}
+                  with least-privilege <code className="font-mono text-xs text-ink">drive.file</code> scope — tokens stay in memory only.
+                </p>
+              </div>
+            </article>
           </div>
         </section>
 
-        {/* Sync & Portability Split */}
-        <section
-          id="sync"
-          className="max-w-[1240px] mx-auto px-5 sm:px-8 lg:px-12 py-16 sm:py-22 border-t border-hairline"
-        >
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="kinetic-card p-6 sm:p-8 flex flex-col justify-between gap-6">
-              <div>
-                <p className="type-mono text-accent-text mb-2">Privacy &amp; Sync</p>
-                <h2 className="type-heading-md text-ink">Local vault first. Drive when you want.</h2>
-                <p className="type-body-sm text-ink-muted mt-3">
-                  Every workout saves straight to this device. Turn on optional Google Drive sync in{" "}
-                  <strong className="text-ink font-medium">Settings → Cloud Sync</strong> using least-privilege{" "}
-                  <code className="font-mono text-xs text-accent-text">drive.file</code> scope — access tokens stay in memory only and edits merge deterministically across devices.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2.5">
-                <Link
-                  to="/settings"
-                  className="h-[42px] px-4 rounded-xl bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 transition"
-                >
-                  Open Settings
-                  <ArrowRight size={15} aria-hidden="true" />
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => setSettingsOpen(true)}
-                  className="h-[42px] px-4 rounded-xl border border-hairline bg-canvas hover:bg-toggle type-button-link text-ink inline-flex items-center gap-2 transition-colors"
-                >
-                  Quick Theme Preview
-                </button>
-              </div>
-            </div>
-
-            <div className="kinetic-card p-6 sm:p-8 flex flex-col justify-between gap-6">
-              <div>
-                <p className="type-mono text-accent-text mb-2">Releases &amp; Portability</p>
-                <h2 className="type-heading-md text-ink">Portable data &amp; automated APK builds.</h2>
-                <p className="type-body-sm text-ink-muted mt-3">
-                  Export full JSON backups, single workouts, or RFC-4180 CSV spreadsheets anytime. Android releases are automatically built with R8 shrinking, minimal permissions, and SLSA provenance attestations on GitHub Releases.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2.5">
-                <a
-                  href={RELEASES_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="h-[42px] px-4 rounded-xl border border-hairline bg-canvas hover:bg-toggle type-button text-ink inline-flex items-center gap-2 transition-colors"
-                >
-                  <Download size={15} aria-hidden="true" />
-                  Latest APK Release
-                </a>
-                <a
-                  href={REPO_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="h-[42px] px-4 rounded-xl border border-hairline bg-canvas hover:bg-toggle type-button-link text-ink-soft hover:text-ink inline-flex items-center gap-2 transition-colors"
-                >
-                  View Source
-                </a>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* FAQ */}
-        <section
-          id="faq"
-          className="max-w-[1240px] mx-auto px-5 sm:px-8 lg:px-12 py-16 sm:py-22 border-t border-hairline"
-        >
+        {/* FAQ Accordion */}
+        <section id="faq" className="max-w-[1280px] mx-auto px-5 sm:px-10 lg:px-16 py-16 sm:py-24 border-t border-hairline">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
             <div className="lg:col-span-4">
-              <p className="type-mono text-accent-text mb-2">FAQ</p>
-              <h2 className="type-heading-lg text-ink">Common questions.</h2>
+              <p className="type-mono text-accent-text mb-3">Questions</p>
+              <h2 className="type-heading-lg text-ink">Before your first set.</h2>
             </div>
 
-            <div className="lg:col-span-8 space-y-3">
+            <div className="lg:col-span-8 divide-y divide-hairline border-t border-b border-hairline">
               {FAQ_ITEMS.map((item, idx) => {
                 const isOpen = openFaq === idx;
                 return (
-                  <div key={item.q} className="kinetic-card overflow-hidden">
+                  <div key={item.q}>
                     <button
                       type="button"
                       onClick={() => setOpenFaq(isOpen ? null : idx)}
                       aria-expanded={isOpen}
-                      className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left"
+                      className="w-full py-5 flex items-center justify-between gap-4 text-left"
                     >
-                      <span className="type-subtitle text-ink">{item.q}</span>
+                      <span className="type-title text-ink">{item.q}</span>
                       <ChevronDown
                         size={18}
                         className={`text-accent-text shrink-0 transition-transform ${
@@ -640,7 +578,7 @@ export default function LandingPage() {
                       />
                     </button>
                     {isOpen ? (
-                      <p className="type-body-sm text-ink-muted px-5 pb-5 border-t border-hairline pt-3">
+                      <p className="type-body-sm text-ink-muted pb-5 max-w-[660px]">
                         {item.a}
                       </p>
                     ) : null}
@@ -651,31 +589,31 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Rich Deep-Violet Closing Banner */}
-        <section className="max-w-[1240px] mx-auto px-5 sm:px-8 lg:px-12 pb-16 sm:pb-24">
-          <div className="rounded-2xl border border-[#7c3aed]/40 bg-gradient-to-br from-[#2e1065] via-[#4c1d95] to-[#130a24] text-white p-8 sm:p-12 flex flex-col md:flex-row md:items-center justify-between gap-8 shadow-stuck">
+        {/* Closing Band */}
+        <section className="max-w-[1280px] mx-auto px-5 sm:px-10 lg:px-16 pb-16 sm:pb-24">
+          <div className="rounded-[28px] bg-gradient-to-br from-[#3b1578] via-[#5b21b6] to-[#1e1038] text-white p-8 sm:p-14 flex flex-col md:flex-row md:items-center justify-between gap-8 shadow-stuck">
             <div className="max-w-[540px]">
-              <p className="type-mono text-[#e9d5ff] mb-2">Web · PWA · Android APK</p>
+              <p className="type-mono text-[#e9d5ff] mb-3">Web · PWA · Android APK</p>
               <h2 className="type-heading-lg text-white">Start logging in seconds.</h2>
-              <p className="type-body text-[#e9d5ff]/85 mt-3">
-                No sign-up wall, no tracking. Switch themes in Settings, log offline, and grab the Android APK whenever you want it on your phone.
+              <p className="type-body text-[#ede9fe]/85 mt-3">
+                No sign-up wall, no cloud lock-in. Open in your browser or grab the latest hardened Android APK release.
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 shrink-0">
               <Link
                 to="/log"
-                className="h-[48px] px-6 rounded-xl bg-white text-[#2e1065] type-button inline-flex items-center justify-center gap-2 hover:bg-[#f5f3ff] transition whitespace-nowrap"
+                className="h-[48px] px-7 rounded-full bg-white text-[#2e1065] type-button inline-flex items-center justify-center gap-2 hover:bg-[#f5f3ff] transition whitespace-nowrap"
               >
-                Open KineticLog
-                <ArrowRight size={16} aria-hidden="true" />
+                Open the log
+                <ArrowRight size={16} />
               </Link>
               <a
                 href={RELEASES_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="h-[48px] px-5 rounded-xl border border-white/30 bg-white/10 text-white type-button inline-flex items-center justify-center gap-2 hover:bg-white/20 transition whitespace-nowrap"
+                className="h-[48px] px-6 rounded-full border border-white/30 bg-white/10 text-white type-button inline-flex items-center justify-center gap-2 hover:bg-white/20 transition whitespace-nowrap"
               >
-                <Download size={16} aria-hidden="true" />
+                <Download size={16} />
                 Android APK
               </a>
             </div>
@@ -684,10 +622,10 @@ export default function LandingPage() {
       </main>
 
       <footer className="border-t border-hairline">
-        <div className="max-w-[1240px] mx-auto px-5 sm:px-8 lg:px-12 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 type-body-sm text-ink-muted">
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-10 lg:px-16 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 type-body-sm text-ink-muted">
           <div className="inline-flex items-center gap-2.5">
-            <BrandMark size={22} />
-            <span className="font-display font-semibold text-ink">KineticLog</span>
+            <BrandMark size={20} />
+            <span className="text-ink font-medium">KineticLog</span>
             <span>· Dual-licensed MIT OR Apache-2.0</span>
           </div>
           <div className="flex flex-wrap items-center gap-5">
@@ -697,20 +635,10 @@ export default function LandingPage() {
             <Link to="/settings" className="hover:text-ink transition-colors">
               Settings
             </Link>
-            <a
-              href={RELEASES_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-ink transition-colors"
-            >
+            <a href={RELEASES_URL} target="_blank" rel="noopener noreferrer" className="hover:text-ink transition-colors">
               Releases
             </a>
-            <a
-              href={REPO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-ink transition-colors"
-            >
+            <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="hover:text-ink transition-colors">
               GitHub
             </a>
           </div>

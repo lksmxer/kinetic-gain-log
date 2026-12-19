@@ -6,61 +6,64 @@
 [![Build Android APK](https://github.com/lksmxer/kinetic-gain-log/actions/workflows/android-build.yml/badge.svg)](https://github.com/lksmxer/kinetic-gain-log/actions/workflows/android-build.yml)
 [![Latest Release](https://img.shields.io/github/v/release/lksmxer/kinetic-gain-log?color=7c3aed&labelColor=08070c)](https://github.com/lksmxer/kinetic-gain-log/releases)
 
-**Train heavy. Track clean. Sync only if you want.**
+**Log every set. Track every PR. Sync only if you want.**
 
-A local-first strength and workout tracker with an original obsidian-violet (**dark**) and porcelain-violet (**light**) workspace, custom `K` geometric emblem, dedicated Settings hub for both web and mobile, and optional client-side Google Drive backup and cross-device sync.
+A local-first strength and workout tracker combining the clean centered editorial layout with **Material You (M3)** tonal surfaces, stadium pill navigation, morphing controls, and a custom **Purple-Black (dark)** & **Purple-White (light)** palette — complete with an original geometric `K` emblem, dedicated Settings hub, and optional client-side Google Drive sync.
 
 Live web app: **[lksmxer.github.io/kinetic-gain-log](https://lksmxer.github.io/kinetic-gain-log/)**
 
-![KineticLog dark purple-black landing page](./docs/screenshots/landing.png)
+![KineticLog dark purple-black Material You landing page](./docs/screenshots/landing.png)
 
 ## Screenshots
 
-All app screens below show the built-in 6-session demo training block, loaded from **Settings → Data & Backup → Load demo**.
+All app screens below show the built-in 6-session demo training block, loaded from **Settings → Data → Load demo**.
 
 | Dark theme (purple & black) | Light theme (purple & white) |
 | --- | --- |
-| ![KineticLog dark purple-black landing page with interactive workout showcase](./docs/screenshots/landing.png) | ![KineticLog light purple-white landing page](./docs/screenshots/landing-light.png) |
+| ![KineticLog dark purple-black landing page with atmospheric purple hero window](./docs/screenshots/landing.png) | ![KineticLog light purple-white landing page](./docs/screenshots/landing-light.png) |
 | **Active session logger** | **History & streak** |
-| ![Active session logger showing Bench Press with 4-step warm-up ramp](./docs/screenshots/log.png) | ![History view showing training streak, 7-day activity grid, search bar, and logged sessions](./docs/screenshots/history.png) |
+| ![Active session logger showing Bench Press with 4-step warm-up ramp](./docs/screenshots/log.png) | ![History view showing training streak, 7-day activity calendar, search bar, and logged sessions](./docs/screenshots/history.png) |
 | **Rest timer** | **Settings hub** |
-| ![Rest timer with radial progress ring, tabular countdown, presets, and alert controls](./docs/screenshots/timer.png) | ![Settings menu showing Dark/Light/System purple theme previews, training defaults, and Drive sync](./docs/screenshots/settings.png) |
+| ![Rest timer with M3 linear progress track, tabular countdown, morphing Play/Pause FAB, and presets](./docs/screenshots/timer.png) | ![Settings menu showing Dark/Light/System purple theme previews, M3 switches, training defaults, and Drive sync](./docs/screenshots/settings.png) |
 | **Strength progress** | **Volume analysis** |
 | ![Strength Progress line chart tracking estimated 1RM and top weight over time](./docs/screenshots/progress-strength.png) | ![Volume Analysis bar chart showing total tonnage per exercise](./docs/screenshots/progress-volume.png) |
 
-<p align="center"><img src="./docs/screenshots/mobile.png" width="300" alt="KineticLog mobile workout logger with 5-tab bottom navigation"></p>
+<p align="center"><img src="./docs/screenshots/mobile.png" width="300" alt="KineticLog mobile workout logger with Material 3 5-tab navigation bar"></p>
 
 ## Features
 
-- **Landing page (`/`)** — Asymmetric split hero with an interactive workout showcase, 6-card capability grid, quick **Settings** modal trigger in the header and mobile drawer, theme toggle, FAQ accordion, and direct Android APK download links. Installed PWAs and Android APKs bypass the landing page and open straight into `/#/log`.
-- **Dedicated Settings menu (Web & App)** — Quick Settings sheet from the website header plus the full **Settings** hub (`/#/settings`, aliased from `/#/data`) with category tabs:
+- **Editorial Landing Page (`/`)** — Centered hero, atmospheric purple window showcase with interactive session switching, split session preview frame, 2×2 feature grid, FAQ accordion, quick **Settings** modal trigger in the header and mobile drawer, theme toggle, and direct Android APK download links. Installed PWAs and Android APKs bypass the landing page and open straight into `/#/log`.
+- **Dedicated Settings Hub (Web & App)** — Quick Settings sheet from the website header plus the centered single-column **Settings** page (`/#/settings`, aliased from `/#/data`) with filter pill chips:
   - **Appearance** — Dark (purple & black), Light (purple & white), or System with live miniature preview cards.
-  - **Training & Timer** — Weight unit (`kg` / `lb`), warm-up plate rounding (`2.5` / `5`), default rest timer duration (`15–300s` slider & presets), auto-start timer on set completion, Web Audio completion chime, haptic vibration, and browser notification alerts.
+  - **Training** — Weight unit (`kg` / `lb`), warm-up plate rounding (`2.5` / `5`), default rest timer duration (`15–300s` slider & presets), auto-start timer on set completion, Web Audio completion chime, haptic vibration, and browser notification alerts (with Material 3 switches).
   - **Cloud Sync** — Optional Google Drive OAuth Client ID setup, origin helper, auto-sync toggle, merge/push/pull overrides, and Drive folder browser.
-  - **Data & Backup** — Vault stats, export/import (`.txt`, `.json`, `.csv`), demo data loader, and 2-click clear confirmation.
+  - **Data** — Vault stats, export/import (`.txt`, `.json`, `.csv`), demo data loader, and 2-click clear confirmation.
   - **About** — App version, runtime platform (`Web App`, `Installed PWA`, or `Android APK`), GitHub Releases link, licensing, and Play Protect transparency note.
-- **Active session logger (`/#/log`)** — Autosaved draft in `localStorage` with editable title, date, and session notes, quick actions (`New`, `Repeat last`, `Import`, `Export`), and 4 live KPI cards (Exercises, Sets Done, Session Volume, Top Est. 1RM).
+- **Active session logger (`/#/log`)** — Autosaved draft in `localStorage` with editable title, date, and session notes, quick tonal pill actions (`New`, `Repeat last`, `Import`, `Export`), and 4 live Material You KPI cards (Exercises, Sets Done, Session Volume, Top Est. 1RM).
 - **Precision set tracking** — Exercise autocomplete from built-in lifts and your own history, decimal loads, linked inverse RIR (`0–5`) ↔ RPE (`5–10`) sliders, smart set carry-over, per-exercise notes, and a collapsible 4-step warm-up ramp (`40%`, `60%`, `80%`, `90%`) rounded to your configured increment.
-- **Mobile-first navigation** — Fixed 5-tab bottom navigation bar (`Log`, `History`, `Timer`, `Progress`, `Settings`), active timer chip, Drive status dot, `40–44px` touch targets, and zero horizontal clipping down to narrow phone widths.
-- **History & streaks (`/#/history`)** — Consecutive training streak counter, responsive 7-day activity grid, live search across workout titles/dates/exercises, reopen, repeat as template, export, and 2-click delete confirmation.
-- **Persistent rest timer (`/#/timer`)** — Keeps ticking across tabs with a radial SVG progress dial, `-15s`/`+15s` nudges, presets (`00:30`–`05:00`), duration slider (`5–600s`), Web Audio chime, haptics, notifications, and best-effort screen wake lock.
-- **Progress analytics (`/#/progress`)** — All-time PR metric cards, **Strength Progress** `LineChart` (estimated 1RM and top weight over time), **Volume Analysis** `BarChart` (active session or all sessions), and expandable **One-Rep Max** cards with a `95%`–`70%` load reference grid.
+- **Material 3 Navigation** — Clean inline pill nav on desktop, fixed 5-tab Material 3 navigation bar on phones (`Log`, `History`, `Timer`, `Progress`, `Settings`) with active tonal pill indicators, running timer badge, Drive status dot, and `40–48px` touch targets.
+- **History & streaks (`/#/history`)** — Consecutive training streak counter, responsive 7-day circular activity row, live search bar alongside `Log session` pill button, reopen, repeat as template, export, and 2-click delete confirmation.
+- **Persistent rest timer (`/#/timer`)** — Keeps ticking across tabs with a thick Material You linear progress indicator, morphing Play/Pause Large FAB (`rounded-[22px]` idle → `rounded-full` running), `-15s`/`+15s` tonal nudges, presets (`00:30`–`05:00`), duration slider (`5–600s`), Web Audio chime, haptics, notifications, and best-effort screen wake lock.
+- **Progress analytics (`/#/progress`)** — All-time PR tonal KPI cards, centered segmented pill tabs, **Strength Progress** `LineChart` (estimated 1RM and top weight over time), **Volume Analysis** `BarChart` (active session or all sessions), and expandable **One-Rep Max** cards with a `95%`–`70%` load reference grid.
 
-## Design System
+## Design System (Material You · Purple-Black & Purple-White)
 
-KineticLog uses its own custom **Obsidian-Violet (Dark)** and **Porcelain-Violet (Light)** visual system defined in [src/index.css](./src/index.css) and [tailwind.config.ts](./tailwind.config.ts).
+Tokens live in [src/index.css](./src/index.css) and [tailwind.config.ts](./tailwind.config.ts), using Material You (M3) tonal surface containers, `rounded-[24px]`/`rounded-[28px]` cards, stadium `rounded-full` pills, and high-contrast purple palettes.
 
 | Role | Token | Dark (default) | Light |
 | --- | --- | --- | --- |
-| Ground | `--canvas` | `#08070c` | `#ffffff` |
-| Surface | `--surface-track` | `#110f1a` | `#f6f4fc` |
-| Hairline border | `--hairline` | `#27213b` | `#e4ddf5` |
+| Surface (ground) | `--canvas` | `#08070c` | `#ffffff` |
+| Surface container low | `--surface-low` | `#100d18` | `#faf8ff` |
+| Surface container | `--surface-track` | `#151122` | `#f4effc` |
+| Surface container high | `--surface-toggle` | `#201a33` | `#ebe3fa` |
+| Surface container highest | `--surface-highest` | `#2c2444` | `#e0d5f6` |
 | Primary action | `--primary` | `#7c3aed` | `#6d28d9` |
+| Primary container | `--primary-container` | `#321f5e` | `#e9ddff` |
+| Secondary container | `--secondary-container` | `#221b36` | `#f0e9fc` |
 | Accent text (WCAG AA+) | `--primary-bright` | `#c084fc` | `#6d28d9` |
-| Primary ink | `--ink` | `#f8f7fc` | `#110c1c` |
-| Muted ink | `--ink-muted` | `#9d95b5` | `#5c5275` |
+| Outline variant | `--hairline` | `#27203d` | `#e5ddf5` |
 
-- **Typography:** `Space Grotesk` for display headings and card titles, `Plus Jakarta Sans` for UI and body copy, and `JetBrains Mono` for uppercase labels, badges, and `tabular-nums` metric readouts.
+- **Typography:** `Reddit Sans` for headings, labels, and body copy; `JetBrains Mono` for uppercase eyebrows, badges, and `tabular-nums` metric readouts.
 - **Iconography:** Original geometric `K` barbell-pillar & kinetic chevron monogram across `public/favicon.svg`, PWA icons (`public/icons/`), Android adaptive launcher vectors, all raster `mipmap-*` densities, and obsidian-violet Android splash screens.
 
 ## Android APK, Automated Releases & Google Play Protect
@@ -100,7 +103,7 @@ When unset, CI logs an informational notice and falls back to debug signing so A
 Verify any release APK's SLSA provenance with:
 
 ```bash
-gh attestation verify kineticlog-v2.1.0.apk --repo lksmxer/kinetic-gain-log
+gh attestation verify kineticlog-v2.2.0.apk --repo lksmxer/kinetic-gain-log
 ```
 
 ### Build the APK locally
@@ -164,14 +167,14 @@ kinetic-gain-log/
 ├─ src/
 │  ├─ components/
 │  │  ├─ ui/                      # Trimmed Radix primitives (checkbox, dialog, slider, toast, toaster)
-│  │  ├─ AppShell.tsx             # Centered workspace dock + Settings button + mobile 5-tab bar
-│  │  ├─ BottomActionBar.tsx      # Contextual sticky action bar
+│  │  ├─ AppShell.tsx             # Inline pill nav + M3 5-tab mobile navigation bar
+│  │  ├─ BottomActionBar.tsx      # Contextual sticky M3 pill action bar
 │  │  ├─ BrandMark.tsx            # KineticLog geometric K SVG badge & mark
 │  │  ├─ DriveBrowserDialog.tsx   # Browse & load JSON files from Drive KineticLog folder
 │  │  ├─ ExerciseItem.tsx         # Set logger, decimal inputs, linked RIR/RPE, configurable warm-up ramp
 │  │  ├─ ImportDialog.tsx         # Validated preview importer (single workout or full vault)
-│  │  ├─ MetricCard.tsx           # Tabular numeric KPI card
-│  │  ├─ SectionHeader.tsx        # Left-aligned section header with action slot
+│  │  ├─ MetricCard.tsx           # Material You tonal KPI card
+│  │  ├─ SectionHeader.tsx        # Centered eyebrow + display heading + lead
 │  │  └─ SettingsSheet.tsx        # Quick Settings modal for the website header & drawer
 │  ├─ hooks/
 │  │  ├─ use-drive-sync.tsx       # Optional GIS + Drive sync provider & debounced auto-sync
@@ -187,17 +190,17 @@ kinetic-gain-log/
 │  ├─ models/
 │  │  └─ workout.ts               # Zod schemas for Workout, Set, Exercise, AppSettings, KineticVault (+ tests)
 │  ├─ pages/
-│  │  ├─ LandingPage.tsx          # Split-hero landing page with interactive showcase & Settings modal
+│  │  ├─ LandingPage.tsx          # Centered editorial landing page with purple atmospheric hero window
 │  │  ├─ LogPage.tsx              # Active session logger
-│  │  ├─ HistoryPage.tsx          # Streak, 7-day grid, search & session list
-│  │  ├─ TimerPage.tsx            # Rest timer with radial progress ring
+│  │  ├─ HistoryPage.tsx          # Streak, 7-day circular row, search & session list
+│  │  ├─ TimerPage.tsx            # Rest timer with M3 linear progress & morphing FAB
 │  │  ├─ ProgressPage.tsx         # PRs, Strength LineChart, Volume BarChart, 1RM table
-│  │  └─ SettingsPage.tsx         # Full Settings hub (Appearance, Training, Sync, Backup, About)
+│  │  └─ SettingsPage.tsx         # Centered Settings hub (Appearance, Training, Sync, Data, About)
 │  ├─ utils/
 │  │  ├─ fileUtils.ts             # Safe JSON parsing, workout/vault export & download (+ tests)
 │  │  └─ workoutCalculations.ts   # Brzycki 1RM, volume, warm-ups, PRs, streaks, CSV (+ tests)
 │  ├─ App.tsx                     # Providers & HashRouter routes (/settings, /data alias)
-│  ├─ index.css                   # Obsidian-Violet & Porcelain-Violet tokens and type scale
+│  ├─ index.css                   # Material You purple-black / purple-white tonal tokens & type scale
 │  └─ main.tsx
 ├─ .github/workflows/
 │  ├─ android-build.yml           # Automated APK build, SLSA attestation & GitHub Releases

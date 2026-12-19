@@ -131,7 +131,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
     );
 
     return (
-      <article className="kinetic-card p-4 sm:p-5 min-w-0">
+      <article className="m3-card p-4 sm:p-6 min-w-0">
         <div className="flex items-start sm:items-center justify-between gap-3">
           <div className="flex-1 min-w-0">
             <input
@@ -140,24 +140,24 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
               onChange={handleNameChange}
               placeholder="Exercise name"
               aria-label="Exercise name"
-              className="w-full h-[44px] px-3.5 rounded-xl border border-hairline bg-canvas type-title text-ink placeholder:text-ink-muted focus:border-primary"
+              className="w-full h-[46px] px-4 rounded-[16px] border border-hairline bg-surface-low type-title text-ink placeholder:text-ink-muted focus:border-primary"
             />
             <datalist id={datalistId}>
               {suggestions.map((name) => (
                 <option key={name} value={name} />
               ))}
             </datalist>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2.5 px-0.5">
-              <span className="type-mono text-ink-muted tabular-nums">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-2.5 px-0.5">
+              <span className="type-mono text-ink-eyebrow tabular-nums">
                 {completedCount}/{exercise.sets.length} sets
               </span>
               {exerciseVolume > 0 ? (
-                <span className="type-mono text-ink-soft tabular-nums">
+                <span className="type-mono text-ink-muted tabular-nums">
                   {exerciseVolume.toLocaleString()} {unit} vol
                 </span>
               ) : null}
               {estimated1RM ? (
-                <span className="inline-flex items-center h-[22px] px-2 rounded-md surface-accent-tint border type-key text-accent-text tabular-nums">
+                <span className="inline-flex items-center h-[24px] px-2.5 rounded-full bg-primary-container text-on-primary-container type-key tabular-nums">
                   e1RM {estimated1RM.toFixed(1)} {unit}
                 </span>
               ) : null}
@@ -175,10 +175,10 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
                 aria-label={showWarmupSets ? "Hide warm-up sets" : "Show warm-up sets"}
                 aria-expanded={showWarmupSets}
                 className={cn(
-                  "h-[40px] w-[40px] rounded-xl border inline-flex items-center justify-center transition-colors",
+                  "h-[40px] w-[40px] rounded-full border inline-flex items-center justify-center transition-colors",
                   showWarmupSets
                     ? "bg-primary text-on-primary border-primary"
-                    : "border-hairline bg-canvas text-ink-inactive hover:text-ink hover:bg-toggle"
+                    : "border-hairline bg-surface-low text-ink-inactive hover:text-ink hover:bg-toggle"
                 )}
               >
                 <Thermometer size={16} strokeWidth={1.7} aria-hidden="true" />
@@ -190,7 +190,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
               onClick={() => setExpanded((prev) => !prev)}
               aria-label={expanded ? "Collapse exercise" : "Expand exercise"}
               aria-expanded={expanded}
-              className="h-[40px] w-[40px] rounded-xl border border-hairline bg-canvas text-ink-inactive hover:text-ink hover:bg-toggle inline-flex items-center justify-center transition-colors"
+              className="h-[40px] w-[40px] rounded-full border border-hairline bg-surface-low text-ink-inactive hover:text-ink hover:bg-toggle inline-flex items-center justify-center transition-colors"
             >
               {expanded ? (
                 <ChevronUp size={16} strokeWidth={1.7} aria-hidden="true" />
@@ -203,7 +203,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
               type="button"
               onClick={() => onDelete(exercise.id)}
               aria-label="Delete exercise"
-              className="h-[40px] w-[40px] rounded-xl border border-hairline bg-canvas text-ink-inactive hover:text-danger hover:border-danger inline-flex items-center justify-center transition-colors"
+              className="h-[40px] w-[40px] rounded-full border border-hairline bg-surface-low text-ink-inactive hover:text-danger hover:border-danger inline-flex items-center justify-center transition-colors"
             >
               <Trash2 size={15} strokeWidth={1.7} aria-hidden="true" />
             </button>
@@ -213,7 +213,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
         {expanded ? (
           <div className="mt-4 pt-4 border-t border-hairline space-y-3">
             {showWarmupSets && heaviestWeight > 0 ? (
-              <div className="rounded-xl border surface-accent-tint p-4">
+              <div className="rounded-[20px] border border-hairline bg-surface-low p-4">
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <span className="type-mono text-accent-text">
                     Warm-up ramp (step {warmupRounding})
@@ -226,7 +226,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
                   {warmupSets.map((set, index) => (
                     <div
                       key={index}
-                      className="rounded-xl border border-hairline bg-canvas px-3 py-2.5"
+                      className="rounded-[16px] border border-hairline bg-track px-3 py-2.5"
                     >
                       <p className="type-mono text-ink-muted">
                         Set {index + 1} · {[40, 60, 80, 90][index]}%
@@ -243,7 +243,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
 
             {exercise.sets.length > 0 ? (
               <div className="space-y-2">
-                <div className="hidden md:grid md:grid-cols-[44px_32px_100px_88px_1fr_1fr_36px] gap-3 px-2.5 type-mono text-ink-muted">
+                <div className="hidden md:grid md:grid-cols-[44px_32px_100px_88px_1fr_1fr_36px] gap-3 px-2.5 type-mono text-ink-eyebrow">
                   <div className="text-center">Done</div>
                   <div>#</div>
                   <div>Weight ({unit})</div>
@@ -275,9 +275,9 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
               <button
                 type="button"
                 onClick={addSet}
-                className="h-[44px] px-4 rounded-xl border border-dashed border-key-border hover:border-primary bg-canvas hover:bg-toggle type-button-link text-ink inline-flex items-center justify-center gap-2 transition-colors sm:w-auto"
+                className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 type-button-link inline-flex items-center justify-center gap-2 transition sm:w-auto"
               >
-                <Plus size={15} strokeWidth={1.8} className="text-accent-text" aria-hidden="true" />
+                <Plus size={15} strokeWidth={1.8} aria-hidden="true" />
                 Add Set
               </button>
 
@@ -287,7 +287,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
                 onChange={handleNotesChange}
                 placeholder="Exercise note (optional)"
                 aria-label="Exercise note"
-                className="w-full sm:w-auto sm:flex-1 h-[44px] shrink-0 px-3.5 rounded-xl border border-hairline bg-canvas type-body-sm text-ink placeholder:text-ink-muted"
+                className="w-full sm:w-auto sm:flex-1 h-[44px] shrink-0 px-4 rounded-[16px] border border-hairline bg-surface-low type-body-sm text-ink placeholder:text-ink-muted"
               />
             </div>
           </div>
@@ -352,8 +352,10 @@ const SetRow: React.FC<SetRowProps> = memo(
     return (
       <div
         className={cn(
-          "rounded-xl border px-2.5 py-2.5 transition-colors",
-          set.completed ? "surface-accent-tint" : "border-hairline bg-canvas"
+          "rounded-[16px] border px-2.5 py-2.5 transition-colors",
+          set.completed
+            ? "surface-accent-tint text-on-primary-container"
+            : "border-hairline bg-surface-low text-ink"
         )}
       >
         <div className="grid grid-cols-[auto_24px_1fr_1fr_auto] md:grid-cols-[44px_32px_100px_88px_1fr_1fr_36px] gap-2 md:gap-3 items-center">
@@ -380,7 +382,7 @@ const SetRow: React.FC<SetRowProps> = memo(
               onChange={(e) => handleNumberChange(e, "weight")}
               placeholder={unit}
               aria-label={`Weight for set ${index + 1}`}
-              className="w-full h-[44px] px-2 text-center rounded-lg border border-hairline bg-track type-body-sm font-medium text-ink tabular-nums placeholder:text-ink-muted"
+              className="w-full h-[44px] px-2 text-center rounded-[12px] border border-hairline bg-track type-body-sm font-medium text-ink tabular-nums placeholder:text-ink-muted"
             />
           </div>
 
@@ -393,7 +395,7 @@ const SetRow: React.FC<SetRowProps> = memo(
               onChange={(e) => handleNumberChange(e, "reps")}
               placeholder="#"
               aria-label={`Reps for set ${index + 1}`}
-              className="w-full h-[44px] px-2 text-center rounded-lg border border-hairline bg-track type-body-sm font-medium text-ink tabular-nums placeholder:text-ink-muted"
+              className="w-full h-[44px] px-2 text-center rounded-[12px] border border-hairline bg-track type-body-sm font-medium text-ink tabular-nums placeholder:text-ink-muted"
             />
           </div>
 
@@ -435,7 +437,7 @@ const SetRow: React.FC<SetRowProps> = memo(
               type="button"
               onClick={() => onDelete(set.id)}
               aria-label={`Delete set ${index + 1}`}
-              className="h-[38px] w-[38px] rounded-lg text-ink-muted hover:text-danger hover:bg-toggle inline-flex items-center justify-center transition-colors"
+              className="h-[38px] w-[38px] rounded-full text-ink-muted hover:text-danger hover:bg-toggle inline-flex items-center justify-center transition-colors"
             >
               <Minus size={14} strokeWidth={1.8} aria-hidden="true" />
             </button>
