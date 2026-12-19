@@ -103,7 +103,7 @@ When unset, CI logs an informational notice and falls back to debug signing so A
 Verify any release APK's SLSA provenance with:
 
 ```bash
-gh attestation verify kineticlog-v2.2.0.apk --repo lksmxer/kinetic-gain-log
+gh attestation verify kineticlog-v2.2.1.apk --repo lksmxer/kinetic-gain-log
 ```
 
 ### Build the APK locally
@@ -120,6 +120,7 @@ Google Drive is completely optional — KineticLog works offline in `localStorag
 
 1. Open [Google Cloud Console](https://console.cloud.google.com/) and enable the **Google Drive API**.
 2. Create an **OAuth 2.0 Client ID** (type: **Web application**) and add your app origin (e.g., `https://lksmxer.github.io` or `http://localhost:8080`) under **Authorized JavaScript origins**.
+   - **Android APK:** no extra origin is needed. Sign-in opens in your system browser on the hosted origin (`https://lksmxer.github.io`, which must be an Authorized JavaScript origin) and returns to the app through a `com.lksmxer.kineticlog://oauth` deep link. Do **not** add `https://localhost` — Google blocks OAuth inside embedded WebViews. If you self-host, change `HOSTED_APP_URL` in `src/lib/nativeOAuth.ts`.
 3. Open **Settings → Cloud Sync** in KineticLog, paste your Client ID, save it, and click **Connect Google Drive** (or bake it in at build time with `VITE_GOOGLE_CLIENT_ID`).
 
 Sync uses **Google Identity Services (GIS)** + direct **Drive REST v3** calls with `https://www.googleapis.com/auth/drive.file`, so the app can only see files it creates inside the `KineticLog` folder. OAuth access tokens stay strictly in memory and are never persisted to `localStorage`.

@@ -51,7 +51,7 @@ type SettingsSection = "all" | "appearance" | "training" | "sync" | "data" | "ab
 
 const RELEASES_URL = "https://github.com/lksmxer/kinetic-gain-log/releases";
 const REPO_URL = "https://github.com/lksmxer/kinetic-gain-log";
-const APP_VERSION = "2.2.0";
+const APP_VERSION = "2.2.1";
 
 const SECTION_ITEMS: { id: SettingsSection; label: string; icon: typeof Palette }[] = [
   { id: "all", label: "All", icon: SlidersHorizontal },
