@@ -188,12 +188,17 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setStatus("connecting");
     setErrorMessage(null);
     try {
-      const ready = gisReady || (await waitForGis(4000));
-      setGisReady(ready);
-      if (!ready) {
-        throw new Error("Google Identity Services could not load. Verify network access.");
+      let token;
+      if (isNativeApp()) {
+        token = await requestDriveTokenNative(effectiveClientId);
+      } else {
+        const ready = gisReady || (await waitForGis(4000));
+        setGisReady(ready);
+        if (!ready) {
+          throw new Error("Google Identity Services could not load. Verify network access.");
+        }
+        token = await requestDriveAccessToken(effectiveClientId, "select_account");
       }
-      const token = await requestDriveAccessToken(effectiveClientId, "select_account");
       tokenRef.current = token;
       clearDriveCache();
 

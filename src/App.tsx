@@ -11,10 +11,19 @@ import HistoryPage from "@/pages/HistoryPage";
 import TimerPage from "@/pages/TimerPage";
 import ProgressPage from "@/pages/ProgressPage";
 import SettingsPage from "@/pages/SettingsPage";
+import AuthCallbackPage from "@/pages/AuthCallbackPage";
 
 function ShellRoutes() {
   const location = useLocation();
   const isLanding = location.pathname === "/";
+
+  if (location.pathname === "/auth-callback") {
+    return (
+      <Routes>
+        <Route path="/auth-callback" element={<AuthCallbackPage />} />
+      </Routes>
+    );
+  }
 
   if (isLanding) {
     return (
