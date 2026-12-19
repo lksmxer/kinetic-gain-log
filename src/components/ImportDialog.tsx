@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Upload, CheckCircle2, AlertCircle } from "lucide-react";
-import { useToast } from "@/components/ui/use-toast";
+import { useToast } from "@/hooks/use-toast";
 import { importAnyWorkoutData } from "@/utils/fileUtils";
 import { KineticVault, Workout } from "@/models/workout";
 

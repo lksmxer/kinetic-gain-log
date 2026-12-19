@@ -7,7 +7,7 @@ import {
   TIMER_PRESETS,
   useRestTimer,
 } from "@/hooks/use-rest-timer";
-import { useToast } from "@/components/ui/use-toast";
+import { useToast } from "@/hooks/use-toast";
 
 export default function TimerPage() {
   const { toast } = useToast();

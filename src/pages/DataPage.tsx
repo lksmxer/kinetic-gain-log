@@ -31,7 +31,7 @@ import {
 import { workoutsToCsv } from "@/utils/workoutCalculations";
 import { SectionHeader } from "@/components/SectionHeader";
 import { DriveBrowserDialog } from "@/components/DriveBrowserDialog";
-import { useToast } from "@/components/ui/use-toast";
+import { useToast } from "@/hooks/use-toast";
 import type { KineticVault, Workout } from "@/models/workout";
 
 export default function DataPage() {

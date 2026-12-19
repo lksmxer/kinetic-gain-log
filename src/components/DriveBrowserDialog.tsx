@@ -5,7 +5,7 @@ import { DriveFileSummary } from "@/lib/googleDrive";
 import { useDriveSync } from "@/hooks/use-drive-sync";
 import { useWorkoutStore } from "@/lib/store";
 import { importAnyWorkoutData } from "@/utils/fileUtils";
-import { useToast } from "@/components/ui/use-toast";
+import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 
 interface DriveBrowserDialogProps {
