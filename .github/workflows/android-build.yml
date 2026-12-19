@@ -33,7 +33,7 @@ jobs:
           cache: "npm"
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -74,9 +74,9 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 --decode > android/app/release-key.jks
-            echo "Decoded release keystore."
+            echo "Decoded persistent release keystore."
           else
-            echo "No KEYSTORE_BASE64 secret configured; Gradle will sign with debug keystore fallback."
+            echo "::notice::No KEYSTORE_BASE64 secret configured; using debug keystore fallback. Configure KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD for consistent developer signing and in-place upgrades."
           fi
 
       - name: Build release APK

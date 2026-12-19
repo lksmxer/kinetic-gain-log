@@ -4,10 +4,12 @@ import {
   calculateStrengthProgress,
   calculateStreak,
   calculateWorkoutSummary,
+  generateWarmupSets,
   getLast7DaysActivity,
   workoutsToCsv,
 } from "./workoutCalculations";
 import { importAnyWorkoutData } from "./fileUtils";
+import { appSettingsSchema } from "@/models/workout";
 import type { KineticVault, Workout } from "@/models/workout";
 
 const sampleWorkouts: Workout[] = [
@@ -93,6 +95,14 @@ describe("workout analytics helpers", () => {
     expect(lines[3]).toContain('"Push, Heavy"');
     expect(lines[3]).toContain('"Said ""felt great"""');
   });
+
+  test("generateWarmupSets supports custom 2.5 rounding increment", () => {
+    const sets = generateWarmupSets(100, 2.5);
+    expect(sets.map((s) => s.weight)).toEqual([40, 60, 80, 90]);
+
+    const finer = generateWarmupSets(87.5, 2.5);
+    expect(finer.map((s) => s.weight)).toEqual([35, 52.5, 70, 80]);
+  });
 });
 
 describe("importAnyWorkoutData", () => {
@@ -122,5 +132,25 @@ describe("importAnyWorkoutData", () => {
     expect(importAnyWorkoutData("not json").kind).toBe("invalid");
     expect(importAnyWorkoutData('{"foo":"bar"}').kind).toBe("invalid");
     expect(importAnyWorkoutData("").kind).toBe("invalid");
+  });
+});
+
+describe("appSettingsSchema", () => {
+  test("remains backward compatible with legacy minimal settings", () => {
+    const parsed = appSettingsSchema.safeParse({ unit: "kg", autoSync: true });
+    expect(parsed.success).toBe(true);
+  });
+
+  test("accepts extended training and timer preferences", () => {
+    const parsed = appSettingsSchema.safeParse({
+      unit: "lb",
+      autoSync: false,
+      defaultRestSeconds: 120,
+      autoStartTimer: true,
+      timerSound: true,
+      timerHaptics: false,
+      warmupRounding: 2.5,
+    });
+    expect(parsed.success).toBe(true);
   });
 });

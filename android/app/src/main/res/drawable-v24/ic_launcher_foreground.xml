@@ -1,16 +1,37 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- KineticLog 3-bar stepped mark in pale lime (#dafa9c), centered inside adaptive safe zone -->
-    <path
-        android:fillColor="#DAFA9C"
-        android:pathData="M34.5,33 L73.5,33 A4.5,4.5 0 0 1 73.5,42 L34.5,42 A4.5,4.5 0 0 1 34.5,33 Z" />
-    <path
-        android:fillColor="#DAFA9C"
-        android:pathData="M34.5,49.5 L61.5,49.5 A4.5,4.5 0 0 1 61.5,58.5 L34.5,58.5 A4.5,4.5 0 0 1 34.5,49.5 Z" />
-    <path
-        android:fillColor="#DAFA9C"
-        android:pathData="M34.5,66 L49.5,66 A4.5,4.5 0 0 1 49.5,75 L34.5,75 A4.5,4.5 0 0 1 34.5,66 Z" />
+    <!-- KineticLog K-monogram centered cleanly inside the 66x66 adaptive icon safe zone (21..87) -->
+    <!-- Vertical purple barbell-plate pillar -->
+    <path android:pathData="M34.5,31.5 L42.5,31.5 A3.5,3.5 0 0 1 46,35 L46,73 A3.5,3.5 0 0 1 42.5,76.5 L34.5,76.5 A3.5,3.5 0 0 1 31,73 L31,35 A3.5,3.5 0 0 1 34.5,31.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="31"
+                android:startY="31.5"
+                android:endX="46"
+                android:endY="76.5">
+                <item android:offset="0.0" android:color="#C084FC" />
+                <item android:offset="0.5" android:color="#9333EA" />
+                <item android:offset="1.0" android:color="#6D28D9" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Crisp angled white/lavender kinetic K chevron arms -->
+    <path android:pathData="M51.2,52.8 L67.2,33.2 C67.9,32.2 69.1,31.5 70.4,31.5 L75.2,31.5 C76.9,31.5 77.9,33.5 76.7,34.9 L61.0,53.6 L77.0,73.1 C78.1,74.5 77.1,76.5 75.4,76.5 L70.5,76.5 C69.2,76.5 68.0,75.8 67.3,74.8 L51.2,54.8 C50.7,54.2 50.7,53.4 51.2,52.8 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="51"
+                android:startY="31.5"
+                android:endX="77"
+                android:endY="76.5">
+                <item android:offset="0.0" android:color="#FFFFFF" />
+                <item android:offset="1.0" android:color="#E9D5FF" />
+            </gradient>
+        </aapt:attr>
+    </path>
 </vector>

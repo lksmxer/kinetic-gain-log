@@ -46,12 +46,13 @@ export default function LogPage() {
     loadDemoData,
   } = useWorkoutStore();
   const { status: driveStatus, saveWorkoutToDrive, syncNow } = useDriveSync();
-  const { isRunning: timerRunning, secondsLeft } = useRestTimer();
+  const { isRunning: timerRunning, secondsLeft, startDefault } = useRestTimer();
 
   const [importOpen, setImportOpen] = useState(false);
   const [driveBrowserOpen, setDriveBrowserOpen] = useState(false);
 
   const unit = activeDraft.unit ?? settings.unit;
+  const warmupRounding = settings.warmupRounding ?? 5;
   const summary = useMemo(() => calculateWorkoutSummary(activeDraft), [activeDraft]);
   const exerciseSuggestions = useMemo(() => getUniqueExerciseNames(workouts), [workouts]);
 
@@ -95,6 +96,12 @@ export default function LogPage() {
     },
     [setActiveDraft]
   );
+
+  const handleSetCompleted = useCallback(() => {
+    if (settings.autoStartTimer) {
+      startDefault();
+    }
+  }, [settings.autoStartTimer, startDefault]);
 
   const handleSave = () => {
     const saved = saveActiveWorkout();
@@ -143,15 +150,18 @@ export default function LogPage() {
   };
 
   const actionChip =
-    "min-h-[42px] sm:h-[38px] px-3.5 rounded-full border border-hairline bg-track hover:border-ink type-tab text-ink-inactive hover:text-ink inline-flex items-center gap-1.5 transition-colors whitespace-nowrap disabled:opacity-40";
+    "min-h-[42px] sm:h-[38px] px-3.5 rounded-xl border border-hairline bg-track hover:bg-toggle hover:border-key-border type-tab text-ink-soft hover:text-ink inline-flex items-center gap-1.5 transition-colors whitespace-nowrap disabled:opacity-40";
 
   return (
-    <div className="max-w-[1069px] mx-auto px-4 sm:px-8 pt-6 sm:pt-12 pb-[180px] md:pb-[136px]">
+    <div className="max-w-[1120px] mx-auto px-4 sm:px-8 pt-6 sm:pt-10 pb-[180px] md:pb-[136px]">
       {/* Session Header */}
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-5 pb-6 border-b border-hairline">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="flex-1 min-w-0">
-            <p className="type-mono text-ink-eyebrow mb-2">Active session</p>
+            <p className="type-mono text-accent-text mb-2 flex items-center gap-2">
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary" aria-hidden="true" />
+              Active session
+            </p>
             <input
               type="text"
               value={activeDraft.name}
@@ -168,7 +178,7 @@ export default function LogPage() {
               value={activeDraft.date}
               onChange={(e) => setActiveDraft((prev) => ({ ...prev, date: e.target.value }))}
               aria-label="Workout date"
-              className="h-[44px] px-3.5 rounded-md border border-hairline bg-track type-body-sm text-ink tabular-nums"
+              className="h-[44px] px-3.5 rounded-xl border border-hairline bg-track type-body-sm text-ink tabular-nums"
             />
           </div>
         </div>
@@ -176,24 +186,24 @@ export default function LogPage() {
         {/* Action Strip */}
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={handleNewSession} className={actionChip}>
-            <FilePlus2 size={14} strokeWidth={1.6} aria-hidden="true" />
+            <FilePlus2 size={14} strokeWidth={1.7} aria-hidden="true" />
             New
           </button>
 
           {workouts.length > 0 ? (
             <button type="button" onClick={handleRepeatLast} className={actionChip}>
-              <Copy size={14} strokeWidth={1.6} aria-hidden="true" />
+              <Copy size={14} strokeWidth={1.7} aria-hidden="true" />
               Repeat last
             </button>
           ) : null}
 
           <button type="button" onClick={() => setImportOpen(true)} className={actionChip}>
-            <Upload size={14} strokeWidth={1.6} aria-hidden="true" />
+            <Upload size={14} strokeWidth={1.7} aria-hidden="true" />
             Import
           </button>
 
           <button type="button" onClick={handleExport} className={actionChip}>
-            <Download size={14} strokeWidth={1.6} aria-hidden="true" />
+            <Download size={14} strokeWidth={1.7} aria-hidden="true" />
             Export
           </button>
 
@@ -205,7 +215,7 @@ export default function LogPage() {
                 disabled={driveStatus === "syncing"}
                 className={actionChip}
               >
-                <Cloud size={14} strokeWidth={1.6} aria-hidden="true" />
+                <Cloud size={14} strokeWidth={1.7} className="text-accent-text" aria-hidden="true" />
                 Save to Drive
               </button>
               <button
@@ -223,7 +233,7 @@ export default function LogPage() {
               >
                 <RefreshCw
                   size={14}
-                  strokeWidth={1.6}
+                  strokeWidth={1.7}
                   className={driveStatus === "syncing" ? "animate-spin" : ""}
                   aria-hidden="true"
                 />
@@ -233,10 +243,10 @@ export default function LogPage() {
           ) : (
             <button
               type="button"
-              onClick={() => navigate("/data")}
+              onClick={() => navigate("/settings")}
               className={actionChip}
             >
-              <Cloud size={14} strokeWidth={1.6} aria-hidden="true" />
+              <Cloud size={14} strokeWidth={1.7} className="text-accent-text" aria-hidden="true" />
               Drive sync (optional)
             </button>
           )}
@@ -244,7 +254,7 @@ export default function LogPage() {
       </div>
 
       {/* Live Metric Cards */}
-      <div className="mt-7 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+      <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
         <MetricCard label="Exercises" value={summary.exerciseCount} decimals={0} />
         <MetricCard
           label="Sets done"
@@ -268,7 +278,7 @@ export default function LogPage() {
       </div>
 
       {/* Exercises List */}
-      <section className="mt-8 space-y-4" aria-label="Workout exercises">
+      <section className="mt-7 space-y-4" aria-label="Workout exercises">
         {activeDraft.exercises.length > 0 ? (
           <>
             {activeDraft.exercises.map((exercise) => (
@@ -276,37 +286,39 @@ export default function LogPage() {
                 key={exercise.id}
                 exercise={exercise}
                 unit={unit}
+                warmupRounding={warmupRounding}
                 exerciseSuggestions={exerciseSuggestions}
                 onUpdate={updateExercise}
                 onDelete={deleteExercise}
+                onSetCompleted={settings.autoStartTimer ? handleSetCompleted : undefined}
               />
             ))}
 
             <button
               type="button"
               onClick={addExercise}
-              className="w-full h-[50px] rounded-full border border-dashed border-hairline hover:border-ink bg-track hover:bg-toggle type-button text-ink inline-flex items-center justify-center gap-2 transition-colors"
+              className="w-full h-[50px] rounded-xl border border-dashed border-key-border hover:border-primary bg-track hover:bg-toggle type-button text-ink inline-flex items-center justify-center gap-2 transition-colors"
             >
-              <Plus size={16} strokeWidth={1.7} aria-hidden="true" />
+              <Plus size={16} strokeWidth={1.8} className="text-accent-text" aria-hidden="true" />
               Add Exercise
             </button>
           </>
         ) : (
-          <div className="rounded-md border border-hairline bg-track px-6 py-12 text-center">
-            <div className="h-11 w-11 rounded-full border border-hairline bg-canvas mx-auto mb-4 inline-flex items-center justify-center text-primary">
-              <Dumbbell size={20} strokeWidth={1.6} aria-hidden="true" />
+          <div className="kinetic-card px-6 py-12 text-center">
+            <div className="h-12 w-12 rounded-xl surface-accent-tint border mx-auto mb-4 inline-flex items-center justify-center text-accent-text">
+              <Dumbbell size={22} strokeWidth={1.7} aria-hidden="true" />
             </div>
             <h2 className="type-title text-ink">No exercises added yet</h2>
             <p className="type-body-sm text-ink-muted mt-1.5 max-w-[420px] mx-auto">
-              Start logging your session locally — auto-saved to this browser with optional Google Drive sync.
+              Start logging your session locally — auto-saved to this device with optional Google Drive sync in Settings.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2.5 mt-6">
               <button
                 type="button"
                 onClick={addExercise}
-                className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-95 transition"
+                className="h-[44px] px-5 rounded-xl bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 transition"
               >
-                <Plus size={16} strokeWidth={1.7} aria-hidden="true" />
+                <Plus size={16} strokeWidth={1.8} aria-hidden="true" />
                 Add your first exercise
               </button>
 
@@ -314,18 +326,18 @@ export default function LogPage() {
                 <button
                   type="button"
                   onClick={handleRepeatLast}
-                  className="h-[44px] px-5 rounded-full border border-hairline bg-canvas hover:border-ink type-button-link text-ink inline-flex items-center gap-2 transition-colors"
+                  className="h-[44px] px-5 rounded-xl border border-hairline bg-canvas hover:bg-toggle type-button-link text-ink inline-flex items-center gap-2 transition-colors"
                 >
-                  <Copy size={15} strokeWidth={1.6} aria-hidden="true" />
+                  <Copy size={15} strokeWidth={1.7} aria-hidden="true" />
                   Repeat last
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={handleLoadDemo}
-                  className="h-[44px] px-5 rounded-full border border-hairline bg-canvas hover:border-ink type-button-link text-ink inline-flex items-center gap-2 transition-colors"
+                  className="h-[44px] px-5 rounded-xl border border-hairline bg-canvas hover:bg-toggle type-button-link text-ink inline-flex items-center gap-2 transition-colors"
                 >
-                  <Sparkles size={15} strokeWidth={1.6} aria-hidden="true" />
+                  <Sparkles size={15} strokeWidth={1.7} className="text-accent-text" aria-hidden="true" />
                   Load demo workouts
                 </button>
               )}
@@ -335,7 +347,7 @@ export default function LogPage() {
       </section>
 
       {/* Workout Notes */}
-      <section className="mt-8 rounded-md border border-hairline bg-canvas p-5">
+      <section className="mt-7 kinetic-card p-5">
         <label htmlFor="workout-notes" className="type-mono text-ink-eyebrow block mb-2.5">
           Workout notes
         </label>
@@ -344,7 +356,7 @@ export default function LogPage() {
           value={activeDraft.notes ?? ""}
           onChange={(e) => setActiveDraft((prev) => ({ ...prev, notes: e.target.value }))}
           placeholder="How did the session feel? Sleep, tempo, cues, pain flags..."
-          className="w-full min-h-[100px] p-3.5 rounded-md border border-hairline bg-track type-body-sm text-ink placeholder:text-ink-muted resize-y"
+          className="w-full min-h-[100px] p-3.5 rounded-xl border border-hairline bg-canvas type-body-sm text-ink placeholder:text-ink-muted resize-y"
         />
       </section>
 
@@ -352,10 +364,10 @@ export default function LogPage() {
         title={activeDraft.name || "Untitled Workout"}
         subline={`${summary.exerciseCount} exercise${summary.exerciseCount === 1 ? "" : "s"} · ${summary.completedSets}/${summary.totalSets} sets · ${summary.totalVolume.toLocaleString()} ${unit}`}
         ghostLabel={timerRunning ? `Timer ${formatTimerSeconds(secondsLeft)}` : "Rest timer"}
-        ghostIcon={<TimerIcon size={16} strokeWidth={1.6} aria-hidden="true" />}
+        ghostIcon={<TimerIcon size={16} strokeWidth={1.7} aria-hidden="true" />}
         onGhost={() => navigate("/timer")}
         primaryLabel="Save workout"
-        primaryIcon={<Save size={16} strokeWidth={1.7} aria-hidden="true" />}
+        primaryIcon={<Save size={16} strokeWidth={1.8} aria-hidden="true" />}
         onPrimary={handleSave}
       />
 

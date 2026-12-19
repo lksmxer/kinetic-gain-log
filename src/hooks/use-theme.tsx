@@ -1,34 +1,42 @@
 import { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
 
-type Theme = "dark" | "light";
+export type ThemePreference = "dark" | "light" | "system";
+export type ResolvedTheme = "dark" | "light";
 
 type ThemeProviderProps = {
   children: React.ReactNode;
-  defaultTheme?: Theme;
+  defaultTheme?: ThemePreference;
   storageKey?: string;
 };
 
 type ThemeProviderState = {
-  theme: Theme;
-  setTheme: (theme: Theme) => void;
+  theme: ResolvedTheme;
+  themePreference: ThemePreference;
+  setTheme: (theme: ThemePreference) => void;
 };
 
 const initialState: ThemeProviderState = {
   theme: "dark",
+  themePreference: "dark",
   setTheme: () => null,
 };
 
 const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
 
-function readStoredTheme(storageKey: string, fallback: Theme): Theme {
+function readStoredPreference(storageKey: string, fallback: ThemePreference): ThemePreference {
   if (typeof window === "undefined") return fallback;
   try {
     const stored = window.localStorage.getItem(storageKey);
-    if (stored === "dark" || stored === "light") return stored;
+    if (stored === "dark" || stored === "light" || stored === "system") return stored;
   } catch {
     // Ignore storage errors (private mode / blocked storage)
   }
   return fallback;
+}
+
+function getSystemTheme(): ResolvedTheme {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return "dark";
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
 export function ThemeProvider({
@@ -37,7 +45,21 @@ export function ThemeProvider({
   storageKey = "kinetic-gain-log-theme",
   ...props
 }: ThemeProviderProps) {
-  const [theme, setTheme] = useState<Theme>(() => readStoredTheme(storageKey, defaultTheme));
+  const [themePreference, setThemePreference] = useState<ThemePreference>(() =>
+    readStoredPreference(storageKey, defaultTheme)
+  );
+  const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(() => getSystemTheme());
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const handleChange = () => setSystemTheme(media.matches ? "dark" : "light");
+    handleChange();
+    media.addEventListener("change", handleChange);
+    return () => media.removeEventListener("change", handleChange);
+  }, []);
+
+  const theme: ResolvedTheme = themePreference === "system" ? systemTheme : themePreference;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -46,25 +68,26 @@ export function ThemeProvider({
     root.classList.add(theme);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute("content", theme === "dark" ? "#0f0f0f" : "#ffffff");
+      metaTheme.setAttribute("content", theme === "dark" ? "#08070c" : "#ffffff");
     }
     try {
-      window.localStorage.setItem(storageKey, theme);
+      window.localStorage.setItem(storageKey, themePreference);
     } catch {
       // Ignore storage errors
     }
-  }, [theme, storageKey]);
+  }, [theme, themePreference, storageKey]);
 
-  const setThemeValue = useCallback((nextTheme: Theme) => {
-    setTheme(nextTheme);
+  const setThemeValue = useCallback((nextTheme: ThemePreference) => {
+    setThemePreference(nextTheme);
   }, []);
 
   const value = useMemo(
     () => ({
       theme,
+      themePreference,
       setTheme: setThemeValue,
     }),
-    [theme, setThemeValue]
+    [theme, themePreference, setThemeValue]
   );
 
   return (

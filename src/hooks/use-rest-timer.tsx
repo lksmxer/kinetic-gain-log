@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useWorkoutStore } from "@/lib/store";
 
 export const TIMER_PRESETS = [30, 60, 90, 120, 180, 300] as const;
 
@@ -7,10 +8,13 @@ interface RestTimerContextValue {
   secondsLeft: number;
   isRunning: boolean;
   soundEnabled: boolean;
+  hapticsEnabled: boolean;
   progress: number;
   setDuration: (seconds: number) => void;
   setSoundEnabled: (enabled: boolean) => void;
+  setHapticsEnabled: (enabled: boolean) => void;
   start: () => void;
+  startDefault: () => void;
   pause: () => void;
   toggle: () => void;
   reset: () => void;
@@ -24,7 +28,9 @@ const RestTimerContext = createContext<RestTimerContextValue | undefined>(undefi
 function playCompletionChime(): void {
   if (typeof window === "undefined") return;
   try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     const now = ctx.currentTime;
@@ -55,11 +61,27 @@ export function formatTimerSeconds(totalSeconds: number): string {
 }
 
 export const RestTimerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [duration, setDurationState] = useState(60);
-  const [secondsLeft, setSecondsLeft] = useState(60);
+  const { settings, updateSettings } = useWorkoutStore();
+  const defaultRest = settings.defaultRestSeconds ?? 90;
+  const soundEnabled = settings.timerSound ?? true;
+  const hapticsEnabled = settings.timerHaptics ?? true;
+
+  const [duration, setDurationState] = useState(defaultRest);
+  const [secondsLeft, setSecondsLeft] = useState(defaultRest);
   const [isRunning, setIsRunning] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(true);
   const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
+  const prevDefaultRef = useRef(defaultRest);
+
+  // Sync timer preset when user updates default rest duration in Settings while idle
+  useEffect(() => {
+    if (prevDefaultRef.current !== defaultRest) {
+      prevDefaultRef.current = defaultRest;
+      if (!isRunning) {
+        setDurationState(defaultRest);
+        setSecondsLeft(defaultRest);
+      }
+    }
+  }, [defaultRest, isRunning]);
 
   const releaseWakeLock = useCallback(() => {
     if (wakeLockRef.current) {
@@ -75,8 +97,12 @@ export const RestTimerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
 
     if (typeof navigator !== "undefined" && "wakeLock" in navigator) {
-      (navigator as unknown as { wakeLock: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } })
-        .wakeLock.request("screen")
+      (
+        navigator as unknown as {
+          wakeLock: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> };
+        }
+      ).wakeLock
+        .request("screen")
         .then((sentinel) => {
           wakeLockRef.current = sentinel;
         })
@@ -89,7 +115,7 @@ export const RestTimerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           window.clearInterval(interval);
           setIsRunning(false);
           if (soundEnabled) playCompletionChime();
-          if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+          if (hapticsEnabled && typeof navigator !== "undefined" && "vibrate" in navigator) {
             navigator.vibrate?.([180, 90, 180]);
           }
           if (
@@ -111,7 +137,7 @@ export const RestTimerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       window.clearInterval(interval);
       releaseWakeLock();
     };
-  }, [isRunning, soundEnabled, releaseWakeLock]);
+  }, [isRunning, soundEnabled, hapticsEnabled, releaseWakeLock]);
 
   const setDuration = useCallback(
     (seconds: number) => {
@@ -124,10 +150,31 @@ export const RestTimerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [isRunning]
   );
 
+  const setSoundEnabled = useCallback(
+    (enabled: boolean) => {
+      updateSettings({ timerSound: enabled });
+    },
+    [updateSettings]
+  );
+
+  const setHapticsEnabled = useCallback(
+    (enabled: boolean) => {
+      updateSettings({ timerHaptics: enabled });
+    },
+    [updateSettings]
+  );
+
   const start = useCallback(() => {
     setSecondsLeft((prev) => (prev === 0 ? duration : prev));
     setIsRunning(true);
   }, [duration]);
+
+  const startDefault = useCallback(() => {
+    const target = settings.defaultRestSeconds ?? 90;
+    setDurationState(target);
+    setSecondsLeft(target);
+    setIsRunning(true);
+  }, [settings.defaultRestSeconds]);
 
   const pause = useCallback(() => {
     setIsRunning(false);
@@ -175,10 +222,13 @@ export const RestTimerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       secondsLeft,
       isRunning,
       soundEnabled,
+      hapticsEnabled,
       progress,
       setDuration,
       setSoundEnabled,
+      setHapticsEnabled,
       start,
+      startDefault,
       pause,
       toggle,
       reset,
@@ -191,9 +241,13 @@ export const RestTimerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       secondsLeft,
       isRunning,
       soundEnabled,
+      hapticsEnabled,
       progress,
       setDuration,
+      setSoundEnabled,
+      setHapticsEnabled,
       start,
+      startDefault,
       pause,
       toggle,
       reset,
