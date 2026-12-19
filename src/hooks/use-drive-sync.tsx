@@ -21,7 +21,7 @@ import {
 } from "@/lib/googleDrive";
 import { MergeStats } from "@/lib/syncMerge";
 import { useWorkoutStore } from "@/lib/store";
-import { useToast } from "@/components/ui/use-toast";
+import { useToast } from "@/hooks/use-toast";
 
 export type DriveSyncStatus =
   | "disconnected"

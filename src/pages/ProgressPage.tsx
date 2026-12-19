@@ -26,7 +26,7 @@ import {
 import { SectionHeader } from "@/components/SectionHeader";
 import { MetricCard } from "@/components/MetricCard";
 import { BottomActionBar } from "@/components/BottomActionBar";
-import { useToast } from "@/components/ui/use-toast";
+import { useToast } from "@/hooks/use-toast";
 
 type ProgressTab = "strength" | "volume" | "1rm";
 type VolumeScope = "active" | "all";

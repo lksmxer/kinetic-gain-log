@@ -1,7 +1,5 @@
 import { HashRouter, Routes, Route } from "react-router-dom";
 import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/hooks/use-theme";
 import { WorkoutStoreProvider } from "@/lib/store";
 import { RestTimerProvider } from "@/hooks/use-rest-timer";
@@ -18,22 +16,19 @@ const App = () => (
     <WorkoutStoreProvider>
       <RestTimerProvider>
         <DriveSyncProvider>
-          <TooltipProvider>
-            <Toaster />
-            <Sonner />
-            <HashRouter>
-              <AppShell>
-                <Routes>
-                  <Route path="/" element={<LogPage />} />
-                  <Route path="/history" element={<HistoryPage />} />
-                  <Route path="/timer" element={<TimerPage />} />
-                  <Route path="/progress" element={<ProgressPage />} />
-                  <Route path="/data" element={<DataPage />} />
-                  <Route path="*" element={<LogPage />} />
-                </Routes>
-              </AppShell>
-            </HashRouter>
-          </TooltipProvider>
+          <Toaster />
+          <HashRouter>
+            <AppShell>
+              <Routes>
+                <Route path="/" element={<LogPage />} />
+                <Route path="/history" element={<HistoryPage />} />
+                <Route path="/timer" element={<TimerPage />} />
+                <Route path="/progress" element={<ProgressPage />} />
+                <Route path="/data" element={<DataPage />} />
+                <Route path="*" element={<LogPage />} />
+              </Routes>
+            </AppShell>
+          </HashRouter>
         </DriveSyncProvider>
       </RestTimerProvider>
     </WorkoutStoreProvider>
