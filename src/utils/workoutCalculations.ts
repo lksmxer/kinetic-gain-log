@@ -1,25 +1,25 @@
-
-import { Exercise, Set, Workout } from "@/models/workout";
+import type { Exercise, Set, WeightUnit, Workout } from "@/models/workout";
+import { format, subDays } from "date-fns";
 
 export const calculateOneRepMax = (exercise: Exercise): number | null => {
   if (!exercise.sets || exercise.sets.length === 0) return null;
-  
+
   // Find the set with the highest weight × reps value
   let bestSet: Set | null = null;
   let bestValue = 0;
 
   for (const current of exercise.sets) {
     if (!current.weight || !current.reps) continue;
-    
+
     const currentValue = current.weight * current.reps;
     if (currentValue > bestValue) {
       bestValue = currentValue;
       bestSet = current;
     }
   }
-  
+
   if (!bestSet || !bestSet.weight || !bestSet.reps) return null;
-  
+
   // Brzycki formula: 1RM = weight × (36 / (37 - reps))
   return bestSet.weight * (36 / (37 - Math.min(bestSet.reps, 36)));
 };
@@ -41,7 +41,7 @@ export const calculateVolumeByExercise = (workout: Workout): VolumeData[] => {
     let totalVolume = 0;
     let totalReps = 0;
     let setCount = 0;
-    
+
     const sets = exercise.sets;
     if (sets) {
       const numSets = sets.length;
@@ -57,12 +57,12 @@ export const calculateVolumeByExercise = (workout: Workout): VolumeData[] => {
         }
       }
     }
-    
+
     result[i] = {
-      exerciseName: exercise.name || 'Unnamed Exercise',
+      exerciseName: exercise.name || "Unnamed Exercise",
       totalVolume,
       setCount,
-      totalReps
+      totalReps,
     };
   }
 
@@ -76,22 +76,336 @@ const WARMUP_PROTOCOL = [
   { percentage: 0.9, reps: 3 },
 ];
 
-export const generateWarmupSets = (workingWeight: number): { weight: number, reps: number }[] => {
-  // Common warm-up protocol: 
-  // - 40% × 10 reps
-  // - 60% × 8 reps
-  // - 80% × 5 reps
-  // - 90% × 3 reps
-  // - 100% × working reps
-  
+export const generateWarmupSets = (workingWeight: number): { weight: number; reps: number }[] => {
   const numSets = WARMUP_PROTOCOL.length;
   const warmupSets = new Array(numSets);
   for (let i = 0; i < numSets; i++) {
     const set = WARMUP_PROTOCOL[i];
     warmupSets[i] = {
-      weight: Math.round(workingWeight * set.percentage / 5) * 5, // Round to nearest 5
-      reps: set.reps
+      weight: Math.round((workingWeight * set.percentage) / 5) * 5,
+      reps: set.reps,
     };
   }
   return warmupSets;
+};
+
+export interface WorkoutSummary {
+  exerciseCount: number;
+  totalSets: number;
+  completedSets: number;
+  totalReps: number;
+  totalVolume: number;
+  topOneRepMax: number | null;
+  topOneRepMaxExercise: string | null;
+}
+
+export const calculateWorkoutSummary = (workout: Workout): WorkoutSummary => {
+  let totalSets = 0;
+  let completedSets = 0;
+  let totalReps = 0;
+  let totalVolume = 0;
+  let topOneRepMax: number | null = null;
+  let topOneRepMaxExercise: string | null = null;
+
+  for (const exercise of workout.exercises) {
+    const sets = exercise.sets ?? [];
+    totalSets += sets.length;
+    for (const set of sets) {
+      if (set.completed) completedSets++;
+      if (set.reps > 0) totalReps += set.reps;
+      if (set.weight && set.reps && set.weight > 0 && set.reps > 0) {
+        totalVolume += set.weight * set.reps;
+      }
+    }
+    const e1rm = calculateOneRepMax(exercise);
+    if (e1rm !== null && (topOneRepMax === null || e1rm > topOneRepMax)) {
+      topOneRepMax = e1rm;
+      topOneRepMaxExercise = exercise.name || "Unnamed Exercise";
+    }
+  }
+
+  return {
+    exerciseCount: workout.exercises.length,
+    totalSets,
+    completedSets,
+    totalReps,
+    totalVolume: Math.round(totalVolume * 100) / 100,
+    topOneRepMax,
+    topOneRepMaxExercise,
+  };
+};
+
+export const getUniqueExerciseNames = (workouts: Workout[]): string[] => {
+  const byKey = new Map<string, string>();
+  const ordered = [...workouts].sort((a, b) => a.date.localeCompare(b.date));
+  for (const workout of ordered) {
+    for (const exercise of workout.exercises) {
+      const trimmed = exercise.name.trim();
+      if (!trimmed) continue;
+      byKey.set(trimmed.toLowerCase(), trimmed);
+    }
+  }
+  return Array.from(byKey.values()).sort((a, b) => a.localeCompare(b));
+};
+
+export interface StrengthProgressPoint {
+  date: string;
+  workoutId: string;
+  workoutName: string;
+  e1rm: number;
+  topWeight: number;
+  totalVolume: number;
+  bestSetLabel: string;
+}
+
+export const calculateStrengthProgress = (
+  workouts: Workout[],
+  exerciseName: string
+): StrengthProgressPoint[] => {
+  const target = exerciseName.trim().toLowerCase();
+  if (!target) return [];
+
+  const points: StrengthProgressPoint[] = [];
+  const sorted = [...workouts].sort((a, b) => a.date.localeCompare(b.date));
+
+  for (const workout of sorted) {
+    let bestE1rm = 0;
+    let topWeight = 0;
+    let totalVolume = 0;
+    let bestSetLabel = "";
+
+    for (const exercise of workout.exercises) {
+      if (exercise.name.trim().toLowerCase() !== target) continue;
+
+      const e1rm = calculateOneRepMax(exercise);
+      if (e1rm && e1rm > bestE1rm) {
+        bestE1rm = e1rm;
+      }
+
+      for (const set of exercise.sets ?? []) {
+        if (!set.weight || !set.reps || set.weight <= 0 || set.reps <= 0) continue;
+        totalVolume += set.weight * set.reps;
+        if (set.weight > topWeight) {
+          topWeight = set.weight;
+        }
+        const setScore = set.weight * (36 / (37 - Math.min(set.reps, 36)));
+        if (setScore >= bestE1rm || !bestSetLabel) {
+          bestSetLabel = `${set.weight} × ${set.reps}`;
+        }
+      }
+    }
+
+    if (bestE1rm > 0) {
+      points.push({
+        date: workout.date,
+        workoutId: workout.id,
+        workoutName: workout.name,
+        e1rm: Math.round(bestE1rm * 10) / 10,
+        topWeight: Math.round(topWeight * 10) / 10,
+        totalVolume: Math.round(totalVolume * 10) / 10,
+        bestSetLabel,
+      });
+    }
+  }
+
+  return points;
+};
+
+export interface PersonalRecords {
+  bestE1rm: number;
+  bestE1rmExercise: string | null;
+  heaviestWeight: number;
+  heaviestExercise: string | null;
+  totalVolume: number;
+  totalSets: number;
+  totalWorkouts: number;
+}
+
+export const calculatePersonalRecords = (workouts: Workout[]): PersonalRecords => {
+  let bestE1rm = 0;
+  let bestE1rmExercise: string | null = null;
+  let heaviestWeight = 0;
+  let heaviestExercise: string | null = null;
+  let totalVolume = 0;
+  let totalSets = 0;
+
+  for (const workout of workouts) {
+    for (const exercise of workout.exercises) {
+      const label = exercise.name.trim() || "Unnamed Exercise";
+      const e1rm = calculateOneRepMax(exercise);
+      if (e1rm !== null && e1rm > bestE1rm) {
+        bestE1rm = e1rm;
+        bestE1rmExercise = label;
+      }
+
+      for (const set of exercise.sets ?? []) {
+        totalSets++;
+        if (set.weight && set.weight > heaviestWeight) {
+          heaviestWeight = set.weight;
+          heaviestExercise = label;
+        }
+        if (set.weight && set.reps && set.weight > 0 && set.reps > 0) {
+          totalVolume += set.weight * set.reps;
+        }
+      }
+    }
+  }
+
+  return {
+    bestE1rm: Math.round(bestE1rm * 10) / 10,
+    bestE1rmExercise,
+    heaviestWeight: Math.round(heaviestWeight * 10) / 10,
+    heaviestExercise,
+    totalVolume: Math.round(totalVolume),
+    totalSets,
+    totalWorkouts: workouts.length,
+  };
+};
+
+export const calculateStreak = (workouts: Workout[], referenceDate: Date = new Date()): number => {
+  const days = new Set(workouts.map((w) => w.date));
+  let count = 0;
+  let cursor = new Date(referenceDate);
+  if (!days.has(format(cursor, "yyyy-MM-dd"))) {
+    cursor = subDays(cursor, 1);
+  }
+  while (days.has(format(cursor, "yyyy-MM-dd"))) {
+    count++;
+    cursor = subDays(cursor, 1);
+  }
+  return count;
+};
+
+export interface DayActivity {
+  date: string;
+  label: string;
+  dayNum: string;
+  done: boolean;
+  count: number;
+}
+
+export const getLast7DaysActivity = (
+  workouts: Workout[],
+  referenceDate: Date = new Date()
+): DayActivity[] => {
+  const counts = new Map<string, number>();
+  for (const w of workouts) {
+    counts.set(w.date, (counts.get(w.date) ?? 0) + 1);
+  }
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = subDays(referenceDate, 6 - i);
+    const iso = format(d, "yyyy-MM-dd");
+    const count = counts.get(iso) ?? 0;
+    return {
+      date: iso,
+      label: format(d, "EEE").slice(0, 1),
+      dayNum: format(d, "d"),
+      done: count > 0,
+      count,
+    };
+  });
+};
+
+export const calculateOneRepMaxPercentages = (
+  oneRm: number
+): { pct: number; weight: number }[] => {
+  const levels = [95, 90, 85, 80, 75, 70];
+  return levels.map((pct) => ({
+    pct,
+    weight: Math.round(((oneRm * pct) / 100) * 10) / 10,
+  }));
+};
+
+export const aggregateVolumeAcrossWorkouts = (workouts: Workout[]): VolumeData[] => {
+  const map = new Map<string, VolumeData>();
+  for (const workout of workouts) {
+    const rows = calculateVolumeByExercise(workout);
+    for (const row of rows) {
+      const key = row.exerciseName.trim().toLowerCase();
+      const existing = map.get(key);
+      if (existing) {
+        existing.totalVolume += row.totalVolume;
+        existing.setCount += row.setCount;
+        existing.totalReps += row.totalReps;
+      } else {
+        map.set(key, { ...row });
+      }
+    }
+  }
+  return Array.from(map.values()).sort((a, b) => b.totalVolume - a.totalVolume);
+};
+
+const escapeCsvField = (value: string | number | boolean | undefined): string => {
+  if (value === undefined || value === null) return "";
+  const str = String(value);
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+};
+
+export const workoutsToCsv = (workouts: Workout[], defaultUnit: WeightUnit = "kg"): string => {
+  const headers = [
+    "date",
+    "workout_name",
+    "exercise",
+    "set_number",
+    "weight",
+    "unit",
+    "reps",
+    "rir",
+    "rpe",
+    "completed",
+    "notes",
+  ];
+  const lines = [headers.join(",")];
+  const sorted = [...workouts].sort((a, b) => a.date.localeCompare(b.date));
+
+  for (const workout of sorted) {
+    const unit = workout.unit ?? defaultUnit;
+    for (const exercise of workout.exercises) {
+      const sets = exercise.sets ?? [];
+      if (sets.length === 0) {
+        lines.push(
+          [
+            workout.date,
+            workout.name,
+            exercise.name,
+            0,
+            "",
+            unit,
+            0,
+            "",
+            "",
+            false,
+            exercise.notes || workout.notes || "",
+          ]
+            .map(escapeCsvField)
+            .join(",")
+        );
+        continue;
+      }
+      sets.forEach((set, idx) => {
+        lines.push(
+          [
+            workout.date,
+            workout.name,
+            exercise.name,
+            idx + 1,
+            set.weight ?? "",
+            unit,
+            set.reps,
+            set.rir ?? "",
+            set.rpe ?? "",
+            set.completed,
+            idx === 0 ? exercise.notes || workout.notes || "" : "",
+          ]
+            .map(escapeCsvField)
+            .join(",")
+        );
+      });
+    }
+  }
+
+  return lines.join("\n");
 };
