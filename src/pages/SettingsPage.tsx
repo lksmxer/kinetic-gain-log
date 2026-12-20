@@ -52,7 +52,7 @@ type SettingsSection = "all" | "appearance" | "training" | "sync" | "data" | "ab
 
 const RELEASES_URL = "https://github.com/lksmxer/kinetic-gain-log/releases";
 const REPO_URL = "https://github.com/lksmxer/kinetic-gain-log";
-const APP_VERSION = "3.0.1";
+const APP_VERSION = "3.0.2";
 const HOSTED_OAUTH_ORIGIN = "https://lksmxer.github.io";
 
 const ACCENT_PRESETS: {

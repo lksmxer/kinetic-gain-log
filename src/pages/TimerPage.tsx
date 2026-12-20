@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Bell, Check, Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { SectionHeader } from "@/components/SectionHeader";
@@ -11,6 +11,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 
 export default function TimerPage() {
+  const navigate = useNavigate();
   const { toast } = useToast();
   const {
     duration,
@@ -195,9 +196,13 @@ export default function TimerPage() {
 
       <p className="type-body-sm text-ink-subtle text-center mt-5">
         Screen wake lock stays active best-effort. Configure defaults and auto-start in{" "}
-        <Link to="/settings" className="text-accent-text hover:underline">
+        <button
+          type="button"
+          onClick={() => navigate("/settings")}
+          className="text-accent-text hover:underline"
+        >
           Settings
-        </Link>
+        </button>
         .
       </p>
     </div>
