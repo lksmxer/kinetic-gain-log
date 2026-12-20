@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import {
   ArrowDownRight,
   ArrowUpRight,
+  Check,
   ChevronDown,
   ChevronUp,
   Download,
@@ -38,6 +39,7 @@ import {
 import {
   buildTargetMap,
   calculateAllNextTargets,
+  formatProgressionModelLabel,
   normalizeExerciseKey,
   type NextWeightRecommendation,
   type ProgressionAction,
@@ -48,7 +50,7 @@ import { MetricCard } from "@/components/MetricCard";
 import { BottomActionBar } from "@/components/BottomActionBar";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import type { WeightUnit } from "@/models/workout";
+import type { ProgressionModel, WeightUnit } from "@/models/workout";
 
 type ProgressTab = "targets" | "strength" | "volume" | "1rm";
 type VolumeScope = "active" | "all";
@@ -60,36 +62,43 @@ const TAB_ORDER: { id: ProgressTab; label: string; short: string }[] = [
   { id: "1rm", label: "One-Rep Max", short: "1RM" },
 ];
 
+const MODEL_OPTIONS: { id: ProgressionModel; label: string }[] = [
+  { id: "auto", label: "Auto" },
+  { id: "double", label: "Double" },
+  { id: "top_set_rir", label: "Top-Set RIR" },
+  { id: "linear", label: "Linear" },
+];
+
 function targetBadge(action: ProgressionAction, deltaWeight: number, unit: WeightUnit) {
   switch (action) {
     case "increase":
       return {
         label: `+${deltaWeight} ${unit}`,
-        className: "text-positive border-positive bg-surface-low",
+        className: "text-positive bg-surface-low",
         Icon: ArrowUpRight,
       };
     case "deload":
       return {
         label: `${deltaWeight} ${unit}`,
-        className: "text-warning border-warning bg-surface-low",
+        className: "text-warning bg-surface-low",
         Icon: ArrowDownRight,
       };
     case "custom":
       return {
         label: "Pinned",
-        className: "text-accent-text border-primary bg-surface-low",
+        className: "text-accent-text bg-surface-low",
         Icon: SlidersHorizontal,
       };
     case "hold":
       return {
         label: "Hold",
-        className: "text-ink-soft border-key-border bg-surface-low",
+        className: "text-ink-soft bg-surface-low",
         Icon: Equal,
       };
     default:
       return {
         label: "Log 1x",
-        className: "text-ink-muted border-hairline bg-surface-low",
+        className: "text-ink-muted bg-surface-low",
         Icon: Equal,
       };
   }
@@ -123,21 +132,23 @@ export default function ProgressPage() {
   const [ruleMax, setRuleMax] = useState("8");
   const [ruleRir, setRuleRir] = useState("2");
   const [ruleManual, setRuleManual] = useState("");
+  const [ruleModel, setRuleModel] = useState<ProgressionModel>("auto");
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const unit = settings.unit;
   const isDark = theme === "dark";
 
+  // Read live theme tokens from CSS variables so charts follow Material You accent changes.
   const chartColors = {
-    primary: isDark ? "#c084fc" : "#6d28d9",
-    bar: isDark ? "#9333ea" : "#7c3aed",
-    secondary: isDark ? "#818cf8" : "#a855f7",
-    grid: isDark ? "rgba(196,181,253,0.10)" : "rgba(109,40,217,0.10)",
-    tick: isDark ? "#aca3c4" : "#5c5275",
-    tooltipBg: isDark ? "#151122" : "#ffffff",
-    tooltipBorder: isDark ? "rgba(192,132,252,0.28)" : "rgba(109,40,217,0.22)",
-    tooltipText: isDark ? "#f8f7fc" : "#120d1d",
-    cursor: isDark ? "rgba(124,58,237,0.14)" : "rgba(109,40,217,0.06)",
+    primary: "var(--primary-bright)",
+    bar: "var(--primary)",
+    secondary: "var(--accent-mid)",
+    grid: "var(--hairline)",
+    tick: "var(--ink-subtle)",
+    tooltipBg: "var(--surface-low)",
+    tooltipBorder: "var(--hairline)",
+    tooltipText: "var(--ink)",
+    cursor: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.04)",
   };
 
   const targetMap = useMemo(() => buildTargetMap(exerciseTargets), [exerciseTargets]);
@@ -239,6 +250,7 @@ export default function ProgressPage() {
     setRuleMax(String(saved?.repRangeMax ?? rec.targetRepsMax));
     setRuleRir(String(saved?.targetRir ?? rec.targetRir));
     setRuleManual(saved?.manualTargetWeight ? String(saved.manualTargetWeight) : "");
+    setRuleModel(saved?.progressionModel ?? "auto");
   };
 
   const handleSaveRule = (e: React.FormEvent, exerciseName: string) => {
@@ -257,6 +269,7 @@ export default function ProgressPage() {
       targetRir: Number.isFinite(rir) ? Math.max(0, Math.min(5, rir)) : 2,
       manualTargetWeight:
         manual !== undefined && Number.isFinite(manual) && manual > 0 ? manual : undefined,
+      progressionModel: ruleModel,
     });
     setEditingRuleName(null);
     toast({
@@ -321,15 +334,14 @@ export default function ProgressPage() {
       : "Calculated from local history";
 
   return (
-    <div className="max-w-[1069px] mx-auto px-4 sm:px-8 pt-8 sm:pt-14 pb-[196px] md:pb-[140px]">
+    <div className="max-w-[960px] mx-auto px-4 sm:px-8 pt-6 sm:pt-12 pb-[188px] md:pb-[132px]">
       <SectionHeader
         eyebrow="Progress"
         title="Measure what moves."
-        intro="Check next-workout target loads, estimated 1RM curves, exercise tonnage, and personal records from your local log or Drive vault."
+        intro="Auto-selected next-workout target weights, estimated 1RM curves, volume, and personal records."
       />
 
-      {/* All-time PR Metrics */}
-      <div className="mt-10 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+      <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-3">
         <MetricCard
           label="Ready to add weight"
           value={increaseCount}
@@ -359,39 +371,43 @@ export default function ProgressPage() {
           label="Sessions"
           value={prs.totalWorkouts}
           decimals={0}
-          sub={`${prs.totalSets} sets logged`}
+          sub={`${prs.totalSets} working sets`}
         />
       </div>
 
-      {/* Centered M3 Segmented Pill Track */}
-      <div className="mt-8 flex justify-center">
+      {/* M3 Segmented Pill Track with checkmark on active segment */}
+      <div className="mt-7 flex justify-start sm:justify-center">
         <div
           role="tablist"
           aria-label="Progress views"
-          className="inline-flex items-center gap-1 rounded-full bg-track border border-hairline p-1 max-w-full overflow-x-auto no-scrollbar"
+          className="inline-flex items-center gap-1 rounded-full bg-track p-1 max-w-full overflow-x-auto no-scrollbar"
         >
-          {TAB_ORDER.map((item, idx) => (
-            <button
-              key={item.id}
-              ref={(el) => {
-                tabRefs.current[idx] = el;
-              }}
-              type="button"
-              role="tab"
-              aria-selected={tab === item.id}
-              tabIndex={tab === item.id ? 0 : -1}
-              onClick={() => setTab(item.id)}
-              onKeyDown={(e) => handleTabKeyDown(e, idx)}
-              className={`shrink-0 h-[44px] sm:h-[40px] px-4 rounded-full type-tab transition-colors whitespace-nowrap active:brightness-95 ${
-                tab === item.id
-                  ? "bg-primary-container text-on-primary-container font-semibold"
-                  : "text-ink-inactive hover:text-ink"
-              }`}
-            >
-              <span className="sm:hidden">{item.short}</span>
-              <span className="hidden sm:inline">{item.label}</span>
-            </button>
-          ))}
+          {TAB_ORDER.map((item, idx) => {
+            const active = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                ref={(el) => {
+                  tabRefs.current[idx] = el;
+                }}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                tabIndex={active ? 0 : -1}
+                onClick={() => setTab(item.id)}
+                onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                className={`shrink-0 h-[44px] sm:h-[40px] px-4 rounded-full type-tab inline-flex items-center gap-1.5 transition-colors whitespace-nowrap active:brightness-95 ${
+                  active
+                    ? "bg-secondary-container text-on-secondary-container font-semibold"
+                    : "text-ink-inactive hover:text-ink"
+                }`}
+              >
+                {active ? <Check size={14} strokeWidth={2.5} aria-hidden="true" /> : null}
+                <span className="sm:hidden">{item.short}</span>
+                <span className="hidden sm:inline">{item.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -424,12 +440,12 @@ export default function ProgressPage() {
 
       {/* TAB 0: NEXT TARGETS */}
       {tab === "targets" && hasAnyData ? (
-        <section className="mt-8 space-y-5" aria-label="Next workout weight targets">
+        <section className="mt-7 space-y-5" aria-label="Next workout weight targets">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <p className="type-mono text-ink-eyebrow">{syncLabel}</p>
-              <p className="type-body-sm text-ink-muted mt-1">
-                Double progression with RIR autoregulation. Saved rules sync inside local JSON backups and Google Drive.
+              <p className="type-body-sm text-ink-muted mt-0.5">
+                Auto-selects Linear, Double Progression, or Top-Set RIR per lift and excludes warm-ups. Rules sync across local JSON and Google Drive.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -437,9 +453,9 @@ export default function ProgressPage() {
                 type="button"
                 onClick={handleStartFromTargets}
                 disabled={actionableTargets.length === 0}
-                className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition disabled:opacity-40 whitespace-nowrap"
+                className="h-[44px] px-5 m3-fab bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition disabled:opacity-40 whitespace-nowrap"
               >
-                <Play size={14} strokeWidth={2} aria-hidden="true" />
+                <Play size={14} strokeWidth={2.2} aria-hidden="true" />
                 {selectedForSession.length > 0
                   ? `Start with ${selectedForSession.length} selected`
                   : "Start session with targets"}
@@ -449,7 +465,7 @@ export default function ProgressPage() {
                 onClick={handleExportVault}
                 className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-2 transition whitespace-nowrap"
               >
-                <Download size={14} strokeWidth={1.7} aria-hidden="true" />
+                <Download size={14} strokeWidth={1.8} aria-hidden="true" />
                 Export vault
               </button>
             </div>
@@ -466,7 +482,7 @@ export default function ProgressPage() {
                 <article key={rec.exerciseName} className="m3-card p-5 space-y-3">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="min-w-0 space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2.5">
+                      <div className="flex flex-wrap items-center gap-2">
                         {rec.recommendedWeight !== null ? (
                           <button
                             type="button"
@@ -474,24 +490,28 @@ export default function ProgressPage() {
                             aria-pressed={isSelected}
                             aria-label={`Include ${rec.exerciseName} in next session`}
                             className={cn(
-                              "h-[44px] min-w-[44px] px-3 rounded-[12px] border type-tab inline-flex items-center justify-center transition active:brightness-95",
+                              "h-[44px] min-w-[44px] px-3 rounded-[14px] type-tab inline-flex items-center justify-center gap-1 transition active:brightness-95",
                               isSelected
-                                ? "bg-primary text-on-primary border-primary"
-                                : "bg-surface-low border-key-border text-ink-soft hover:text-ink"
+                                ? "bg-primary text-on-primary font-semibold"
+                                : "bg-surface-low text-ink-soft hover:text-ink hover:bg-surface-highest"
                             )}
                           >
+                            {isSelected ? <Check size={14} strokeWidth={2.5} aria-hidden="true" /> : null}
                             {isSelected ? "Picked" : "Pick"}
                           </button>
                         ) : null}
                         <h2 className="type-title text-ink">{rec.exerciseName}</h2>
                         <span
                           className={cn(
-                            "inline-flex items-center gap-1 h-[26px] px-2.5 rounded-[10px] border type-key tabular-nums",
+                            "inline-flex items-center gap-1 h-[26px] px-2.5 rounded-[10px] type-key tabular-nums",
                             badge.className
                           )}
                         >
                           <badge.Icon size={13} strokeWidth={2} aria-hidden="true" />
                           {badge.label}
+                        </span>
+                        <span className="inline-flex items-center h-[26px] px-2.5 rounded-[10px] bg-secondary-container text-on-secondary-container type-key">
+                          {formatProgressionModelLabel(rec.selectedModel, rec.requestedModel)}
                         </span>
                       </div>
 
@@ -502,6 +522,9 @@ export default function ProgressPage() {
                           <span>
                             Last ({rec.lastDate}): {rec.lastSetsSummary}
                             {rec.lastAvgRir !== null ? ` · RIR ${rec.lastAvgRir}` : ""}
+                            {rec.excludedWarmupCount > 0
+                              ? ` · ${rec.excludedWarmupCount} warm-up excluded`
+                              : ""}
                           </span>
                         ) : (
                           <span>No logged session yet</span>
@@ -535,10 +558,10 @@ export default function ProgressPage() {
                         onClick={() => openRuleEditor(rec)}
                         aria-expanded={isEditing}
                         className={cn(
-                          "h-[44px] px-4 rounded-full border type-tab inline-flex items-center gap-1.5 transition whitespace-nowrap active:brightness-95",
+                          "h-[44px] px-4 rounded-full type-tab inline-flex items-center gap-1.5 transition whitespace-nowrap active:brightness-95",
                           isEditing
-                            ? "bg-primary-container text-on-primary-container border-primary"
-                            : "bg-surface-low border-key-border text-ink-soft hover:text-ink hover:bg-toggle"
+                            ? "bg-primary-container text-on-primary-container font-semibold"
+                            : "bg-surface-low text-ink-soft hover:text-ink hover:bg-surface-highest"
                         )}
                       >
                         <SlidersHorizontal size={14} aria-hidden="true" />
@@ -552,6 +575,33 @@ export default function ProgressPage() {
                       onSubmit={(e) => handleSaveRule(e, rec.exerciseName)}
                       className="pt-4 border-t border-hairline space-y-3"
                     >
+                      <p className="type-key text-ink-muted">{rec.modelReason}</p>
+
+                      <div className="space-y-1.5">
+                        <span className="type-key text-ink-muted block">Progression model</span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {MODEL_OPTIONS.map((opt) => {
+                            const active = ruleModel === opt.id;
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => setRuleModel(opt.id)}
+                                aria-pressed={active}
+                                className={cn(
+                                  "h-[40px] px-3.5 rounded-full type-tab transition-colors",
+                                  active
+                                    ? "bg-primary text-on-primary font-semibold"
+                                    : "bg-surface-low text-ink-inactive hover:text-ink hover:bg-surface-highest"
+                                )}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
                       <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                         <label className="space-y-1">
                           <span className="type-key text-ink-muted block">Step ({unit})</span>
@@ -627,7 +677,7 @@ export default function ProgressPage() {
                               setEditingRuleName(null);
                               toast({
                                 title: "Rule reset",
-                                description: `${rec.exerciseName} now uses global defaults.`,
+                                description: `${rec.exerciseName} now uses automatic defaults.`,
                               });
                             }}
                             className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-tab hover:brightness-110 active:brightness-95 transition"
@@ -638,7 +688,7 @@ export default function ProgressPage() {
                         <button
                           type="button"
                           onClick={() => setEditingRuleName(null)}
-                          className="h-[44px] px-4 rounded-full border border-key-border bg-surface-low text-ink-soft hover:text-ink type-tab transition"
+                          className="h-[44px] px-4 rounded-full bg-surface-low text-ink-soft hover:text-ink type-tab transition"
                         >
                           Cancel
                         </button>

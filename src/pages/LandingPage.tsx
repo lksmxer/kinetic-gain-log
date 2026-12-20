@@ -18,11 +18,11 @@ import { useWorkoutStore } from "@/lib/store";
 const FAQ_ITEMS = [
   {
     q: "How does KineticLog pick my weight for the next workout?",
-    a: "It uses double progression with RIR autoregulation across your saved workouts. When all working sets hit the top of your rep range (default 5 to 8 reps) or beat your target RIR by at least 1, KineticLog adds one increment (default 2.5 kg or 5 lb). Mid-range sessions hold the weight and aim for one more rep. Falling below the minimum reps or stalling twice near failure suggests a 5% deload. You can customize step size, rep range, target RIR, or pin an exact weight per lift.",
+    a: "It picks between Linear, Double Progression, and Top-Set RIR per lift based on your logged sets, lift category, and recent trend. It automatically excludes explicit warm-ups and light feeder sets, applies smart plate steps per movement pattern, holds weight after one off-target day before deloading on two, and eases load gently after 14+ days away.",
   },
   {
     q: "Where are my workouts and target rules stored?",
-    a: "Everything saves locally in this device's localStorage (kinetic-gain-log-v2). There is no KineticLog backend, no required account, and no analytics. Full JSON backups include your workouts, deletion records, training defaults, and per-exercise target rules.",
+    a: "Everything saves locally in this device's localStorage (kinetic-gain-log-v2). There is no KineticLog backend, no required account, and no analytics. Full JSON backups include your workouts, deletion records, training defaults, accent preferences, and per-exercise target rules.",
   },
   {
     q: "How does optional Google Drive sync work on web and Android?",
@@ -30,7 +30,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "What can I change in Settings?",
-    a: "Pick Dark (purple and black), Light (purple and white), or System theme, switch between kg and lb, configure warm-up rounding (2.5 or 5), set default weight progression rules, adjust rest timer defaults (15 to 300s), toggle auto-start/chime/haptics, and manage JSON/CSV backups or Drive sync.",
+    a: "Pick Dark, Light, or System mode plus four Material You palettes (Purple, Pixel Blue, Sage Green, Terracotta), choose RIR or RPE for the single effort slider per set, toggle smart lift-type presets, set progression fallbacks, adjust rest timer defaults (15 to 300s), and manage JSON/CSV backups or Drive sync.",
   },
   {
     q: "How do Android APK releases and Play Protect work?",
@@ -43,14 +43,15 @@ const SESSION_PREVIEWS = [
     id: "push",
     name: "Push A: Strength",
     date: "Today",
-    meta: "3 exercises · 8 sets",
+    meta: "3 exercises · 8 working sets",
     volume: "2,885 kg",
     mainLift: "Bench Press",
+    modelLabel: "Auto · Double Progression",
     topSet: "87.5 kg x 5",
     effort: "RIR 1 · RPE 9",
     e1rm: "e1RM 98.4 kg",
     nextTarget: "87.5 kg x 6 reps (Hold and add reps)",
-    nextReason: "Top set hit 5 reps at avg RIR 1.5; push to 6 reps before adding 2.5 kg.",
+    nextReason: "Working sets hit 5 reps at avg RIR 1.5. Aim for 6 reps before adding 2.5 kg.",
     warmups: [
       { label: "40%", val: "35 kg", reps: "10 reps" },
       { label: "60%", val: "55 kg", reps: "8 reps" },
@@ -67,14 +68,15 @@ const SESSION_PREVIEWS = [
     id: "pull",
     name: "Pull A: Back & Hinge",
     date: "Yesterday",
-    meta: "2 exercises · 6 sets",
+    meta: "2 exercises · 6 working sets",
     volume: "2,332.5 kg",
     mainLift: "Barbell Row",
+    modelLabel: "Auto · Linear",
     topSet: "82.5 kg x 8",
     effort: "RIR 1.5 · RPE 8.5",
     e1rm: "e1RM 102.4 kg",
     nextTarget: "85 kg x 5 reps (+2.5 kg Increase)",
-    nextReason: "All 3 sets hit 8 reps at avg RIR 1.5; add 2.5 kg next session.",
+    nextReason: "All working sets hit 8 reps with comfortable RIR. Add 2.5 kg next session.",
     warmups: [
       { label: "40%", val: "35 kg", reps: "10 reps" },
       { label: "60%", val: "50 kg", reps: "8 reps" },
@@ -90,14 +92,15 @@ const SESSION_PREVIEWS = [
     id: "legs",
     name: "Legs A: Squat Focus",
     date: "2 days ago",
-    meta: "2 exercises · 5 sets",
+    meta: "2 exercises · 5 working sets",
     volume: "3,562.5 kg",
     mainLift: "Back Squat",
+    modelLabel: "Auto · Top-Set RIR",
     topSet: "127.5 kg x 5",
     effort: "RIR 1 · RPE 9",
     e1rm: "e1RM 143.4 kg",
     nextTarget: "127.5 kg x 6 reps (Hold and add reps)",
-    nextReason: "All sets hit 5 reps at avg RIR 1.7; aim for 6 reps at 127.5 kg.",
+    nextReason: "Heavy low-rep compound with RIR logged. Hold 127.5 kg at target RIR 2.",
     warmups: [
       { label: "40%", val: "50 kg", reps: "10 reps" },
       { label: "60%", val: "75 kg", reps: "8 reps" },
@@ -163,8 +166,8 @@ export default function LandingPage() {
       </a>
 
       {/* Landing Header (single blurred layer per view, R-10) */}
-      <header className="sticky top-0 z-40 h-[72px] kinetic-frosted-bar border-b border-hairline-bar">
-        <div className="max-w-[1280px] mx-auto h-full px-5 sm:px-10 lg:px-16 flex items-center justify-between gap-3">
+      <header className="sticky top-0 z-40 h-[68px] kinetic-frosted-bar">
+        <div className="max-w-[1200px] mx-auto h-full px-5 sm:px-10 lg:px-14 flex items-center justify-between gap-3">
           <a
             href="#main-content"
             onClick={(e) => {
@@ -174,9 +177,9 @@ export default function LandingPage() {
             className="inline-flex items-center gap-2.5 shrink-0 min-h-[44px]"
             aria-label="KineticLog home"
           >
-            <BrandMark size={26} />
-            <span className="type-subtitle font-semibold tracking-[0.04em] uppercase text-ink">
-              Kinetic
+            <BrandMark size={28} />
+            <span className="type-subtitle font-semibold tracking-[-0.015em] text-ink">
+              KineticLog
             </span>
           </a>
 
@@ -203,12 +206,12 @@ export default function LandingPage() {
               onClick={toggleTheme}
               aria-label="Toggle theme"
               title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              className="h-[44px] w-[44px] rounded-full border border-key-border bg-track text-ink-inactive hover:text-ink hover:bg-toggle active:brightness-95 inline-flex items-center justify-center transition-colors"
+              className="h-[44px] w-[44px] rounded-full bg-track text-ink-inactive hover:text-ink hover:bg-toggle active:brightness-95 inline-flex items-center justify-center transition-colors"
             >
               {theme === "dark" ? (
-                <Sun size={17} strokeWidth={1.7} aria-hidden="true" />
+                <Sun size={18} strokeWidth={1.8} aria-hidden="true" />
               ) : (
-                <Moon size={17} strokeWidth={1.7} aria-hidden="true" />
+                <Moon size={18} strokeWidth={1.8} aria-hidden="true" />
               )}
             </button>
 
@@ -322,24 +325,23 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* Tonal Interactive Session Preview Frame (no radial orbs, no macOS traffic lights) */}
-          <div className="mt-10 sm:mt-14 rounded-[28px] p-3 sm:p-6 lg:p-8 border border-hairline bg-primary-container">
-            <div className="rounded-[20px] overflow-hidden border border-hairline bg-canvas text-ink">
-              <div className="min-h-[48px] px-4 py-2 border-b border-hairline flex flex-wrap items-center justify-between gap-2 bg-surface-low">
+          {/* Tonal Interactive Session Preview Frame */}
+          <div className="mt-10 sm:mt-14 rounded-[28px] p-3 sm:p-6 lg:p-8 bg-primary-container">
+            <div className="rounded-[22px] overflow-hidden bg-canvas text-ink">
+              <div className="min-h-[50px] px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-surface-low">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <BrandMark size={18} />
+                  <BrandMark size={20} />
                   <span className="type-key text-ink truncate">
                     Sample block · {activePreview.name}
                   </span>
                 </div>
-                <span className="type-key text-accent-text tabular-nums shrink-0">
-                  {activePreview.e1rm}
+                <span className="inline-flex items-center h-[26px] px-2.5 rounded-[10px] bg-secondary-container text-on-secondary-container type-key shrink-0">
+                  {activePreview.modelLabel}
                 </span>
               </div>
 
-              {/* Mobile & small tablet session selector tabs */}
               <div
-                className="flex md:hidden items-center gap-1.5 overflow-x-auto no-scrollbar p-3 border-b border-hairline bg-surface-low"
+                className="flex md:hidden items-center gap-1.5 overflow-x-auto no-scrollbar p-3 bg-surface-low"
                 aria-label="Preview sessions"
               >
                 {SESSION_PREVIEWS.map((s) => (
@@ -350,8 +352,8 @@ export default function LandingPage() {
                     aria-pressed={s.id === activePreview.id}
                     className={`shrink-0 h-[44px] px-4 rounded-full type-tab whitespace-nowrap transition-colors ${
                       s.id === activePreview.id
-                        ? "bg-primary text-on-primary"
-                        : "bg-track border border-key-border text-ink-soft"
+                        ? "bg-primary text-on-primary font-semibold"
+                        : "bg-track text-ink-soft"
                     }`}
                   >
                     {s.name.split(":")[0]}
@@ -360,7 +362,7 @@ export default function LandingPage() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-[240px_1fr]">
-                <div className="hidden md:flex flex-col border-r border-hairline p-3 gap-1.5 bg-surface-low">
+                <div className="hidden md:flex flex-col p-3 gap-1.5 bg-surface-low">
                   {SESSION_PREVIEWS.map((s) => {
                     const selected = s.id === activePreview.id;
                     return (
@@ -369,16 +371,16 @@ export default function LandingPage() {
                         type="button"
                         onClick={() => setActiveSessionId(s.id)}
                         aria-pressed={selected}
-                        className={`text-left rounded-[14px] px-3.5 py-3 min-h-[56px] transition-colors ${
+                        className={`text-left rounded-[16px] px-3.5 py-3 min-h-[56px] transition-colors ${
                           selected
-                            ? "bg-primary-container text-on-primary-container border border-primary"
-                            : "border border-transparent hover:bg-track text-ink"
+                            ? "bg-secondary-container text-on-secondary-container"
+                            : "hover:bg-track text-ink"
                         }`}
                       >
-                        <p className="text-[13px] font-medium truncate">{s.name}</p>
+                        <p className="text-[13.5px] font-semibold truncate">{s.name}</p>
                         <p
-                          className={`text-[11px] font-mono mt-0.5 tabular-nums ${
-                            selected ? "text-on-primary-container opacity-85" : "text-ink-muted"
+                          className={`text-[12px] mt-0.5 tabular-nums ${
+                            selected ? "text-on-secondary-container opacity-85" : "text-ink-muted"
                           }`}
                         >
                           {s.date} · {s.volume}
@@ -398,7 +400,7 @@ export default function LandingPage() {
                         {activePreview.topSet}
                       </h2>
                     </div>
-                    <span className="inline-flex items-center h-[28px] px-3 rounded-[10px] bg-primary text-on-primary type-key font-medium tabular-nums">
+                    <span className="inline-flex items-center h-[28px] px-3 rounded-[10px] bg-primary-container text-on-primary-container type-key font-medium tabular-nums">
                       {activePreview.effort}
                     </span>
                   </div>
@@ -407,10 +409,10 @@ export default function LandingPage() {
                     {activePreview.warmups.map((w) => (
                       <div
                         key={w.label}
-                        className="rounded-[14px] border border-hairline bg-track px-3 py-2.5"
+                        className="rounded-[16px] bg-track px-3.5 py-3"
                       >
-                        <p className="type-mono text-ink-eyebrow">{w.label}</p>
-                        <p className="text-[15px] font-medium text-ink tabular-nums mt-0.5">
+                        <p className="type-key text-ink-eyebrow">{w.label}</p>
+                        <p className="type-subtitle text-ink tabular-nums mt-0.5">
                           {w.val}
                         </p>
                         <p className="type-key text-ink-subtle tabular-nums">{w.reps}</p>
@@ -418,10 +420,10 @@ export default function LandingPage() {
                     ))}
                   </div>
 
-                  <div className="rounded-[14px] border border-hairline bg-surface-low px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="rounded-[18px] bg-surface-low px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="space-y-0.5 min-w-0">
                       <p className="type-mono text-ink-eyebrow">Next workout target</p>
-                      <p className="type-body-sm font-medium text-ink tabular-nums">
+                      <p className="type-body-sm font-semibold text-ink tabular-nums">
                         {activePreview.nextTarget}
                       </p>
                       <p className="type-key text-ink-muted">{activePreview.nextReason}</p>
@@ -436,14 +438,13 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Split App Frame */}
         <section
           id="preview"
-          className="max-w-[1280px] mx-auto px-5 sm:px-10 lg:px-16 py-12 sm:py-20 border-t border-hairline"
+          className="max-w-[1200px] mx-auto px-5 sm:px-10 lg:px-14 py-12 sm:py-20"
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
             <div className="lg:col-span-5">
-              <p className="type-mono text-accent-text mb-3">History &amp; analytics</p>
+              <p className="type-mono text-accent-text mb-2">History and analytics</p>
               <h2 className="type-heading-lg text-ink">
                 Every session in one searchable list.
               </h2>
@@ -455,8 +456,8 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="mt-10 rounded-[28px] border border-hairline bg-track overflow-hidden grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-            <div className="divide-y divide-hairline border-b lg:border-b-0 lg:border-r border-hairline">
+          <div className="mt-10 rounded-[28px] bg-track overflow-hidden grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+            <div className="divide-y divide-hairline">
               {SESSION_PREVIEWS.map((s) => {
                 const selected = s.id === activePreview.id;
                 return (
@@ -465,7 +466,7 @@ export default function LandingPage() {
                     type="button"
                     onClick={() => setActiveSessionId(s.id)}
                     aria-pressed={selected}
-                    className={`w-full text-left px-6 py-5 min-h-[68px] flex items-center justify-between gap-3 transition-colors ${
+                    className={`w-full text-left px-6 py-5 min-h-[72px] flex items-center justify-between gap-3 transition-colors ${
                       selected
                         ? "bg-primary-container text-on-primary-container"
                         : "hover:bg-toggle text-ink"
@@ -499,7 +500,7 @@ export default function LandingPage() {
                   <p className="type-mono text-ink-eyebrow">
                     Sample 6-session block · {activePreview.date}
                   </p>
-                  <span className="inline-flex items-center h-[26px] px-3 rounded-[10px] bg-primary text-on-primary type-key font-medium tabular-nums">
+                  <span className="inline-flex items-center h-[26px] px-3 rounded-[10px] bg-secondary-container text-on-secondary-container type-key font-medium tabular-nums">
                     {activePreview.volume}
                   </span>
                 </div>
@@ -522,15 +523,15 @@ export default function LandingPage() {
 
               <div className="grid grid-cols-3 gap-3 pt-4 border-t border-hairline">
                 <div>
-                  <p className="type-mono text-ink-muted">Sample peak e1RM</p>
+                  <p className="type-key text-ink-muted">Sample peak e1RM</p>
                   <p className="type-title text-ink tabular-nums mt-0.5">143.4 kg</p>
                 </div>
                 <div>
-                  <p className="type-mono text-ink-muted">Sample block vol</p>
+                  <p className="type-key text-ink-muted">Sample block vol</p>
                   <p className="type-title text-ink tabular-nums mt-0.5">16,313 kg</p>
                 </div>
                 <div>
-                  <p className="type-mono text-ink-muted">Sample streak</p>
+                  <p className="type-key text-ink-muted">Sample streak</p>
                   <p className="type-title text-accent-text tabular-nums mt-0.5">3 days</p>
                 </div>
               </div>
@@ -538,10 +539,9 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Varied Feature Section: Flagship Progression Panel + 3-Col Open Typographic Strip (R-14, R-05) */}
         <section
           id="features"
-          className="max-w-[1280px] mx-auto px-5 sm:px-10 lg:px-16 py-12 sm:py-20 border-t border-hairline"
+          className="max-w-[1200px] mx-auto px-5 sm:px-10 lg:px-14 py-12 sm:py-20"
         >
           <div className="m3-card p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 space-y-4">
@@ -550,29 +550,37 @@ export default function LandingPage() {
                 Know what weight goes on the bar before you walk in.
               </h2>
               <p className="type-body text-ink-muted max-w-[580px]">
-                KineticLog reads your logged sets and RIR/RPE from local storage, imported backups, or Google Drive to recommend your next load, rep target, and 4-step warm-up ramp. Set custom step sizes, rep ranges, target RIR, or pin an exact load for any exercise.
+                KineticLog chooses Linear, Double Progression, or Top-Set RIR automatically for each lift, ignores warm-ups and light feeders, buffers one rough session before deloading, and adjusts gently after two or more weeks away.
               </p>
-              <div className="flex flex-wrap gap-2 pt-2">
+              <div className="flex flex-wrap gap-2.5 pt-2">
                 <Link
                   to="/progress"
-                  className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button inline-flex items-center hover:brightness-110 active:brightness-95 transition"
+                  className="h-[46px] px-6 rounded-full bg-primary text-on-primary type-button inline-flex items-center hover:brightness-110 active:brightness-95 transition"
                 >
                   Inspect Next Targets
                 </Link>
                 <Link
                   to="/settings"
-                  className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container type-tab inline-flex items-center hover:brightness-110 active:brightness-95 transition"
+                  className="h-[46px] px-5 rounded-full bg-secondary-container text-on-secondary-container type-tab inline-flex items-center hover:brightness-110 active:brightness-95 transition"
                 >
                   Configure defaults
                 </Link>
               </div>
             </div>
 
-            <div className="lg:col-span-5 rounded-[18px] border border-hairline bg-surface-low p-5 space-y-3">
-              <div className="flex items-center justify-between gap-2">
+            <div className="lg:col-span-5 rounded-[22px] bg-surface-low p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="type-title text-ink">Barbell Row</span>
-                <span className="inline-flex items-center h-[26px] px-2.5 rounded-[10px] border border-positive text-positive bg-track type-key tabular-nums">
+                <span className="inline-flex items-center h-[26px] px-2.5 rounded-[10px] text-positive bg-track type-key tabular-nums">
                   +2.5 kg Increase
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center h-[24px] px-2.5 rounded-[8px] bg-secondary-container text-on-secondary-container type-key">
+                  Auto · Linear
+                </span>
+                <span className="type-key text-ink-subtle tabular-nums">
+                  3 working sets · 2 warm-ups excluded
                 </span>
               </div>
               <p className="type-key text-ink-muted tabular-nums">
@@ -583,48 +591,46 @@ export default function LandingPage() {
                 <span className="type-heading-md text-accent-text tabular-nums">85 kg x 5</span>
               </div>
               <p className="type-body-sm text-ink-muted">
-                All sets reached 8 reps in the 5 to 8 target range. Add 2.5 kg and restart at 5 reps.
+                All working sets hit target reps with comfortable RIR. Add 2.5 kg next session.
               </p>
             </div>
           </div>
 
           <div className="mt-10 pt-10 border-t border-hairline grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-10">
-            <div className="space-y-2.5">
-              <h3 className="type-title text-ink">Persistent rest timer</h3>
+            <div className="space-y-2">
+              <h3 className="type-title text-ink">Fast one-thumb logging</h3>
               <p className="type-body-sm text-ink-muted">
-                Stays ticking across tabs with a live countdown in navigation, configurable defaults from 15 to 300 seconds, Web Audio chime, vibration, and best-effort wake lock.
+                Single RIR or RPE slider per set, inline plus/minus plate steppers, explicit warm-up toggles, searchable exercise picker, and an inline rest timer bar while you lift.
               </p>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               <h3 className="type-title text-ink">Strength and volume charts</h3>
               <p className="type-body-sm text-ink-muted">
-                Plot Brzycki estimated 1RM and top weight by session, compare tonnage across exercises, and expand percentage load tables from 95% down to 70%.
+                Plot Brzycki estimated 1RM and top weight by session, compare working tonnage across lifts, and expand load tables from 95% down to 70%.
               </p>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               <h3 className="type-title text-ink">Optional Google Drive sync</h3>
               <p className="type-body-sm text-ink-muted">
                 Works offline with zero account. When connected in{" "}
                 <Link to="/settings" className="text-accent-text underline">
                   Settings
                 </Link>
-                , KineticLog merges workouts and target rules in{" "}
-                <code className="font-mono text-xs text-ink">drive.file</code> scope and keeps OAuth tokens in memory only.
+                , KineticLog merges workouts and target rules in drive.file scope and keeps OAuth tokens in memory only.
               </p>
             </div>
           </div>
         </section>
 
-        {/* FAQ Accordion */}
         <section
           id="faq"
-          className="max-w-[1280px] mx-auto px-5 sm:px-10 lg:px-16 py-12 sm:py-20 border-t border-hairline"
+          className="max-w-[1200px] mx-auto px-5 sm:px-10 lg:px-14 py-12 sm:py-20"
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
             <div className="lg:col-span-4">
-              <p className="type-mono text-accent-text mb-3">Questions</p>
+              <p className="type-mono text-accent-text mb-2">Questions</p>
               <h2 className="type-heading-lg text-ink">Before your first set.</h2>
             </div>
 
@@ -660,22 +666,21 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Solid Tonal Closing Band */}
-        <section className="max-w-[1280px] mx-auto px-5 sm:px-10 lg:px-16 pb-14 sm:pb-20">
-          <div className="rounded-[28px] bg-[#321f5e] border border-[#6d6191] text-[#f8f7fc] p-8 sm:p-12 flex flex-col md:flex-row md:items-center justify-between gap-8">
+        <section className="max-w-[1200px] mx-auto px-5 sm:px-10 lg:px-14 pb-14 sm:pb-20">
+          <div className="rounded-[28px] bg-primary-container text-on-primary-container p-8 sm:p-12 flex flex-col md:flex-row md:items-center justify-between gap-8">
             <div className="max-w-[540px]">
-              <p className="type-mono text-[#e9d5ff] mb-3">Web · PWA · Android APK</p>
-              <h2 className="type-heading-lg text-white">
+              <p className="type-mono opacity-85 mb-2">Web · PWA · Android APK</p>
+              <h2 className="type-heading-lg">
                 Open the log without creating an account.
               </h2>
-              <p className="type-body text-[#ede9fe] mt-3">
+              <p className="type-body opacity-90 mt-3">
                 Run it in your browser or install the latest Android APK release from GitHub. Export JSON backups or connect Google Drive whenever you want sync.
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 shrink-0">
               <Link
                 to="/log"
-                className="h-[48px] px-7 rounded-full bg-white text-[#2e1065] type-button inline-flex items-center justify-center hover:bg-[#f5f3ff] active:brightness-95 transition whitespace-nowrap"
+                className="h-[48px] px-7 rounded-full bg-primary text-on-primary type-button inline-flex items-center justify-center hover:brightness-110 active:brightness-95 transition whitespace-nowrap"
               >
                 Open workout log
               </Link>
@@ -683,7 +688,7 @@ export default function LandingPage() {
                 href={RELEASES_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="h-[48px] px-6 rounded-full border border-[#e9d5ff] bg-[#4c1d95] text-white type-button inline-flex items-center justify-center gap-2 hover:brightness-110 active:brightness-95 transition whitespace-nowrap"
+                className="h-[48px] px-6 rounded-full bg-surface-low text-ink type-button inline-flex items-center justify-center gap-2 hover:bg-toggle active:brightness-95 transition whitespace-nowrap"
               >
                 <Download size={16} aria-hidden="true" />
                 Android APK

@@ -1,6 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  Check,
   Cloud,
   CloudOff,
   Monitor,
@@ -18,6 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import type { AccentTheme } from "@/models/workout";
 import { useTheme, type ThemePreference } from "@/hooks/use-theme";
 import { useWorkoutStore } from "@/lib/store";
 import { useDriveSync } from "@/hooks/use-drive-sync";
@@ -29,21 +31,29 @@ interface SettingsSheetProps {
 
 const REST_QUICK_PRESETS = [60, 90, 120, 180] as const;
 
+const ACCENT_OPTIONS: { id: AccentTheme; label: string; darkDot: string; lightDot: string }[] = [
+  { id: "purple", label: "Purple", darkDot: "#d0bcff", lightDot: "#6750a4" },
+  { id: "blue", label: "Blue", darkDot: "#aac7ff", lightDot: "#415f91" },
+  { id: "sage", label: "Sage", darkDot: "#a3d398", lightDot: "#3c6939" },
+  { id: "terracotta", label: "Terracotta", darkDot: "#ffb5a0", lightDot: "#8f4c38" },
+];
+
 export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange }) => {
   const navigate = useNavigate();
-  const { themePreference, setTheme } = useTheme();
+  const { theme, themePreference, setTheme } = useTheme();
   const { settings, updateSettings } = useWorkoutStore();
   const { status } = useDriveSync();
 
   const defaultRest = settings.defaultRestSeconds ?? 90;
   const soundEnabled = settings.timerSound ?? true;
   const autoStart = settings.autoStartTimer ?? false;
-  const rounding = settings.warmupRounding ?? 5;
+  const effortScale = settings.effortScale ?? "rir";
+  const accentTheme = settings.accentTheme ?? "purple";
 
-  const themeOptions: { id: ThemePreference; label: string; icon: typeof Moon; hint: string }[] = [
-    { id: "dark", label: "Dark", icon: Moon, hint: "Purple & black" },
-    { id: "light", label: "Light", icon: Sun, hint: "Purple & white" },
-    { id: "system", label: "System", icon: Monitor, hint: "Match device" },
+  const themeOptions: { id: ThemePreference; label: string; icon: typeof Moon }[] = [
+    { id: "dark", label: "Dark", icon: Moon },
+    { id: "light", label: "Light", icon: Sun },
+    { id: "system", label: "System", icon: Monitor },
   ];
 
   const handleOpenFull = () => {
@@ -53,21 +63,20 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-surface-low border border-hairline rounded-[28px] sm:rounded-[28px] max-w-[460px] text-ink p-6">
-        <DialogHeader>
+      <DialogContent className="bg-surface-low border-0 rounded-[28px] sm:rounded-[28px] max-w-[460px] text-ink p-6">
+        <DialogHeader className="text-left">
           <DialogTitle className="type-title text-ink flex items-center gap-2">
-            <Settings size={18} strokeWidth={1.8} className="text-accent-text" aria-hidden="true" />
+            <Settings size={18} strokeWidth={1.9} className="text-accent-text" aria-hidden="true" />
             Quick Settings
           </DialogTitle>
           <DialogDescription className="type-body-sm text-ink-muted">
-            Adjust theme, units, and timer behavior across the website and app.
+            Adjust theme, Material You color, effort scale, and rest timer behavior.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-5 mt-2">
-          {/* Theme selector */}
-          <div className="space-y-2.5">
-            <p className="type-mono text-ink-eyebrow">Appearance</p>
+        <div className="space-y-5 mt-1">
+          <div className="space-y-2">
+            <p className="type-mono text-ink-muted">Mode</p>
             <div className="grid grid-cols-3 gap-2">
               {themeOptions.map((opt) => {
                 const Icon = opt.icon;
@@ -78,64 +87,70 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange
                     type="button"
                     onClick={() => setTheme(opt.id)}
                     aria-pressed={active}
-                    className={`min-h-[44px] rounded-[16px] border px-3 py-3 text-left transition-colors active:brightness-95 ${
+                    className={`min-h-[44px] rounded-[16px] px-3 py-2.5 inline-flex items-center justify-center gap-1.5 type-tab transition-colors ${
                       active
-                        ? "bg-primary-container border-primary text-on-primary-container"
-                        : "border-key-border bg-track text-ink-inactive hover:text-ink hover:bg-toggle"
+                        ? "bg-primary-container text-on-primary-container font-semibold"
+                        : "bg-track text-ink-inactive hover:text-ink hover:bg-toggle"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-1 mb-1.5">
-                      <Icon
-                        size={15}
-                        className={active ? "text-on-primary-container" : "text-ink-muted"}
-                        aria-hidden="true"
-                      />
-                      <span className="flex items-center gap-0.5" aria-hidden="true">
-                        {opt.id === "dark" ? (
-                          <>
-                            <span className="w-2.5 h-2.5 rounded-full bg-[#08070c] border border-white/25" />
-                            <span className="w-2.5 h-2.5 rounded-full bg-[#9333ea]" />
-                          </>
-                        ) : opt.id === "light" ? (
-                          <>
-                            <span className="w-2.5 h-2.5 rounded-full bg-white border border-black/20" />
-                            <span className="w-2.5 h-2.5 rounded-full bg-[#6d28d9]" />
-                          </>
-                        ) : (
-                          <>
-                            <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-[#08070c] to-white border border-hairline" />
-                            <span className="w-2.5 h-2.5 rounded-full bg-[#7c3aed]" />
-                          </>
-                        )}
-                      </span>
-                    </div>
-                    <p className="type-tab font-medium">{opt.label}</p>
-                    <p
-                      className={`text-[11px] leading-tight mt-0.5 ${
-                        active ? "text-on-primary-container opacity-85" : "text-ink-muted"
-                      }`}
-                    >
-                      {opt.hint}
-                    </p>
+                    <Icon size={15} aria-hidden="true" />
+                    {opt.label}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Unit & Warm-up Rounding */}
+          <div className="space-y-2">
+            <p className="type-mono text-ink-muted">Color theme</p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {ACCENT_OPTIONS.map((opt) => {
+                const active = accentTheme === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => updateSettings({ accentTheme: opt.id })}
+                    aria-pressed={active}
+                    className={`h-[44px] px-2.5 rounded-full inline-flex items-center justify-center gap-1.5 type-key transition-colors ${
+                      active
+                        ? "bg-secondary-container text-on-secondary-container font-semibold"
+                        : "bg-track text-ink-inactive hover:text-ink hover:bg-toggle"
+                    }`}
+                  >
+                    <span
+                      className="w-3.5 h-3.5 rounded-full inline-flex items-center justify-center shrink-0"
+                      style={{ backgroundColor: theme === "dark" ? opt.darkDot : opt.lightDot }}
+                      aria-hidden="true"
+                    >
+                      {active ? (
+                        <Check
+                          size={9}
+                          strokeWidth={3.5}
+                          className={theme === "dark" ? "text-[#141218]" : "text-white"}
+                        />
+                      ) : null}
+                    </span>
+                    <span className="truncate">{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
-              <p className="type-mono text-ink-eyebrow">Weight unit</p>
-              <div className="grid grid-cols-2 gap-1 rounded-full bg-track border border-hairline p-1">
+              <p className="type-mono text-ink-muted">Weight unit</p>
+              <div className="grid grid-cols-2 gap-1 rounded-full bg-track p-1">
                 {(["kg", "lb"] as const).map((unitOpt) => (
                   <button
                     key={unitOpt}
                     type="button"
                     onClick={() => updateSettings({ unit: unitOpt })}
-                    className={`h-[44px] rounded-full type-tab uppercase transition-colors active:brightness-95 ${
+                    aria-pressed={settings.unit === unitOpt}
+                    className={`h-[40px] rounded-full type-tab transition-colors ${
                       settings.unit === unitOpt
-                        ? "bg-primary text-on-primary"
+                        ? "bg-primary text-on-primary font-semibold"
                         : "text-ink-inactive hover:text-ink"
                     }`}
                   >
@@ -146,30 +161,30 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange
             </div>
 
             <div className="space-y-2">
-              <p className="type-mono text-ink-eyebrow">Warm-up step</p>
-              <div className="grid grid-cols-2 gap-1 rounded-full bg-track border border-hairline p-1">
-                {([2.5, 5] as const).map((step) => (
+              <p className="type-mono text-ink-muted">Effort slider</p>
+              <div className="grid grid-cols-2 gap-1 rounded-full bg-track p-1">
+                {(["rir", "rpe"] as const).map((scale) => (
                   <button
-                    key={step}
+                    key={scale}
                     type="button"
-                    onClick={() => updateSettings({ warmupRounding: step })}
-                    className={`h-[44px] rounded-full type-tab tabular-nums transition-colors active:brightness-95 ${
-                      rounding === step
-                        ? "bg-primary text-on-primary"
+                    onClick={() => updateSettings({ effortScale: scale })}
+                    aria-pressed={effortScale === scale}
+                    className={`h-[40px] rounded-full type-tab uppercase transition-colors ${
+                      effortScale === scale
+                        ? "bg-primary text-on-primary font-semibold"
                         : "text-ink-inactive hover:text-ink"
                     }`}
                   >
-                    {step}
+                    {scale}
                   </button>
                 ))}
               </div>
             </div>
           </div>
 
-          {/* Default Rest Timer & Toggles */}
           <div className="space-y-2.5">
-            <p className="type-mono text-ink-eyebrow flex items-center gap-1.5">
-              <Timer size={12} aria-hidden="true" />
+            <p className="type-mono text-ink-muted flex items-center gap-1.5">
+              <Timer size={13} aria-hidden="true" />
               Default rest timer
             </p>
             <div className="grid grid-cols-4 gap-1.5">
@@ -178,10 +193,11 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange
                   key={secs}
                   type="button"
                   onClick={() => updateSettings({ defaultRestSeconds: secs })}
-                  className={`h-[44px] rounded-full border type-key tabular-nums transition-colors active:brightness-95 ${
+                  aria-pressed={defaultRest === secs}
+                  className={`h-[44px] rounded-full type-key tabular-nums transition-colors ${
                     defaultRest === secs
-                      ? "bg-primary text-on-primary border-primary"
-                      : "border-key-border bg-track text-ink-inactive hover:text-ink"
+                      ? "bg-primary text-on-primary font-semibold"
+                      : "bg-track text-ink-inactive hover:text-ink hover:bg-toggle"
                   }`}
                 >
                   {secs}s
@@ -193,10 +209,11 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange
               <button
                 type="button"
                 onClick={() => updateSettings({ autoStartTimer: !autoStart })}
-                className={`h-[44px] px-3 rounded-full border type-tab inline-flex items-center justify-center gap-1.5 transition-colors active:brightness-95 ${
+                aria-pressed={autoStart}
+                className={`h-[44px] px-3 rounded-full type-tab inline-flex items-center justify-center gap-1.5 transition-colors ${
                   autoStart
-                    ? "bg-primary-container border-primary text-on-primary-container"
-                    : "border-key-border bg-track text-ink-inactive hover:text-ink"
+                    ? "bg-primary-container text-on-primary-container font-semibold"
+                    : "bg-track text-ink-inactive hover:text-ink"
                 }`}
               >
                 Auto-start: {autoStart ? "On" : "Off"}
@@ -204,10 +221,11 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange
               <button
                 type="button"
                 onClick={() => updateSettings({ timerSound: !soundEnabled })}
-                className={`h-[44px] px-3 rounded-full border type-tab inline-flex items-center justify-center gap-1.5 transition-colors active:brightness-95 ${
+                aria-pressed={soundEnabled}
+                className={`h-[44px] px-3 rounded-full type-tab inline-flex items-center justify-center gap-1.5 transition-colors ${
                   soundEnabled
-                    ? "bg-primary-container border-primary text-on-primary-container"
-                    : "border-key-border bg-track text-ink-inactive hover:text-ink"
+                    ? "bg-primary-container text-on-primary-container font-semibold"
+                    : "bg-track text-ink-inactive hover:text-ink"
                 }`}
               >
                 {soundEnabled ? <Volume2 size={14} aria-hidden="true" /> : <VolumeX size={14} aria-hidden="true" />}
@@ -216,17 +234,16 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange
             </div>
           </div>
 
-          {/* Sync Status + Full Settings CTA */}
           <div className="pt-3 border-t border-hairline flex flex-wrap items-center justify-between gap-3">
             <span className="inline-flex items-center gap-1.5 type-key text-ink-muted">
               {status === "connected" ? (
                 <>
-                  <Cloud size={13} className="text-accent-text" aria-hidden="true" />
+                  <Cloud size={14} className="text-accent-text" aria-hidden="true" />
                   Drive connected
                 </>
               ) : (
                 <>
-                  <CloudOff size={13} aria-hidden="true" />
+                  <CloudOff size={14} aria-hidden="true" />
                   Local-only mode
                 </>
               )}

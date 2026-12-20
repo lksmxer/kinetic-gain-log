@@ -4,11 +4,12 @@ import { format, subDays } from "date-fns";
 export const calculateOneRepMax = (exercise: Exercise): number | null => {
   if (!exercise.sets || exercise.sets.length === 0) return null;
 
-  // Find the set with the highest weight × reps value
+  // Find the working set with the highest weight x reps value
   let bestSet: Set | null = null;
   let bestValue = 0;
 
   for (const current of exercise.sets) {
+    if (current.isWarmup) continue;
     if (!current.weight || !current.reps) continue;
 
     const currentValue = current.weight * current.reps;
@@ -20,7 +21,7 @@ export const calculateOneRepMax = (exercise: Exercise): number | null => {
 
   if (!bestSet || !bestSet.weight || !bestSet.reps) return null;
 
-  // Brzycki formula: 1RM = weight × (36 / (37 - reps))
+  // Brzycki formula: 1RM = weight x (36 / (37 - reps))
   return bestSet.weight * (36 / (37 - Math.min(bestSet.reps, 36)));
 };
 
@@ -47,6 +48,7 @@ export const calculateVolumeByExercise = (workout: Workout): VolumeData[] => {
       const numSets = sets.length;
       for (let j = 0; j < numSets; j++) {
         const set = sets[j];
+        if (set.isWarmup) continue;
         const weight = set.weight;
         const reps = set.reps;
 
@@ -113,8 +115,9 @@ export const calculateWorkoutSummary = (workout: Workout): WorkoutSummary => {
 
   for (const exercise of workout.exercises) {
     const sets = exercise.sets ?? [];
-    totalSets += sets.length;
     for (const set of sets) {
+      if (set.isWarmup) continue;
+      totalSets++;
       if (set.completed) completedSets++;
       if (set.reps > 0) totalReps += set.reps;
       if (set.weight && set.reps && set.weight > 0 && set.reps > 0) {
@@ -187,6 +190,7 @@ export const calculateStrengthProgress = (
       }
 
       for (const set of exercise.sets ?? []) {
+        if (set.isWarmup) continue;
         if (!set.weight || !set.reps || set.weight <= 0 || set.reps <= 0) continue;
         totalVolume += set.weight * set.reps;
         if (set.weight > topWeight) {
@@ -243,6 +247,7 @@ export const calculatePersonalRecords = (workouts: Workout[]): PersonalRecords =
       }
 
       for (const set of exercise.sets ?? []) {
+        if (set.isWarmup) continue;
         totalSets++;
         if (set.weight && set.weight > heaviestWeight) {
           heaviestWeight = set.weight;

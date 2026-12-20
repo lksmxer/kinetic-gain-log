@@ -24,9 +24,6 @@ export function BrandMark({ className = "", size = 28, variant = "badge" }: Bran
     );
   }
 
-  const gradId = "kineticlog-brand-grad";
-  const tileId = "kineticlog-tile-grad";
-
   return (
     <svg
       width={size}
@@ -36,37 +33,11 @@ export function BrandMark({ className = "", size = 28, variant = "badge" }: Bran
       className={className}
       aria-hidden="true"
     >
-      <defs>
-        <radialGradient id={tileId} cx="28%" cy="18%" r="92%">
-          <stop offset="0%" stopColor="#2B1659" />
-          <stop offset="52%" stopColor="#120C21" />
-          <stop offset="100%" stopColor="#08060D" />
-        </radialGradient>
-        <linearGradient id={gradId} x1="12" y1="12" x2="26" y2="52" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#C084FC" />
-          <stop offset="45%" stopColor="#9333EA" />
-          <stop offset="100%" stopColor="#6D28D9" />
-        </linearGradient>
-        <linearGradient id="kineticlog-k-arms" x1="26" y1="12" x2="54" y2="52" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="100%" stopColor="#E9D5FF" />
-        </linearGradient>
-      </defs>
-      <rect x="1.5" y="1.5" width="61" height="61" rx="15" fill={`url(#${tileId})`} />
-      <rect
-        x="1.5"
-        y="1.5"
-        width="61"
-        height="61"
-        rx="15"
-        stroke="#C084FC"
-        strokeOpacity="0.32"
-        strokeWidth="1.5"
-      />
-      <rect x="15" y="13" width="9.5" height="38" rx="3.8" fill={`url(#${gradId})`} />
+      <rect width="64" height="64" rx="18" fill="var(--primary-container)" />
+      <rect x="15" y="13" width="9.5" height="38" rx="4" fill="var(--primary)" />
       <path
         d="M28.6 31.2L41.8 14.3C42.4 13.5 43.35 13 44.38 13H48.2C49.65 13 50.44 14.7 49.5 15.82L36.5 31.7L49.75 48.12C50.68 49.26 49.87 51 48.4 51H44.45C43.42 51 42.45 50.52 41.83 49.7L28.6 32.8C28.18 32.3 28.18 31.7 28.6 31.2Z"
-        fill="url(#kineticlog-k-arms)"
+        fill="var(--on-primary-container)"
       />
     </svg>
   );

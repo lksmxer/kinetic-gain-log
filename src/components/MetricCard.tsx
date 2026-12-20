@@ -71,15 +71,15 @@ export function MetricCard({
 
   return (
     <div
-      className={`rounded-[20px] border px-4 py-3.5 sm:px-5 sm:py-4 min-w-0 ${
+      className={`rounded-[20px] px-4 py-3.5 sm:px-5 sm:py-4 min-w-0 ${
         tone === "accent"
-          ? "bg-primary-container border-primary text-on-primary-container"
-          : "bg-track border-hairline text-ink"
+          ? "bg-primary-container text-on-primary-container"
+          : "bg-track text-ink"
       }`}
     >
       <p
-        className={`type-mono mb-1.5 truncate ${
-          tone === "accent" ? "text-on-primary-container opacity-80" : "text-ink-eyebrow"
+        className={`type-mono mb-1 truncate ${
+          tone === "accent" ? "text-on-primary-container opacity-90" : "text-ink-muted"
         }`}
       >
         {label}
@@ -89,7 +89,7 @@ export function MetricCard({
         {unit ? (
           <span
             className={`type-body-sm ml-1 ${
-              tone === "accent" ? "text-on-primary-container opacity-80" : "text-ink-muted"
+              tone === "accent" ? "text-on-primary-container opacity-90" : "text-ink-muted"
             }`}
           >
             {unit}
@@ -98,8 +98,8 @@ export function MetricCard({
       </p>
       {sub ? (
         <p
-          className={`type-body-sm mt-1 truncate ${
-            tone === "accent" ? "text-on-primary-container opacity-80" : "text-ink-muted"
+          className={`type-body-sm mt-0.5 truncate ${
+            tone === "accent" ? "text-on-primary-container opacity-85" : "text-ink-subtle"
           }`}
         >
           {sub}

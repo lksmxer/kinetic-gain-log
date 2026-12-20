@@ -48,6 +48,9 @@ const DEFAULT_SETTINGS: AppSettings = {
   defaultRepRangeMin: 5,
   defaultRepRangeMax: 8,
   defaultTargetRir: 2,
+  effortScale: "rir",
+  accentTheme: "purple",
+  useSmartLiftPresets: true,
 };
 
 export function createBlankWorkout(unit: AppSettings["unit"] = "kg", name: string = "New Workout"): Workout {
@@ -80,6 +83,7 @@ function cloneWorkoutForRepeat(source: Workout, unit: AppSettings["unit"]): Work
         reps: set.reps,
         rir: set.rir,
         rpe: set.rpe,
+        isWarmup: set.isWarmup,
         completed: false,
       })),
     })),
@@ -139,6 +143,10 @@ function loadInitialState(): PersistedState {
       defaultRepRangeMin: result.data.settings?.defaultRepRangeMin ?? DEFAULT_SETTINGS.defaultRepRangeMin,
       defaultRepRangeMax: result.data.settings?.defaultRepRangeMax ?? DEFAULT_SETTINGS.defaultRepRangeMax,
       defaultTargetRir: result.data.settings?.defaultTargetRir ?? DEFAULT_SETTINGS.defaultTargetRir,
+      effortScale: result.data.settings?.effortScale ?? DEFAULT_SETTINGS.effortScale,
+      accentTheme: result.data.settings?.accentTheme ?? DEFAULT_SETTINGS.accentTheme,
+      useSmartLiftPresets:
+        result.data.settings?.useSmartLiftPresets ?? DEFAULT_SETTINGS.useSmartLiftPresets,
     };
     return {
       workouts: sortWorkouts(result.data.workouts),
@@ -207,6 +215,33 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
       // Ignore quota / private browsing errors
     }
   }, [state]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const root = window.document.documentElement;
+    const accent = state.settings.accentTheme ?? "purple";
+    root.dataset.accent = accent;
+    const isDark = root.classList.contains("dark");
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      const darkCanvas: Record<string, string> = {
+        purple: "#141218",
+        blue: "#111318",
+        sage: "#11140f",
+        terracotta: "#1a110f",
+      };
+      const lightCanvas: Record<string, string> = {
+        purple: "#fef7ff",
+        blue: "#f9f9ff",
+        sage: "#f7fbf1",
+        terracotta: "#fff8f6",
+      };
+      metaTheme.setAttribute(
+        "content",
+        isDark ? darkCanvas[accent] ?? "#141218" : lightCanvas[accent] ?? "#fef7ff"
+      );
+    }
+  }, [state.settings.accentTheme]);
 
   const bumpSync = useCallback(() => {
     setSyncRevision((r) => r + 1);
@@ -377,6 +412,10 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
                 vault.settings?.defaultRepRangeMax ?? prev.settings.defaultRepRangeMax,
               defaultTargetRir:
                 vault.settings?.defaultTargetRir ?? prev.settings.defaultTargetRir,
+              effortScale: vault.settings?.effortScale ?? prev.settings.effortScale,
+              accentTheme: vault.settings?.accentTheme ?? prev.settings.accentTheme,
+              useSmartLiftPresets:
+                vault.settings?.useSmartLiftPresets ?? prev.settings.useSmartLiftPresets,
             },
           };
         }
@@ -538,6 +577,9 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
         defaultRepRangeMin: state.settings.defaultRepRangeMin,
         defaultRepRangeMax: state.settings.defaultRepRangeMax,
         defaultTargetRir: state.settings.defaultTargetRir,
+        effortScale: state.settings.effortScale,
+        accentTheme: state.settings.accentTheme,
+        useSmartLiftPresets: state.settings.useSmartLiftPresets,
       },
     };
   }, [
@@ -555,6 +597,9 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
     state.settings.defaultRepRangeMin,
     state.settings.defaultRepRangeMax,
     state.settings.defaultTargetRir,
+    state.settings.effortScale,
+    state.settings.accentTheme,
+    state.settings.useSmartLiftPresets,
   ]);
 
   const value = useMemo<WorkoutStoreContextValue>(

@@ -3,12 +3,25 @@ import { z } from "zod";
 export const weightUnitSchema = z.enum(["kg", "lb"]);
 export type WeightUnit = z.infer<typeof weightUnitSchema>;
 
+export const progressionModelSchema = z.enum(["auto", "double", "top_set_rir", "linear"]);
+export type ProgressionModel = z.infer<typeof progressionModelSchema>;
+
+export const liftCategorySchema = z.enum(["lower_compound", "upper_compound", "isolation"]);
+export type LiftCategory = z.infer<typeof liftCategorySchema>;
+
+export const effortScaleSchema = z.enum(["rir", "rpe"]);
+export type EffortScale = z.infer<typeof effortScaleSchema>;
+
+export const accentThemeSchema = z.enum(["purple", "blue", "sage", "terracotta"]);
+export type AccentTheme = z.infer<typeof accentThemeSchema>;
+
 export const setSchema = z.object({
   id: z.string(),
   reps: z.number(),
   weight: z.number().optional(),
   rir: z.number().optional(),
   rpe: z.number().optional(),
+  isWarmup: z.boolean().optional(),
   completed: z.boolean(),
 });
 
@@ -52,6 +65,7 @@ export const exerciseTargetSchema = z.object({
   repRangeMax: z.number().int().min(1).max(50),
   targetRir: z.number().min(0).max(5),
   manualTargetWeight: z.number().positive().optional(),
+  progressionModel: progressionModelSchema.optional(),
   updatedAt: z.string(),
 });
 
@@ -70,6 +84,9 @@ export const appSettingsSchema = z.object({
   defaultRepRangeMin: z.number().int().min(1).max(50).optional(),
   defaultRepRangeMax: z.number().int().min(1).max(50).optional(),
   defaultTargetRir: z.number().min(0).max(5).optional(),
+  effortScale: effortScaleSchema.optional(),
+  accentTheme: accentThemeSchema.optional(),
+  useSmartLiftPresets: z.boolean().optional(),
 });
 
 export type AppSettings = z.infer<typeof appSettingsSchema>;

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { Bell, Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
+import { Bell, Check, Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { SectionHeader } from "@/components/SectionHeader";
 import {
@@ -50,29 +50,27 @@ export default function TimerPage() {
   };
 
   return (
-    <div className="max-w-[660px] mx-auto px-4 sm:px-8 pt-8 sm:pt-14 pb-[116px] md:pb-20">
+    <div className="max-w-[660px] mx-auto px-4 sm:px-8 pt-6 sm:pt-12 pb-[128px] md:pb-20">
       <SectionHeader
         eyebrow="Rest timer"
         title="Stay on the clock."
-        intro="Runs in the background while you navigate between sets, history, and progress."
+        intro="Keeps ticking while you log sets or review past sessions."
       />
 
-      <div className="mt-10 m3-card-elevated p-6 sm:p-10">
-        {/* Thick Material You linear progress indicator */}
-        <div className="h-[8px] w-full rounded-full bg-surface-highest overflow-hidden mb-8">
+      <div className="mt-8 m3-card p-6 sm:p-10">
+        <div className="h-[10px] w-full rounded-full bg-surface-highest overflow-hidden mb-8">
           <div
             className="h-full rounded-full bg-primary transition-all duration-300 ease-out"
             style={{ width: `${Math.round(progress * 100)}%` }}
           />
         </div>
 
-        {/* Big tabular readout */}
         <div className="text-center my-6">
           <p className="type-mono text-accent-text mb-2">
             {isRunning ? "Counting down" : secondsLeft === 0 ? "Rest complete" : "Ready"}
           </p>
           <div
-            className={`font-mono font-medium tabular-nums tracking-[0.06em] text-[64px] sm:text-[88px] leading-none ${
+            className={`font-display font-semibold tabular-nums tracking-[-0.03em] text-[68px] sm:text-[96px] leading-none ${
               secondsLeft === 0 ? "text-accent-text" : "text-ink"
             }`}
           >
@@ -80,13 +78,12 @@ export default function TimerPage() {
           </div>
         </div>
 
-        {/* Primary transport controls with Material You morphing Large FAB */}
         <div className="flex items-center justify-center gap-3 my-8">
           <button
             type="button"
             onClick={() => adjustSeconds(-15)}
             aria-label="Subtract 15 seconds"
-            className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 type-key transition tabular-nums"
+            className="h-[48px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 type-key transition tabular-nums"
           >
             -15s
           </button>
@@ -95,14 +92,14 @@ export default function TimerPage() {
             type="button"
             onClick={toggle}
             aria-label={isRunning ? "Pause timer" : "Start timer"}
-            className={`h-[68px] w-[68px] bg-primary text-on-primary inline-flex items-center justify-center hover:brightness-110 transition-all shadow-stuck ${
-              isRunning ? "rounded-full" : "rounded-[22px]"
+            className={`h-[72px] w-[72px] bg-primary text-on-primary inline-flex items-center justify-center hover:brightness-110 transition-all shadow-stuck ${
+              isRunning ? "rounded-full" : "rounded-[24px]"
             }`}
           >
             {isRunning ? (
-              <Pause size={26} strokeWidth={1.9} aria-hidden="true" />
+              <Pause size={28} strokeWidth={2} aria-hidden="true" />
             ) : (
-              <Play size={26} strokeWidth={1.9} className="ml-0.5" aria-hidden="true" />
+              <Play size={28} strokeWidth={2} className="ml-0.5" aria-hidden="true" />
             )}
           </button>
 
@@ -112,23 +109,22 @@ export default function TimerPage() {
             aria-label="Reset timer"
             className="h-[48px] w-[48px] rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 inline-flex items-center justify-center transition"
           >
-            <RotateCcw size={18} strokeWidth={1.7} aria-hidden="true" />
+            <RotateCcw size={18} strokeWidth={1.8} aria-hidden="true" />
           </button>
 
           <button
             type="button"
             onClick={() => adjustSeconds(15)}
             aria-label="Add 15 seconds"
-            className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 type-key transition tabular-nums"
+            className="h-[48px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 type-key transition tabular-nums"
           >
             +15s
           </button>
         </div>
 
-        {/* Duration Slider */}
         <div className="max-w-[440px] mx-auto mt-8">
-          <div className="flex items-center justify-between mb-2.5">
-            <span className="type-mono text-ink-eyebrow">Target duration</span>
+          <div className="flex items-center justify-between mb-1">
+            <span className="type-mono text-ink-muted">Target duration</span>
             <span className="type-key text-accent-text tabular-nums">
               {formatTimerSeconds(duration)}
             </span>
@@ -143,8 +139,7 @@ export default function TimerPage() {
           />
         </div>
 
-        {/* Presets */}
-        <div className="flex flex-wrap items-center justify-center gap-2 mt-7">
+        <div className="flex flex-wrap items-center justify-center gap-2 mt-6">
           {TIMER_PRESETS.map((preset) => {
             const active = duration === preset && !isRunning;
             return (
@@ -152,19 +147,20 @@ export default function TimerPage() {
                 key={preset}
                 type="button"
                 onClick={() => selectPreset(preset)}
-                className={`h-[44px] px-4 rounded-full border type-tab tabular-nums transition-colors active:brightness-95 ${
+                aria-pressed={active}
+                className={`h-[44px] px-4 rounded-full type-tab tabular-nums inline-flex items-center gap-1.5 transition-colors active:brightness-95 ${
                   active
-                    ? "bg-primary text-on-primary border-primary"
-                    : "border-key-border bg-surface-low text-ink-inactive hover:text-ink hover:bg-toggle"
+                    ? "bg-primary-container text-on-primary-container font-semibold"
+                    : "bg-surface-low text-ink-inactive hover:text-ink hover:bg-toggle"
                 }`}
               >
+                {active ? <Check size={14} strokeWidth={2.5} aria-hidden="true" /> : null}
                 {formatTimerSeconds(preset)}
               </button>
             );
           })}
         </div>
 
-        {/* Alert toggles */}
         <div className="mt-8 pt-5 border-t border-hairline flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
@@ -172,9 +168,9 @@ export default function TimerPage() {
             className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-2 transition"
           >
             {soundEnabled ? (
-              <Volume2 size={15} strokeWidth={1.7} aria-hidden="true" />
+              <Volume2 size={16} strokeWidth={1.8} aria-hidden="true" />
             ) : (
-              <VolumeX size={15} strokeWidth={1.7} className="opacity-70" aria-hidden="true" />
+              <VolumeX size={16} strokeWidth={1.8} className="opacity-70" aria-hidden="true" />
             )}
             Chime {soundEnabled ? "on" : "off"}
           </button>
@@ -184,9 +180,9 @@ export default function TimerPage() {
               type="button"
               onClick={handleEnableNotifications}
               disabled={notifStatus === "granted"}
-              className="h-[44px] px-5 rounded-full border border-key-border bg-surface-low hover:bg-toggle active:brightness-95 type-tab text-ink-soft hover:text-ink inline-flex items-center gap-2 transition-colors disabled:opacity-70"
+              className="h-[44px] px-5 rounded-full bg-surface-low hover:bg-toggle active:brightness-95 type-tab text-ink-soft hover:text-ink inline-flex items-center gap-2 transition-colors disabled:opacity-70"
             >
-              <Bell size={15} strokeWidth={1.7} aria-hidden="true" />
+              <Bell size={16} strokeWidth={1.8} aria-hidden="true" />
               {notifStatus === "granted"
                 ? "Alerts enabled"
                 : notifStatus === "denied"
@@ -198,7 +194,7 @@ export default function TimerPage() {
       </div>
 
       <p className="type-body-sm text-ink-subtle text-center mt-5">
-        Screen wake lock stays active best-effort · configure defaults &amp; auto-start in{" "}
+        Screen wake lock stays active best-effort. Configure defaults and auto-start in{" "}
         <Link to="/settings" className="text-accent-text hover:underline">
           Settings
         </Link>
