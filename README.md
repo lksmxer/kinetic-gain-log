@@ -2,9 +2,13 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE-MIT)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](./LICENSE-APACHE)
+[![CI](https://github.com/lksmxer/kinetic-gain-log/actions/workflows/ci.yml/badge.svg)](https://github.com/lksmxer/kinetic-gain-log/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/lksmxer/kinetic-gain-log/actions/workflows/codeql.yml/badge.svg)](https://github.com/lksmxer/kinetic-gain-log/actions/workflows/codeql.yml)
 [![Deploy to GitHub Pages](https://github.com/lksmxer/kinetic-gain-log/actions/workflows/deploy.yml/badge.svg)](https://github.com/lksmxer/kinetic-gain-log/actions/workflows/deploy.yml)
 [![Build Android APK](https://github.com/lksmxer/kinetic-gain-log/actions/workflows/android-build.yml/badge.svg)](https://github.com/lksmxer/kinetic-gain-log/actions/workflows/android-build.yml)
 [![Latest Release](https://img.shields.io/github/v/release/lksmxer/kinetic-gain-log?color=6750a4&labelColor=141218)](https://github.com/lksmxer/kinetic-gain-log/releases)
+[![Downloads](https://img.shields.io/github/downloads/lksmxer/kinetic-gain-log/total?color=4f378b&labelColor=141218)](https://github.com/lksmxer/kinetic-gain-log/releases)
+[![Platform](https://img.shields.io/badge/Platform-Web%20%7C%20PWA%20%7C%20Android-6750a4?labelColor=141218)](https://lksmxer.github.io/kinetic-gain-log/)
 
 KineticLog is a local-first strength and workout tracker for the browser, installed PWAs, and Android. Built with Google Material You tonal surfaces and clean humanist typography (`Plus Jakarta Sans` and `Roboto Flex`), it logs sets fast with one thumb, selects a progression model per lift to recommend next-workout weights, and optionally syncs workouts and target rules through your own Google Drive.
 
