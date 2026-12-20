@@ -37,7 +37,7 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
-    "@capacitor/cli": "^9.2.0",
+    "@capacitor/cli": "^8.7.1",
     "@eslint/js": "^9.9.0",
     "@types/google.accounts": "^0.0.18",
     "@types/node": "^22.5.5",
