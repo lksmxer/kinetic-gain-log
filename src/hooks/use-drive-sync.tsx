@@ -21,7 +21,8 @@ import {
 } from "@/lib/googleDrive";
 import { MergeStats } from "@/lib/syncMerge";
 import { useWorkoutStore } from "@/lib/store";
-import { isNativeApp, requestDriveTokenNative } from "@/lib/nativeOAuth";
+import { isNativeApp, recoverNativeRedirect, requestDriveTokenNative } from "@/lib/nativeOAuth";
+import { clearDriveToken, loadDriveToken, saveDriveToken } from "@/lib/driveSession";
 import { useToast } from "@/hooks/use-toast";
 
 export type DriveSyncStatus =
@@ -120,6 +121,8 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const ensureValidToken = useCallback((): string => {
     const token = tokenRef.current;
     if (!token || Date.now() >= token.expiresAt - 15_000) {
+      tokenRef.current = null;
+      clearDriveToken();
       setStatus("expired");
       setErrorMessage("Your Google session expired. Reconnect to keep syncing.");
       throw new DriveApiError("Session expired", 401);
@@ -131,6 +134,7 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     (err: unknown, fallbackTitle: string) => {
       if (err instanceof DriveApiError && err.isAuthError) {
         tokenRef.current = null;
+        clearDriveToken();
         clearDriveCache();
         setStatus("expired");
         setErrorMessage("Your Google session expired. Reconnect to resume Drive sync.");
@@ -213,6 +217,7 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         token = await requestDriveAccessToken(effectiveClientId, "select_account");
       }
       tokenRef.current = token;
+      saveDriveToken(token);
       clearDriveCache();
 
       const profile = await fetchDriveUserProfile(token.accessToken);
@@ -227,6 +232,7 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       await syncNow(true);
     } catch (err) {
       tokenRef.current = null;
+      clearDriveToken();
       setAccount(null);
       setStatus("disconnected");
       const msg = err instanceof Error ? err.message : "Could not connect to Google Drive.";
@@ -239,9 +245,47 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   }, [effectiveClientId, gisReady, toast, syncNow]);
 
+  // Restore the session after a reload, tab discard or Android app restart (common on phones)
+  const restoredRef = useRef(false);
+  useEffect(() => {
+    if (restoredRef.current) return;
+    restoredRef.current = true;
+    (async () => {
+      let token = loadDriveToken();
+      const recovered = await recoverNativeRedirect().catch(() => null);
+      if (recovered) {
+        if (recovered.ok) {
+          token = { accessToken: recovered.accessToken, expiresAt: recovered.expiresAt };
+          saveDriveToken(token);
+        } else if (!token) {
+          setErrorMessage(recovered.error);
+        }
+      }
+      if (!token) return;
+      tokenRef.current = token;
+      try {
+        const profile = await fetchDriveUserProfile(token.accessToken);
+        setAccount(profile);
+        setStatus("connected");
+        await syncNow(true);
+      } catch (err) {
+        if (err instanceof DriveApiError && err.isAuthError) {
+          tokenRef.current = null;
+          clearDriveToken();
+          setStatus("expired");
+          setErrorMessage("Your Google session expired. Reconnect to resume Drive sync.");
+        } else {
+          // Likely offline; keep the token and let the next sync retry
+          setStatus("connected");
+        }
+      }
+    })();
+  }, [syncNow]);
+
   const disconnect = useCallback(async () => {
     const token = tokenRef.current;
     tokenRef.current = null;
+    clearDriveToken();
     clearDriveCache();
     setAccount(null);
     setStatus("disconnected");

@@ -2,7 +2,9 @@
 // Inside the Capacitor WebView the page origin is https://localhost, which Google rejects
 // (origin_mismatch) and which cannot host OAuth popups. Instead we run GIS on the hosted web
 // origin in the system browser, then return the short-lived token via a deep link.
-// Tokens are only ever held in memory.
+// The token is cached locally until it expires (see driveSession.ts).
+
+import { peekPendingNativeState, savePendingNativeState, takePendingNativeState } from "@/lib/driveSession";
 
 export const HOSTED_APP_URL = "https://lksmxer.github.io/kinetic-gain-log/";
 export const NATIVE_REDIRECT_SCHEME = "com.lksmxer.kineticlog";
@@ -66,6 +68,8 @@ export async function requestDriveTokenNative(
     import("@capacitor/browser"),
   ]);
   const state = createNonce();
+  // Kept in storage so the return link can still be validated if Android restarts the app
+  savePendingNativeState(state);
 
   return new Promise((resolve, reject) => {
     let done = false;
@@ -77,6 +81,7 @@ export async function requestDriveTokenNative(
       done = true;
       window.clearTimeout(timer);
       removeListener?.();
+      takePendingNativeState();
       void Browser.close().catch(() => undefined);
       if (result instanceof Error) reject(result);
       else resolve(result);
@@ -96,4 +101,20 @@ export async function requestDriveTokenNative(
       finish(e instanceof Error ? e : new Error("Could not open the browser."))
     );
   });
+}
+
+/**
+ * Cold-start recovery: if Android killed the app while the user was in the browser, the
+ * return link relaunches it and the original promise is gone. Pick the token up from the launch URL.
+ */
+export async function recoverNativeRedirect(): Promise<ParsedRedirect | null> {
+  if (!isNativeApp()) return null;
+  const state = peekPendingNativeState();
+  if (!state) return null;
+  const { App } = await import("@capacitor/app");
+  const launch = await App.getLaunchUrl().catch(() => undefined);
+  if (!launch?.url) return null;
+  const parsed = parseRedirect(launch.url, state);
+  if (parsed) takePendingNativeState();
+  return parsed;
 }
