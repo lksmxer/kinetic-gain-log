@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
 import {
   ChevronDown,
@@ -161,19 +161,25 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-[100dvh] bg-canvas text-ink overflow-x-hidden">
-      <a href="#main-content" className="skip-link">
+      <a
+        href="#main-content"
+        onClick={(e) => {
+          e.preventDefault();
+          const el = document.getElementById("main-content");
+          el?.focus();
+          el?.scrollIntoView();
+        }}
+        className="skip-link"
+      >
         Skip to main content
       </a>
 
       {/* Landing Header (single blurred layer per view, R-10) */}
       <header className="sticky top-0 z-40 h-[68px] kinetic-frosted-bar">
         <div className="max-w-[1200px] mx-auto h-full px-5 sm:px-10 lg:px-14 flex items-center justify-between gap-3">
-          <a
-            href="#main-content"
-            onClick={(e) => {
-              e.preventDefault();
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
+          <button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             className="inline-flex items-center gap-2.5 shrink-0 min-h-[44px]"
             aria-label="KineticLog home"
           >
@@ -181,7 +187,7 @@ export default function LandingPage() {
             <span className="type-subtitle font-semibold tracking-[-0.015em] text-ink">
               KineticLog
             </span>
-          </a>
+          </button>
 
           <nav className="hidden md:flex items-center gap-1" aria-label="Landing sections">
             {[
@@ -225,12 +231,13 @@ export default function LandingPage() {
               Settings
             </button>
 
-            <Link
-              to="/log"
+            <button
+              type="button"
+              onClick={() => navigate("/log")}
               className="hidden sm:inline-flex items-center justify-center h-[44px] px-5 rounded-full bg-primary text-on-primary type-button hover:brightness-110 active:brightness-95 transition whitespace-nowrap"
             >
               Open workout log
-            </Link>
+            </button>
 
             <button
               type="button"
@@ -278,12 +285,16 @@ export default function LandingPage() {
                 <Settings size={15} aria-hidden="true" />
                 Website settings &amp; theme
               </button>
-              <Link
-                to="/log"
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  navigate("/log");
+                }}
                 className="w-full h-[46px] rounded-full bg-primary text-on-primary type-button inline-flex items-center justify-center"
               >
                 Open workout log
-              </Link>
+              </button>
               <a
                 href={RELEASES_URL}
                 target="_blank"
@@ -309,12 +320,13 @@ export default function LandingPage() {
               Record loads, reps, RIR/RPE, and warm-up ramps locally in your browser or Android APK. KineticLog calculates your next target weight from saved history, with optional Google Drive sync.
             </p>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 mt-8">
-              <Link
-                to="/log"
+              <button
+                type="button"
+                onClick={() => navigate("/log")}
                 className="h-[48px] px-7 rounded-full bg-primary text-on-primary type-button inline-flex items-center justify-center hover:brightness-110 active:brightness-95 transition"
               >
                 Open workout log
-              </Link>
+              </button>
               <button
                 type="button"
                 onClick={handleLoadSampleSessions}
@@ -553,18 +565,20 @@ export default function LandingPage() {
                 KineticLog chooses Linear, Double Progression, or Top-Set RIR automatically for each lift, ignores warm-ups and light feeders, buffers one rough session before deloading, and adjusts gently after two or more weeks away.
               </p>
               <div className="flex flex-wrap gap-2.5 pt-2">
-                <Link
-                  to="/progress"
+                <button
+                  type="button"
+                  onClick={() => navigate("/progress")}
                   className="h-[46px] px-6 rounded-full bg-primary text-on-primary type-button inline-flex items-center hover:brightness-110 active:brightness-95 transition"
                 >
                   Inspect Next Targets
-                </Link>
-                <Link
-                  to="/settings"
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate("/settings")}
                   className="h-[46px] px-5 rounded-full bg-secondary-container text-on-secondary-container type-tab inline-flex items-center hover:brightness-110 active:brightness-95 transition"
                 >
                   Configure defaults
-                </Link>
+                </button>
               </div>
             </div>
 
@@ -615,9 +629,13 @@ export default function LandingPage() {
               <h3 className="type-title text-ink">Optional Google Drive sync</h3>
               <p className="type-body-sm text-ink-muted">
                 Works offline with zero account. When connected in{" "}
-                <Link to="/settings" className="text-accent-text underline">
+                <button
+                  type="button"
+                  onClick={() => navigate("/settings")}
+                  className="text-accent-text underline"
+                >
                   Settings
-                </Link>
+                </button>
                 , KineticLog merges workouts and target rules in drive.file scope and keeps OAuth tokens in memory only.
               </p>
             </div>
@@ -678,12 +696,13 @@ export default function LandingPage() {
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 shrink-0">
-              <Link
-                to="/log"
+              <button
+                type="button"
+                onClick={() => navigate("/log")}
                 className="h-[48px] px-7 rounded-full bg-primary text-on-primary type-button inline-flex items-center justify-center hover:brightness-110 active:brightness-95 transition whitespace-nowrap"
               >
                 Open workout log
-              </Link>
+              </button>
               <a
                 href={RELEASES_URL}
                 target="_blank"
@@ -706,12 +725,20 @@ export default function LandingPage() {
             <span>· Dual-licensed MIT OR Apache-2.0</span>
           </div>
           <div className="flex flex-wrap items-center gap-6">
-            <Link to="/log" className="min-h-[44px] inline-flex items-center hover:text-ink transition-colors">
+            <button
+              type="button"
+              onClick={() => navigate("/log")}
+              className="min-h-[44px] inline-flex items-center hover:text-ink transition-colors"
+            >
               App
-            </Link>
-            <Link to="/settings" className="min-h-[44px] inline-flex items-center hover:text-ink transition-colors">
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/settings")}
+              className="min-h-[44px] inline-flex items-center hover:text-ink transition-colors"
+            >
               Settings
-            </Link>
+            </button>
             <a
               href={RELEASES_URL}
               target="_blank"

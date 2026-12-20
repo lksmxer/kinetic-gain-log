@@ -1,5 +1,5 @@
 import React from "react";
-import { NavLink } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   CalendarDays,
   Cloud,
@@ -29,22 +29,35 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const { theme, setTheme } = useTheme();
   const { isRunning, secondsLeft } = useRestTimer();
   const { status } = useDriveSync();
+  const location = useLocation();
+  const navigate = useNavigate();
 
   const toggleTheme = () => {
     setTheme(theme === "dark" ? "light" : "dark");
   };
 
+  const isNavActive = (to: string) =>
+    location.pathname === to || (to === "/settings" && location.pathname === "/data");
+
+  const handleSkipToContent = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    const el = document.getElementById("main-content");
+    el?.focus();
+    el?.scrollIntoView();
+  };
+
   return (
     <div className="min-h-[100dvh] bg-canvas text-ink flex flex-col">
-      <a href="#main-content" className="skip-link">
+      <a href="#main-content" onClick={handleSkipToContent} className="skip-link">
         Skip to main content
       </a>
 
       {/* Single frosted surface layer per view (top header only). */}
       <header className="sticky top-0 z-40 kinetic-frosted-bar pt-[env(safe-area-inset-top)]">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-8 h-[64px] flex items-center justify-between gap-3">
-          <NavLink
-            to="/"
+          <button
+            type="button"
+            onClick={() => navigate("/")}
             className="inline-flex items-center gap-2.5 shrink-0 min-h-[44px]"
             aria-label="KineticLog home"
           >
@@ -52,23 +65,24 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             <span className="type-subtitle font-semibold text-ink tracking-[-0.015em]">
               KineticLog
             </span>
-          </NavLink>
+          </button>
 
           <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
             {NAV_ITEMS.map((item) => {
+              const isActive = isNavActive(item.to);
               const showTimerBadge = item.to === "/timer" && isRunning;
               const showDriveIndicator = item.to === "/settings";
               return (
-                <NavLink
+                <button
                   key={item.to}
-                  to={item.to}
-                  className={({ isActive }) =>
-                    `shrink-0 px-4 h-[40px] inline-flex items-center gap-1.5 rounded-full type-tab transition-colors whitespace-nowrap active:brightness-95 ${
-                      isActive
-                        ? "bg-secondary-container text-on-secondary-container font-semibold"
-                        : "text-ink-inactive hover:text-ink hover:bg-track"
-                    }`
-                  }
+                  type="button"
+                  onClick={() => navigate(item.to)}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`shrink-0 px-4 h-[40px] inline-flex items-center gap-1.5 rounded-full type-tab transition-colors whitespace-nowrap active:brightness-95 ${
+                    isActive
+                      ? "bg-secondary-container text-on-secondary-container font-semibold"
+                      : "text-ink-inactive hover:text-ink hover:bg-track"
+                  }`}
                 >
                   <span>{item.label}</span>
                   {showTimerBadge ? (
@@ -87,21 +101,22 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                       aria-label="Google Drive attention needed"
                     />
                   ) : null}
-                </NavLink>
+                </button>
               );
             })}
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
             {isRunning ? (
-              <NavLink
-                to="/timer"
+              <button
+                type="button"
+                onClick={() => navigate("/timer")}
                 className="md:hidden h-[44px] px-3.5 rounded-full bg-primary-container text-on-primary-container type-key tabular-nums inline-flex items-center gap-1.5 active:brightness-95"
                 aria-label="Open active rest timer"
               >
                 <Timer size={15} strokeWidth={1.9} aria-hidden="true" />
                 {formatTimerSeconds(secondsLeft)}
-              </NavLink>
+              </button>
             ) : null}
 
             <button
@@ -133,58 +148,55 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         <div className="grid grid-cols-5 h-[76px] px-1">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
+            const isActive = isNavActive(item.to);
             const showTimerDot = item.to === "/timer" && isRunning;
             const showDriveConnected = item.to === "/settings" && status === "connected";
             const showDriveAlert =
               item.to === "/settings" && (status === "expired" || status === "error");
 
             return (
-              <NavLink
+              <button
                 key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  `relative flex flex-col items-center justify-center gap-1 min-h-[48px] transition-colors ${
-                    isActive ? "text-ink" : "text-ink-inactive active:text-ink"
-                  }`
-                }
+                type="button"
+                onClick={() => navigate(item.to)}
+                aria-current={isActive ? "page" : undefined}
+                className={`relative flex flex-col items-center justify-center gap-1 min-h-[48px] transition-colors ${
+                  isActive ? "text-ink" : "text-ink-inactive active:text-ink"
+                }`}
               >
-                {({ isActive }) => (
-                  <>
-                    <div
-                      className={`relative flex items-center justify-center h-[32px] w-[64px] rounded-full transition-colors ${
-                        isActive ? "bg-secondary-container text-on-secondary-container" : ""
-                      }`}
-                    >
-                      <Icon size={20} strokeWidth={isActive ? 2.2 : 1.7} aria-hidden="true" />
-                      {showTimerDot && !isActive ? (
-                        <span
-                          className="absolute top-1 right-3.5 h-2 w-2 rounded-full bg-primary"
-                          aria-hidden="true"
-                        />
-                      ) : null}
-                      {showDriveConnected && !isActive ? (
-                        <span
-                          className="absolute top-1 right-3.5 h-2 w-2 rounded-full bg-primary"
-                          aria-hidden="true"
-                        />
-                      ) : null}
-                      {showDriveAlert && !isActive ? (
-                        <span
-                          className="absolute top-1 right-3.5 h-2 w-2 rounded-full bg-danger"
-                          aria-hidden="true"
-                        />
-                      ) : null}
-                    </div>
+                <div
+                  className={`relative flex items-center justify-center h-[32px] w-[64px] rounded-full transition-colors ${
+                    isActive ? "bg-secondary-container text-on-secondary-container" : ""
+                  }`}
+                >
+                  <Icon size={20} strokeWidth={isActive ? 2.2 : 1.7} aria-hidden="true" />
+                  {showTimerDot && !isActive ? (
                     <span
-                      className={`text-[12px] leading-none ${
-                        isActive ? "font-semibold" : "font-medium"
-                      }`}
-                    >
-                      {item.label}
-                    </span>
-                  </>
-                )}
-              </NavLink>
+                      className="absolute top-1 right-3.5 h-2 w-2 rounded-full bg-primary"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                  {showDriveConnected && !isActive ? (
+                    <span
+                      className="absolute top-1 right-3.5 h-2 w-2 rounded-full bg-primary"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                  {showDriveAlert && !isActive ? (
+                    <span
+                      className="absolute top-1 right-3.5 h-2 w-2 rounded-full bg-danger"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </div>
+                <span
+                  className={`text-[12px] leading-none ${
+                    isActive ? "font-semibold" : "font-medium"
+                  }`}
+                >
+                  {item.label}
+                </span>
+              </button>
             );
           })}
         </div>

@@ -1,10 +1,13 @@
-import { HashRouter, Routes, Route, useLocation } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import { MemoryRouter, Routes, Route, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "@/hooks/use-theme";
 import { WorkoutStoreProvider } from "@/lib/store";
 import { RestTimerProvider } from "@/hooks/use-rest-timer";
 import { DriveSyncProvider } from "@/hooks/use-drive-sync";
 import { AppShell } from "@/components/AppShell";
+import { persistActiveView, readStoredActiveView, resolveInitialRoute } from "@/lib/navigation";
+import { isNativeApp } from "@/lib/nativeOAuth";
 import LandingPage from "@/pages/LandingPage";
 import LogPage from "@/pages/LogPage";
 import HistoryPage from "@/pages/HistoryPage";
@@ -13,9 +16,62 @@ import ProgressPage from "@/pages/ProgressPage";
 import SettingsPage from "@/pages/SettingsPage";
 import AuthCallbackPage from "@/pages/AuthCallbackPage";
 
+function getInitialEntry(): string {
+  if (typeof window === "undefined") return "/";
+  const { initialEntry, shouldClearHash } = resolveInitialRoute(
+    window.location.hash,
+    readStoredActiveView()
+  );
+  if (shouldClearHash) {
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  }
+  return initialEntry;
+}
+
+const INITIAL_ENTRY = getInitialEntry();
+
 function ShellRoutes() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const navigationType = useNavigationType();
   const isLanding = location.pathname === "/";
+  const stackDepthRef = useRef(0);
+
+  useEffect(() => {
+    if (navigationType === "PUSH") {
+      stackDepthRef.current += 1;
+    } else if (navigationType === "POP") {
+      stackDepthRef.current = Math.max(0, stackDepthRef.current - 1);
+    }
+  }, [location.key, navigationType]);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    persistActiveView(location.pathname);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    let disposed = false;
+    let removeListener: (() => void) | null = null;
+    void import("@capacitor/app").then(({ App: CapApp }) => {
+      if (disposed) return;
+      void CapApp.addListener("backButton", () => {
+        if (stackDepthRef.current > 0) {
+          navigate(-1);
+        } else {
+          void CapApp.exitApp();
+        }
+      }).then((handle) => {
+        removeListener = () => void handle.remove();
+        if (disposed) removeListener();
+      });
+    });
+    return () => {
+      disposed = true;
+      removeListener?.();
+    };
+  }, [navigate]);
 
   if (location.pathname === "/auth-callback") {
     return (
@@ -54,9 +110,9 @@ const App = () => (
       <RestTimerProvider>
         <DriveSyncProvider>
           <Toaster />
-          <HashRouter>
+          <MemoryRouter initialEntries={[INITIAL_ENTRY]}>
             <ShellRoutes />
-          </HashRouter>
+          </MemoryRouter>
         </DriveSyncProvider>
       </RestTimerProvider>
     </WorkoutStoreProvider>
