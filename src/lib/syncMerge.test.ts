@@ -97,4 +97,63 @@ describe("mergeVaults", () => {
 
     expect(res.deleted.map((d) => d.id)).toEqual(["recent"]);
   });
+
+  test("merges exerciseTargets using latest updatedAt (tie prefers local)", () => {
+    const res = mergeVaults(
+      {
+        workouts: [],
+        deleted: [],
+        exerciseTargets: [
+          {
+            exerciseName: "Bench Press",
+            increment: 2.5,
+            repRangeMin: 5,
+            repRangeMax: 8,
+            targetRir: 2,
+            manualTargetWeight: 90,
+            updatedAt: "2026-12-18T10:00:00.000Z",
+          },
+          {
+            exerciseName: "Back Squat",
+            increment: 5,
+            repRangeMin: 5,
+            repRangeMax: 8,
+            targetRir: 2,
+            updatedAt: "2026-12-19T10:00:00.000Z",
+          },
+        ],
+      },
+      {
+        workouts: [],
+        deleted: [],
+        exerciseTargets: [
+          {
+            exerciseName: "bench press",
+            increment: 2.5,
+            repRangeMin: 6,
+            repRangeMax: 10,
+            targetRir: 1,
+            manualTargetWeight: 92.5,
+            updatedAt: "2026-12-19T12:00:00.000Z",
+          },
+          {
+            exerciseName: "Back Squat",
+            increment: 2.5,
+            repRangeMin: 4,
+            repRangeMax: 6,
+            targetRir: 2,
+            updatedAt: "2026-12-19T10:00:00.000Z",
+          },
+        ],
+      },
+      Date.parse("2026-12-20T00:00:00.000Z")
+    );
+
+    expect(res.exerciseTargets).toHaveLength(2);
+    const bench = res.exerciseTargets.find((t) => t.exerciseName.toLowerCase() === "bench press");
+    const squat = res.exerciseTargets.find((t) => t.exerciseName.toLowerCase() === "back squat");
+    expect(bench?.manualTargetWeight).toBe(92.5);
+    expect(bench?.repRangeMax).toBe(10);
+    expect(squat?.increment).toBe(5);
+  });
 });

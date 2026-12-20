@@ -15,6 +15,7 @@ import {
   ExternalLink,
   FolderOpen,
   Info,
+  ListPlus,
   Loader2,
   Monitor,
   Moon,
@@ -23,7 +24,6 @@ import {
   Save,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
   Sun,
   Trash2,
   Upload,
@@ -40,6 +40,7 @@ import {
   importAnyWorkoutData,
 } from "@/utils/fileUtils";
 import { workoutsToCsv } from "@/utils/workoutCalculations";
+import { getDefaultProgressionRule } from "@/utils/progressionEngine";
 import { Slider } from "@/components/ui/slider";
 import { SectionHeader } from "@/components/SectionHeader";
 import { DriveBrowserDialog } from "@/components/DriveBrowserDialog";
@@ -51,7 +52,8 @@ type SettingsSection = "all" | "appearance" | "training" | "sync" | "data" | "ab
 
 const RELEASES_URL = "https://github.com/lksmxer/kinetic-gain-log/releases";
 const REPO_URL = "https://github.com/lksmxer/kinetic-gain-log";
-const APP_VERSION = "2.2.2";
+const APP_VERSION = "2.3.0";
+const HOSTED_OAUTH_ORIGIN = "https://lksmxer.github.io";
 
 const SECTION_ITEMS: { id: SettingsSection; label: string; icon: typeof Palette }[] = [
   { id: "all", label: "All", icon: SlidersHorizontal },
@@ -70,6 +72,7 @@ export default function SettingsPage() {
   const {
     workouts,
     activeDraft,
+    exerciseTargets,
     settings,
     exportVault,
     updateSettings,
@@ -113,15 +116,18 @@ export default function SettingsPage() {
     return Notification.permission;
   });
 
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const isNative = Capacitor.isNativePlatform();
+  const rawOrigin = typeof window !== "undefined" ? window.location.origin : "";
+  const origin = isNative ? HOSTED_OAUTH_ORIGIN : rawOrigin;
   const isConnected = status === "connected" || status === "syncing";
   const defaultRest = settings.defaultRestSeconds ?? 90;
   const autoStartTimer = settings.autoStartTimer ?? false;
   const timerSound = settings.timerSound ?? true;
   const timerHaptics = settings.timerHaptics ?? true;
   const warmupRounding = settings.warmupRounding ?? 5;
+  const progDefaults = getDefaultProgressionRule(settings.unit, settings);
+  const stepChoices = settings.unit === "lb" ? [2.5, 5, 10] : [1.25, 2.5, 5];
 
-  const isNative = Capacitor.isNativePlatform();
   const isStandalone =
     typeof window !== "undefined" &&
     (window.matchMedia?.("(display-mode: standalone)").matches ||
@@ -229,7 +235,7 @@ export default function SettingsPage() {
   const rowBtn =
     "h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 type-button-link inline-flex items-center gap-2 transition whitespace-nowrap disabled:opacity-40";
 
-  // Authentic Material You (M3) Switch: 52×32 thick track with scaling thumb and Check icon
+  // Authentic Material You (M3) Switch: 52x32 thick track inside a 44px touch target wrapper
   const renderM3Switch = (checked: boolean, onToggle: () => void, label: string) => (
     <button
       type="button"
@@ -237,20 +243,24 @@ export default function SettingsPage() {
       aria-checked={checked}
       aria-label={label}
       onClick={onToggle}
-      className={`relative h-[32px] w-[52px] rounded-full border-2 transition-colors shrink-0 inline-flex items-center ${
-        checked
-          ? "bg-primary border-primary"
-          : "bg-surface-highest border-key-border"
-      }`}
+      className="min-h-[44px] min-w-[52px] inline-flex items-center justify-center shrink-0 rounded-full active:brightness-95"
     >
       <span
-        className={`flex items-center justify-center rounded-full transition-all ${
+        className={`relative h-[32px] w-[52px] rounded-full border-2 transition-colors inline-flex items-center ${
           checked
-            ? "h-[24px] w-[24px] bg-white text-[#4c1d95] translate-x-[22px]"
-            : "h-[16px] w-[16px] bg-ink-inactive translate-x-[6px]"
+            ? "bg-primary border-primary"
+            : "bg-surface-highest border-key-border"
         }`}
       >
-        {checked ? <Check size={14} strokeWidth={3} aria-hidden="true" /> : null}
+        <span
+          className={`flex items-center justify-center rounded-full transition-all ${
+            checked
+              ? "h-[24px] w-[24px] bg-white text-[#4c1d95] translate-x-[22px]"
+              : "h-[16px] w-[16px] bg-ink-inactive translate-x-[6px]"
+          }`}
+        >
+          {checked ? <Check size={14} strokeWidth={3} aria-hidden="true" /> : null}
+        </span>
       </span>
     </button>
   );
@@ -258,7 +268,7 @@ export default function SettingsPage() {
   const statusBadge = () => {
     if (status === "syncing") {
       return (
-        <span className="inline-flex items-center gap-1.5 h-[28px] px-3 rounded-full bg-surface-low border border-hairline type-mono text-ink">
+        <span className="inline-flex items-center gap-1.5 h-[28px] px-3 rounded-[10px] bg-surface-low border border-hairline type-mono text-ink">
           <Loader2 size={11} className="animate-spin text-accent-text" aria-hidden="true" />
           Syncing
         </span>
@@ -266,27 +276,27 @@ export default function SettingsPage() {
     }
     if (status === "connected") {
       return (
-        <span className="inline-flex items-center gap-1.5 h-[28px] px-3 rounded-full bg-primary text-on-primary type-mono">
+        <span className="inline-flex items-center gap-1.5 h-[28px] px-3 rounded-[10px] bg-primary text-on-primary type-mono">
           Connected
         </span>
       );
     }
     if (status === "connecting") {
       return (
-        <span className="inline-flex items-center gap-1.5 h-[28px] px-3 rounded-full bg-surface-low border border-hairline type-mono text-ink">
+        <span className="inline-flex items-center gap-1.5 h-[28px] px-3 rounded-[10px] bg-surface-low border border-hairline type-mono text-ink">
           Connecting...
         </span>
       );
     }
     if (status === "expired" || status === "error") {
       return (
-        <span className="inline-flex items-center gap-1.5 h-[28px] px-3 rounded-full bg-surface-low border border-danger type-mono text-danger">
+        <span className="inline-flex items-center gap-1.5 h-[28px] px-3 rounded-[10px] bg-surface-low border border-danger type-mono text-danger">
           {status === "expired" ? "Reconnect" : "Error"}
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1.5 h-[28px] px-3 rounded-full bg-surface-low border border-hairline type-mono text-ink-muted">
+      <span className="inline-flex items-center gap-1.5 h-[28px] px-3 rounded-[10px] bg-surface-low border border-hairline type-mono text-ink-muted">
         Local only
       </span>
     );
@@ -339,13 +349,13 @@ export default function SettingsPage() {
       <SectionHeader
         eyebrow="Settings"
         title="Your preferences, your data."
-        intro="Material You themes, training defaults, optional Google Drive sync, backups, and APK info."
+        intro="Material You themes, weight progression defaults, optional Google Drive sync, backups, and APK info."
       />
 
       {/* Centered horizontal M3 filter pill chips */}
       <nav
         aria-label="Settings categories"
-        className="mt-8 flex items-center sm:justify-center gap-2 overflow-x-auto no-scrollbar pb-1"
+        className="mt-8 flex items-center sm:flex-wrap sm:justify-center gap-2 overflow-x-auto sm:overflow-visible no-scrollbar pb-1"
       >
         {SECTION_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -355,10 +365,10 @@ export default function SettingsPage() {
               key={item.id}
               type="button"
               onClick={() => setSection(item.id)}
-              className={`shrink-0 h-[40px] px-4 rounded-full border type-tab inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+              className={`shrink-0 h-[44px] sm:h-[40px] px-4 sm:px-3.5 rounded-full border type-tab inline-flex items-center gap-1.5 transition-colors whitespace-nowrap active:brightness-95 ${
                 active
                   ? "bg-primary-container border-primary text-on-primary-container font-semibold"
-                  : "border-hairline bg-track text-ink-inactive hover:text-ink hover:bg-toggle"
+                  : "border-key-border bg-track text-ink-inactive hover:text-ink hover:bg-toggle"
               }`}
             >
               <Icon size={14} strokeWidth={1.8} aria-hidden="true" />
@@ -459,7 +469,7 @@ export default function SettingsPage() {
                     key={unitOpt}
                     type="button"
                     onClick={() => updateSettings({ unit: unitOpt })}
-                    className={`h-[38px] px-4 rounded-full type-tab uppercase transition-colors ${
+                    className={`h-[44px] sm:h-[40px] px-4 rounded-full type-tab uppercase transition-colors active:brightness-95 ${
                       settings.unit === unitOpt
                         ? "bg-primary text-on-primary"
                         : "text-ink-inactive hover:text-ink"
@@ -482,7 +492,7 @@ export default function SettingsPage() {
                     key={step}
                     type="button"
                     onClick={() => updateSettings({ warmupRounding: step })}
-                    className={`h-[38px] px-4 rounded-full type-tab tabular-nums transition-colors ${
+                    className={`h-[44px] sm:h-[40px] px-4 rounded-full type-tab tabular-nums transition-colors active:brightness-95 ${
                       warmupRounding === step
                         ? "bg-primary text-on-primary"
                         : "text-ink-inactive hover:text-ink"
@@ -491,6 +501,92 @@ export default function SettingsPage() {
                     {step} {settings.unit}
                   </button>
                 ))}
+              </div>
+            </div>
+
+            <div className="py-5 space-y-4">
+              <div>
+                <p className="type-subtitle text-ink">Next-workout weight progression</p>
+                <p className="type-body-sm text-ink-muted">
+                  Global defaults used by double progression and RIR autoregulation. You can override any lift inside Log or Progress.
+                </p>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <span className="type-body-sm text-ink-soft">Default weight step</span>
+                <div className="inline-flex flex-wrap gap-1.5">
+                  {stepChoices.map((step) => (
+                    <button
+                      key={step}
+                      type="button"
+                      onClick={() => updateSettings({ progressionIncrement: step })}
+                      className={`h-[44px] sm:h-[40px] px-4 rounded-full border type-key tabular-nums transition-colors active:brightness-95 ${
+                        progDefaults.increment === step
+                          ? "bg-primary text-on-primary border-primary"
+                          : "border-key-border bg-surface-low text-ink-inactive hover:text-ink"
+                      }`}
+                    >
+                      {step} {settings.unit}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <label className="space-y-1.5">
+                  <span className="type-key text-ink-muted block">Min target reps</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={50}
+                    value={progDefaults.repRangeMin}
+                    onChange={(e) => {
+                      const v = parseInt(e.target.value, 10);
+                      if (!Number.isFinite(v) || v < 1) return;
+                      const safeMin = Math.min(50, v);
+                      updateSettings({
+                        defaultRepRangeMin: safeMin,
+                        defaultRepRangeMax: Math.max(safeMin, progDefaults.repRangeMax),
+                      });
+                    }}
+                    className="w-full h-[44px] px-3.5 rounded-[14px] border border-key-border bg-surface-low type-body-sm text-ink tabular-nums"
+                  />
+                </label>
+
+                <label className="space-y-1.5">
+                  <span className="type-key text-ink-muted block">Max target reps</span>
+                  <input
+                    type="number"
+                    min={progDefaults.repRangeMin}
+                    max={50}
+                    value={progDefaults.repRangeMax}
+                    onChange={(e) => {
+                      const v = parseInt(e.target.value, 10);
+                      if (!Number.isFinite(v) || v < 1) return;
+                      updateSettings({
+                        defaultRepRangeMax: Math.min(50, Math.max(progDefaults.repRangeMin, v)),
+                      });
+                    }}
+                    className="w-full h-[44px] px-3.5 rounded-[14px] border border-key-border bg-surface-low type-body-sm text-ink tabular-nums"
+                  />
+                </label>
+
+                <label className="space-y-1.5 col-span-2 sm:col-span-1">
+                  <span className="type-key text-ink-muted block">Default target RIR</span>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min={0}
+                    max={5}
+                    value={progDefaults.targetRir}
+                    onChange={(e) => {
+                      const v = parseFloat(e.target.value);
+                      if (!Number.isFinite(v)) return;
+                      updateSettings({ defaultTargetRir: Math.max(0, Math.min(5, v)) });
+                    }}
+                    className="w-full h-[44px] px-3.5 rounded-[14px] border border-key-border bg-surface-low type-body-sm text-ink tabular-nums"
+                  />
+                </label>
               </div>
             </div>
 
@@ -518,10 +614,10 @@ export default function SettingsPage() {
                     key={preset}
                     type="button"
                     onClick={() => updateSettings({ defaultRestSeconds: preset })}
-                    className={`h-[34px] px-3.5 rounded-full border type-key tabular-nums transition-colors ${
+                    className={`h-[44px] sm:h-[38px] px-3.5 rounded-full border type-key tabular-nums transition-colors active:brightness-95 ${
                       defaultRest === preset
                         ? "bg-primary text-on-primary border-primary"
-                        : "border-hairline bg-surface-low text-ink-inactive hover:text-ink"
+                        : "border-key-border bg-surface-low text-ink-inactive hover:text-ink"
                     }`}
                   >
                     {formatTimerSeconds(preset)}
@@ -610,19 +706,18 @@ export default function SettingsPage() {
 
             <p className="type-body-sm text-ink-muted mt-3">
               Uses least-privilege <code className="font-mono text-accent-text text-xs">drive.file</code> access to store{" "}
-              <span className="text-ink">KineticLog/kinetic-log-vault.json</span> in your own Google Drive.
-              Tokens stay in memory only and are never saved to browser storage.
+              <span className="text-ink">KineticLog/kinetic-log-vault.json</span> (workouts, deletion records, and per-exercise weight target rules) in your own Google Drive. Tokens stay in memory only and are never saved to browser storage.
             </p>
 
             {errorMessage ? (
-              <div className="mt-4 rounded-[16px] border border-danger bg-surface-low px-4 py-3 type-body-sm text-danger">
+              <div role="alert" className="mt-4 rounded-[14px] border border-danger bg-surface-low px-4 py-3 type-body-sm text-danger">
                 {errorMessage}
               </div>
             ) : null}
 
             {isConnected && account ? (
               <div className="mt-5 space-y-4">
-                <div className="rounded-[18px] border border-hairline bg-surface-low px-4 py-3 flex items-center justify-between gap-3">
+                <div className="rounded-[16px] border border-hairline bg-surface-low px-4 py-3 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="type-subtitle text-ink truncate">{account.displayName}</p>
                     <p className="type-body-sm text-ink-muted truncate">{account.emailAddress}</p>
@@ -635,7 +730,7 @@ export default function SettingsPage() {
                   <button
                     type="button"
                     onClick={disconnect}
-                    className="h-[36px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-tab hover:brightness-110 transition shrink-0"
+                    className="h-[44px] sm:h-[40px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-tab hover:brightness-110 active:brightness-95 transition shrink-0"
                   >
                     Disconnect
                   </button>
@@ -645,7 +740,7 @@ export default function SettingsPage() {
                   <div>
                     <p className="type-body-sm font-medium text-ink">Auto-sync on save</p>
                     <p className="type-body-sm text-ink-muted">
-                      Merge changes with Drive shortly after saving or deleting a workout.
+                      Merge workouts and target rules with Drive shortly after saving or deleting.
                     </p>
                   </div>
                   {renderM3Switch(
@@ -660,7 +755,7 @@ export default function SettingsPage() {
                     type="button"
                     disabled={status === "syncing"}
                     onClick={() => syncNow(false)}
-                    className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 transition disabled:opacity-50"
+                    className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition disabled:opacity-50"
                   >
                     <RefreshCw
                       size={15}
@@ -694,13 +789,14 @@ export default function SettingsPage() {
                   <button
                     type="button"
                     onClick={() => setShowAdvancedDrive((prev) => !prev)}
-                    className="inline-flex items-center gap-1.5 type-mono text-ink-muted hover:text-ink transition-colors"
+                    aria-expanded={showAdvancedDrive}
+                    className="min-h-[44px] inline-flex items-center gap-1.5 type-mono text-ink-muted hover:text-ink transition-colors"
                   >
                     <span>Manual override</span>
-                    {showAdvancedDrive ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                    {showAdvancedDrive ? <ChevronUp size={13} aria-hidden="true" /> : <ChevronDown size={13} aria-hidden="true" />}
                   </button>
                   {showAdvancedDrive ? (
-                    <div className="mt-3 flex flex-wrap gap-2">
+                    <div className="mt-2 flex flex-wrap gap-2">
                       <button
                         type="button"
                         disabled={status === "syncing"}
@@ -708,7 +804,7 @@ export default function SettingsPage() {
                         className={rowBtn}
                       >
                         <Upload size={14} strokeWidth={1.7} aria-hidden="true" />
-                        Push local → Drive
+                        Push local to Drive
                       </button>
                       <button
                         type="button"
@@ -721,14 +817,14 @@ export default function SettingsPage() {
                           setConfirmPull(false);
                           pullReplaceFromDrive();
                         }}
-                        className={`h-[44px] px-4 rounded-full type-button-link inline-flex items-center gap-2 transition ${
+                        className={`h-[44px] px-4 rounded-full type-button-link inline-flex items-center gap-2 transition active:brightness-95 ${
                           confirmPull
                             ? "bg-primary text-on-primary"
                             : "bg-secondary-container text-on-secondary-container hover:brightness-110"
                         }`}
                       >
                         <Download size={14} strokeWidth={1.7} aria-hidden="true" />
-                        {confirmPull ? "Click again to replace local" : "Pull Drive → local (replace)"}
+                        {confirmPull ? "Click again to replace local" : "Pull Drive to local (replace)"}
                       </button>
                     </div>
                   ) : null}
@@ -737,7 +833,7 @@ export default function SettingsPage() {
             ) : (
               <div className="mt-5 space-y-4">
                 {!isBuiltInClientId || showSetupGuide ? (
-                  <div className="rounded-[20px] border border-hairline bg-surface-low p-4 space-y-3">
+                  <div className="rounded-[18px] border border-hairline bg-surface-low p-4 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <label htmlFor="google-client-id" className="type-mono text-ink-eyebrow">
                         Google OAuth Web Client ID
@@ -754,12 +850,12 @@ export default function SettingsPage() {
                         value={clientIdDraft}
                         onChange={(e) => setClientIdDraft(e.target.value)}
                         placeholder="123456789-abc.apps.googleusercontent.com"
-                        className="w-full sm:flex-1 h-[44px] shrink-0 px-4 rounded-full border border-hairline bg-track type-body-sm font-mono text-ink placeholder:text-ink-muted"
+                        className="w-full sm:flex-1 h-[44px] shrink-0 px-4 rounded-[14px] border border-key-border bg-track type-body-sm font-mono text-ink placeholder:text-ink-muted focus:border-primary"
                       />
                       <button
                         type="button"
                         onClick={handleSaveClientId}
-                        className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 type-button-link transition shrink-0"
+                        className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-button-link transition shrink-0"
                       >
                         Save ID
                       </button>
@@ -773,19 +869,24 @@ export default function SettingsPage() {
                         <li>
                           Add authorized JavaScript origin:
                           <div className="mt-2 flex flex-wrap items-center gap-2">
-                            <code className="font-mono text-xs text-ink bg-track border border-hairline px-3 py-2 rounded-full break-all">
+                            <code className="font-mono text-xs text-ink bg-track border border-hairline px-3 py-2 rounded-[10px] break-all">
                               {origin}
                             </code>
                             <button
                               type="button"
                               onClick={handleCopyOrigin}
                               aria-label="Copy origin URL"
-                              className="h-[36px] px-3.5 rounded-full bg-primary-container text-on-primary-container hover:brightness-110 inline-flex items-center gap-1.5 type-tab transition"
+                              className="h-[44px] sm:h-[38px] px-3.5 rounded-full bg-primary-container text-on-primary-container hover:brightness-110 active:brightness-95 inline-flex items-center gap-1.5 type-tab transition"
                             >
-                              {copiedOrigin ? <Check size={13} /> : <Copy size={13} />}
+                              {copiedOrigin ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
                               {copiedOrigin ? "Copied" : "Copy"}
                             </button>
                           </div>
+                          {isNative ? (
+                            <p className="type-key text-ink-subtle mt-2">
+                              Android APK sign-in opens in your system browser on this hosted origin and returns to the app via a deep link. Do not add https://localhost in Google Cloud Console.
+                            </p>
+                          ) : null}
                         </li>
                       </ol>
                     </div>
@@ -797,7 +898,7 @@ export default function SettingsPage() {
                     type="button"
                     disabled={status === "connecting" || !hasClientId}
                     onClick={connect}
-                    className="h-[44px] px-6 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 transition disabled:opacity-40"
+                    className="h-[44px] px-6 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition disabled:opacity-40"
                   >
                     <Cloud size={16} strokeWidth={1.8} aria-hidden="true" />
                     {status === "connecting"
@@ -833,6 +934,9 @@ export default function SettingsPage() {
               <div className="flex flex-wrap gap-x-4 gap-y-1 type-key text-ink-muted tabular-nums">
                 <span>
                   Workouts: <strong className="text-ink">{workouts.length}</strong>
+                </span>
+                <span>
+                  Target rules: <strong className="text-ink">{exerciseTargets.length}</strong>
                 </span>
                 <span>
                   Active: <strong className="text-ink">{activeDraft.exercises.length}</strong> lifts
@@ -914,13 +1018,13 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={handleLoadDemo}
-                className={`h-[44px] px-4 rounded-full type-button-link inline-flex items-center gap-2 transition ${
+                className={`h-[44px] px-4 rounded-full type-button-link inline-flex items-center gap-2 transition active:brightness-95 ${
                   confirmDemo
                     ? "bg-primary text-on-primary"
                     : "bg-secondary-container text-on-secondary-container hover:brightness-110"
                 }`}
               >
-                <Sparkles size={15} strokeWidth={1.7} aria-hidden="true" />
+                <ListPlus size={15} strokeWidth={1.7} aria-hidden="true" />
                 {confirmDemo ? "Click again to replace" : "Load demo"}
               </button>
             </div>
@@ -930,10 +1034,10 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={handleClear}
-                className={`h-[44px] px-4 rounded-full border type-button-link inline-flex items-center gap-2 transition-colors ${
+                className={`h-[44px] px-4 rounded-full border type-button-link inline-flex items-center gap-2 transition-colors active:brightness-95 ${
                   confirmClear
                     ? "bg-primary text-on-primary border-primary"
-                    : "border-hairline bg-surface-low hover:border-danger text-ink-inactive hover:text-danger"
+                    : "border-key-border bg-surface-low hover:border-danger text-ink-inactive hover:text-danger"
                 }`}
               >
                 <Trash2 size={15} strokeWidth={1.7} aria-hidden="true" />
@@ -949,7 +1053,13 @@ export default function SettingsPage() {
             <p className="type-title">Import vault preview</p>
             <p className="type-body-sm opacity-85 tabular-nums">
               Found {pendingVault.workouts.length} workout
-              {pendingVault.workouts.length === 1 ? "" : "s"} in backup v{pendingVault.schemaVersion}.
+              {pendingVault.workouts.length === 1 ? "" : "s"}
+              {pendingVault.exerciseTargets && pendingVault.exerciseTargets.length > 0
+                ? ` and ${pendingVault.exerciseTargets.length} target rule${
+                    pendingVault.exerciseTargets.length === 1 ? "" : "s"
+                  }`
+                : ""}{" "}
+              in backup v{pendingVault.schemaVersion}.
             </p>
             <div className="flex flex-wrap gap-2">
               <button
@@ -959,7 +1069,7 @@ export default function SettingsPage() {
                   setPendingVault(null);
                   setMessage("Backup merged into your library.");
                 }}
-                className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button"
+                className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button active:brightness-95"
               >
                 Merge library
               </button>
@@ -1000,7 +1110,7 @@ export default function SettingsPage() {
                   setPendingWorkout(null);
                   setMessage(`Saved ${pendingWorkout.name} to history.`);
                 }}
-                className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button"
+                className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button active:brightness-95"
               >
                 Save to history
               </button>
@@ -1041,14 +1151,14 @@ export default function SettingsPage() {
                   <p className="type-key text-ink-muted">{platformLabel} · MIT OR Apache-2.0</p>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1.5 h-[30px] px-3.5 rounded-full bg-primary-container text-on-primary-container type-key">
+              <span className="inline-flex items-center gap-1.5 h-[28px] px-3 rounded-[10px] bg-primary-container text-on-primary-container type-key">
                 <ShieldCheck size={13} aria-hidden="true" />
                 Zero telemetry
               </span>
             </div>
 
             <p className="type-body-sm text-ink-muted">
-              All workouts, drafts, and settings stay in this device&apos;s <code className="font-mono text-xs text-ink">localStorage</code> unless you connect Google Drive. Android APKs are built automatically with R8 resource shrinking, cleartext disabled, minimal <code className="font-mono text-xs text-ink">INTERNET</code> permission, and SLSA build provenance.
+              All workouts, target rules, drafts, and settings stay in this device&apos;s <code className="font-mono text-xs text-ink">localStorage</code> unless you connect Google Drive. Android APKs are built automatically with R8 resource shrinking, cleartext disabled, minimal <code className="font-mono text-xs text-ink">INTERNET</code> permission, and SLSA build provenance.
             </p>
 
             <p className="type-body-sm text-ink-muted">
@@ -1060,7 +1170,7 @@ export default function SettingsPage() {
                 href={RELEASES_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 transition"
+                className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition"
               >
                 <Download size={15} aria-hidden="true" />
                 Android APK Releases

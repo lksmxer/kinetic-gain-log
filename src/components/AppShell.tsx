@@ -36,16 +36,20 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
   return (
     <div className="min-h-[100dvh] bg-canvas text-ink flex flex-col">
-      {/* Top Header: previous clean inline pill nav + custom K icon + Material You tonal pills */}
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
+
+      {/* Top Header: clean inline pill nav, custom K icon, and single blurred chrome layer */}
       <header className="sticky top-0 z-40 kinetic-frosted-bar border-b border-hairline-bar pt-[env(safe-area-inset-top)]">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 h-[58px] md:h-[64px] flex items-center justify-between gap-3">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 h-[60px] md:h-[64px] flex items-center justify-between gap-3">
           <NavLink
             to="/"
-            className="inline-flex items-center gap-2.5 shrink-0 min-h-[40px]"
+            className="inline-flex items-center gap-2.5 shrink-0 min-h-[44px]"
             aria-label="KineticLog home"
           >
             <BrandMark size={26} />
-            <span className="type-subtitle font-semibold text-ink tracking-[0.06em] uppercase">
+            <span className="type-subtitle font-semibold text-ink tracking-[0.04em] uppercase">
               Kinetic
             </span>
           </NavLink>
@@ -63,7 +67,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   key={item.to}
                   to={item.to}
                   className={({ isActive }) =>
-                    `shrink-0 px-4 h-[38px] inline-flex items-center gap-1.5 rounded-full type-tab transition-colors whitespace-nowrap ${
+                    `shrink-0 px-4 h-[40px] inline-flex items-center gap-1.5 rounded-full type-tab transition-colors whitespace-nowrap active:brightness-95 ${
                       isActive
                         ? "bg-primary-container text-on-primary-container font-semibold"
                         : "text-ink-inactive hover:text-ink hover:bg-track"
@@ -95,10 +99,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             {isRunning ? (
               <NavLink
                 to="/timer"
-                className="md:hidden h-[36px] px-3 rounded-full bg-primary text-on-primary type-key tabular-nums inline-flex items-center gap-1.5"
+                className="md:hidden h-[44px] px-3.5 rounded-full bg-primary text-on-primary type-key tabular-nums inline-flex items-center gap-1.5 active:brightness-95"
                 aria-label="Open active rest timer"
               >
-                <Timer size={13} strokeWidth={1.9} aria-hidden="true" />
+                <Timer size={14} strokeWidth={1.9} aria-hidden="true" />
                 {formatTimerSeconds(secondsLeft)}
               </NavLink>
             ) : null}
@@ -108,7 +112,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               onClick={toggleTheme}
               aria-label="Toggle theme"
               title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              className="h-[44px] w-[44px] md:h-[40px] md:w-[40px] rounded-full border border-hairline bg-track text-ink-inactive hover:text-ink hover:bg-toggle inline-flex items-center justify-center transition-colors shrink-0"
+              className="h-[44px] w-[44px] rounded-full border border-hairline bg-track text-ink-inactive hover:text-ink hover:bg-toggle active:brightness-95 inline-flex items-center justify-center transition-colors shrink-0"
             >
               {theme === "dark" ? (
                 <Sun size={17} strokeWidth={1.7} aria-hidden="true" />
@@ -120,12 +124,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         </div>
       </header>
 
-      <main className="flex-1 w-full">{children}</main>
+      <main id="main-content" tabIndex={-1} className="flex-1 w-full focus:outline-none">
+        {children}
+      </main>
 
-      {/* Mobile Fixed 5-Tab Material 3 Navigation Bar */}
+      {/* Mobile Fixed 5-Tab Material 3 Navigation Bar (solid surface to keep blur cap at 1 element) */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-50 kinetic-frosted-bar border-t border-hairline-bar pb-[env(safe-area-inset-bottom)]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-50 kinetic-solid-bar border-t border-hairline-bar pb-[env(safe-area-inset-bottom)]"
       >
         <div className="grid grid-cols-5 h-[68px] px-1">
           {NAV_ITEMS.map((item) => {

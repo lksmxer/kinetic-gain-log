@@ -152,10 +152,10 @@ export default function TimerPage() {
                 key={preset}
                 type="button"
                 onClick={() => selectPreset(preset)}
-                className={`h-[44px] px-4 rounded-full border type-tab tabular-nums transition-colors ${
+                className={`h-[44px] px-4 rounded-full border type-tab tabular-nums transition-colors active:brightness-95 ${
                   active
                     ? "bg-primary text-on-primary border-primary"
-                    : "border-hairline bg-surface-low text-ink-inactive hover:text-ink hover:bg-toggle"
+                    : "border-key-border bg-surface-low text-ink-inactive hover:text-ink hover:bg-toggle"
                 }`}
               >
                 {formatTimerSeconds(preset)}
@@ -169,7 +169,7 @@ export default function TimerPage() {
           <button
             type="button"
             onClick={() => setSoundEnabled(!soundEnabled)}
-            className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 type-tab inline-flex items-center gap-2 transition"
+            className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-2 transition"
           >
             {soundEnabled ? (
               <Volume2 size={15} strokeWidth={1.7} aria-hidden="true" />
@@ -184,7 +184,7 @@ export default function TimerPage() {
               type="button"
               onClick={handleEnableNotifications}
               disabled={notifStatus === "granted"}
-              className="h-[44px] px-5 rounded-full border border-hairline bg-surface-low hover:bg-toggle type-tab text-ink-soft hover:text-ink inline-flex items-center gap-2 transition-colors disabled:opacity-70"
+              className="h-[44px] px-5 rounded-full border border-key-border bg-surface-low hover:bg-toggle active:brightness-95 type-tab text-ink-soft hover:text-ink inline-flex items-center gap-2 transition-colors disabled:opacity-70"
             >
               <Bell size={15} strokeWidth={1.7} aria-hidden="true" />
               {notifStatus === "granted"

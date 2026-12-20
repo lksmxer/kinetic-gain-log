@@ -1,5 +1,17 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  ChevronDown,
+  ChevronUp,
+  Download,
+  Dumbbell,
+  Equal,
+  ListPlus,
+  Play,
+  SlidersHorizontal,
+} from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -11,9 +23,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ChevronDown, ChevronUp, Download, Dumbbell, Sparkles } from "lucide-react";
 import { useWorkoutStore } from "@/lib/store";
 import { useTheme } from "@/hooks/use-theme";
+import { useDriveSync } from "@/hooks/use-drive-sync";
 import {
   aggregateVolumeAcrossWorkouts,
   calculateOneRepMax,
@@ -23,24 +35,95 @@ import {
   calculateVolumeByExercise,
   getUniqueExerciseNames,
 } from "@/utils/workoutCalculations";
+import {
+  buildTargetMap,
+  calculateAllNextTargets,
+  normalizeExerciseKey,
+  type NextWeightRecommendation,
+  type ProgressionAction,
+} from "@/utils/progressionEngine";
+import { downloadBlob, exportVaultToText } from "@/utils/fileUtils";
 import { SectionHeader } from "@/components/SectionHeader";
 import { MetricCard } from "@/components/MetricCard";
 import { BottomActionBar } from "@/components/BottomActionBar";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
+import type { WeightUnit } from "@/models/workout";
 
-type ProgressTab = "strength" | "volume" | "1rm";
+type ProgressTab = "targets" | "strength" | "volume" | "1rm";
 type VolumeScope = "active" | "all";
+
+const TAB_ORDER: { id: ProgressTab; label: string; short: string }[] = [
+  { id: "targets", label: "Next Targets", short: "Targets" },
+  { id: "strength", label: "Strength Progress", short: "Strength" },
+  { id: "volume", label: "Volume Analysis", short: "Volume" },
+  { id: "1rm", label: "One-Rep Max", short: "1RM" },
+];
+
+function targetBadge(action: ProgressionAction, deltaWeight: number, unit: WeightUnit) {
+  switch (action) {
+    case "increase":
+      return {
+        label: `+${deltaWeight} ${unit}`,
+        className: "text-positive border-positive bg-surface-low",
+        Icon: ArrowUpRight,
+      };
+    case "deload":
+      return {
+        label: `${deltaWeight} ${unit}`,
+        className: "text-warning border-warning bg-surface-low",
+        Icon: ArrowDownRight,
+      };
+    case "custom":
+      return {
+        label: "Pinned",
+        className: "text-accent-text border-primary bg-surface-low",
+        Icon: SlidersHorizontal,
+      };
+    case "hold":
+      return {
+        label: "Hold",
+        className: "text-ink-soft border-key-border bg-surface-low",
+        Icon: Equal,
+      };
+    default:
+      return {
+        label: "Log 1x",
+        className: "text-ink-muted border-hairline bg-surface-low",
+        Icon: Equal,
+      };
+  }
+}
 
 export default function ProgressPage() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { theme } = useTheme();
-  const { workouts, activeDraft, settings, loadDemoData } = useWorkoutStore();
+  const { status: driveStatus } = useDriveSync();
+  const {
+    workouts,
+    activeDraft,
+    exerciseTargets,
+    settings,
+    upsertExerciseTarget,
+    removeExerciseTarget,
+    startWorkoutFromTargets,
+    exportVault,
+    loadDemoData,
+  } = useWorkoutStore();
 
-  const [tab, setTab] = useState<ProgressTab>("strength");
+  const [tab, setTab] = useState<ProgressTab>("targets");
   const [volumeScope, setVolumeScope] = useState<VolumeScope>("all");
   const [selectedExercise, setSelectedExercise] = useState<string>("");
   const [expanded1RM, setExpanded1RM] = useState<string | null>(null);
+  const [selectedForSession, setSelectedForSession] = useState<string[]>([]);
+  const [editingRuleName, setEditingRuleName] = useState<string | null>(null);
+  const [ruleStep, setRuleStep] = useState("2.5");
+  const [ruleMin, setRuleMin] = useState("5");
+  const [ruleMax, setRuleMax] = useState("8");
+  const [ruleRir, setRuleRir] = useState("2");
+  const [ruleManual, setRuleManual] = useState("");
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const unit = settings.unit;
   const isDark = theme === "dark";
@@ -56,6 +139,23 @@ export default function ProgressPage() {
     tooltipText: isDark ? "#f8f7fc" : "#120d1d",
     cursor: isDark ? "rgba(124,58,237,0.14)" : "rgba(109,40,217,0.06)",
   };
+
+  const targetMap = useMemo(() => buildTargetMap(exerciseTargets), [exerciseTargets]);
+
+  const allTargets = useMemo(
+    () => calculateAllNextTargets(workouts, exerciseTargets, unit, settings),
+    [workouts, exerciseTargets, unit, settings]
+  );
+
+  const actionableTargets = useMemo(
+    () => allTargets.filter((t) => t.recommendedWeight !== null),
+    [allTargets]
+  );
+
+  const increaseCount = useMemo(
+    () => allTargets.filter((t) => t.action === "increase").length,
+    [allTargets]
+  );
 
   const allExercises = useMemo(() => {
     const combined = activeDraft.exercises.length > 0 ? [activeDraft, ...workouts] : workouts;
@@ -114,26 +214,138 @@ export default function ProgressPage() {
     loadDemoData();
     toast({
       title: "Demo data loaded",
-      description: "6 progressive sessions added so you can explore charts.",
+      description: "6 progressive sessions added so you can explore targets and charts.",
     });
   };
 
+  const handleTabKeyDown = (e: React.KeyboardEvent, idx: number) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    const dir = e.key === "ArrowRight" ? 1 : -1;
+    const nextIdx = (idx + dir + TAB_ORDER.length) % TAB_ORDER.length;
+    setTab(TAB_ORDER[nextIdx].id);
+    tabRefs.current[nextIdx]?.focus();
+  };
+
+  const openRuleEditor = (rec: NextWeightRecommendation) => {
+    if (editingRuleName === rec.exerciseName) {
+      setEditingRuleName(null);
+      return;
+    }
+    const saved = targetMap.get(normalizeExerciseKey(rec.exerciseName));
+    setEditingRuleName(rec.exerciseName);
+    setRuleStep(String(saved?.increment ?? rec.increment));
+    setRuleMin(String(saved?.repRangeMin ?? rec.targetRepsMin));
+    setRuleMax(String(saved?.repRangeMax ?? rec.targetRepsMax));
+    setRuleRir(String(saved?.targetRir ?? rec.targetRir));
+    setRuleManual(saved?.manualTargetWeight ? String(saved.manualTargetWeight) : "");
+  };
+
+  const handleSaveRule = (e: React.FormEvent, exerciseName: string) => {
+    e.preventDefault();
+    const step = parseFloat(ruleStep);
+    const min = parseInt(ruleMin, 10);
+    const max = parseInt(ruleMax, 10);
+    const rir = parseFloat(ruleRir);
+    const manual = ruleManual.trim() ? parseFloat(ruleManual) : undefined;
+    const safeMin = Number.isFinite(min) && min >= 1 ? Math.min(50, min) : 5;
+    upsertExerciseTarget({
+      exerciseName,
+      increment: Number.isFinite(step) && step > 0 ? step : unit === "lb" ? 5 : 2.5,
+      repRangeMin: safeMin,
+      repRangeMax: Number.isFinite(max) && max >= safeMin ? Math.min(50, max) : Math.max(safeMin, 8),
+      targetRir: Number.isFinite(rir) ? Math.max(0, Math.min(5, rir)) : 2,
+      manualTargetWeight:
+        manual !== undefined && Number.isFinite(manual) && manual > 0 ? manual : undefined,
+    });
+    setEditingRuleName(null);
+    toast({
+      title: "Target rule saved",
+      description: `Saved next-workout settings for ${exerciseName}.`,
+    });
+  };
+
+  const toggleSessionSelection = (name: string) => {
+    setSelectedForSession((prev) =>
+      prev.includes(name) ? prev.filter((item) => item !== name) : [...prev, name]
+    );
+  };
+
+  const handleStartFromTargets = () => {
+    const chosen =
+      selectedForSession.length > 0
+        ? actionableTargets.filter((t) => selectedForSession.includes(t.exerciseName))
+        : actionableTargets;
+
+    if (chosen.length === 0) {
+      toast({
+        title: "No targets ready yet",
+        description: "Save a workout with weight and reps first or pin a custom target.",
+      });
+      return;
+    }
+
+    startWorkoutFromTargets(
+      chosen.map((t) => ({
+        exerciseName: t.exerciseName,
+        weight: t.recommendedWeight ?? 0,
+        reps: t.suggestedReps,
+        rir: t.targetRir,
+      })),
+      selectedForSession.length > 0 ? "Target Session" : "Next Session Targets"
+    );
+    toast({
+      title: "Session loaded from targets",
+      description: `Pre-filled ${chosen.length} lift${chosen.length === 1 ? "" : "s"} with 3 sets each.`,
+    });
+    navigate("/log");
+  };
+
+  const handleExportVault = () => {
+    downloadBlob(
+      "kinetic-log-vault.json",
+      exportVaultToText(exportVault()),
+      "application/json"
+    );
+    toast({
+      title: "Vault exported",
+      description: "Saved workouts, settings, and target rules to kinetic-log-vault.json.",
+    });
+  };
+
+  const hasAnyData =
+    workouts.length > 0 || activeDraft.exercises.length > 0 || exerciseTargets.length > 0;
+  const syncLabel =
+    driveStatus === "connected" || driveStatus === "syncing"
+      ? "Synced with Google Drive"
+      : "Calculated from local history";
+
   return (
-    <div className="max-w-[1069px] mx-auto px-4 sm:px-8 pt-8 sm:pt-14 pb-[184px] md:pb-[138px]">
+    <div className="max-w-[1069px] mx-auto px-4 sm:px-8 pt-8 sm:pt-14 pb-[196px] md:pb-[140px]">
       <SectionHeader
         eyebrow="Progress"
         title="Measure what moves."
-        intro="Track estimated 1RM trends, exercise volume, and all-time personal records from your local log."
+        intro="Check next-workout target loads, estimated 1RM curves, exercise tonnage, and personal records from your local log or Drive vault."
       />
 
       {/* All-time PR Metrics */}
       <div className="mt-10 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
         <MetricCard
+          label="Ready to add weight"
+          value={increaseCount}
+          decimals={0}
+          tone={increaseCount > 0 ? "accent" : "default"}
+          sub={
+            actionableTargets.length > 0
+              ? `${actionableTargets.length} lifts with targets`
+              : "Log 1 session"
+          }
+        />
+        <MetricCard
           label="Best est. 1RM"
           value={prs.bestE1rm}
           decimals={1}
           unit={unit}
-          tone={prs.bestE1rm > 0 ? "accent" : "default"}
           sub={prs.bestE1rmExercise ?? "No logged sets"}
         />
         <MetricCard
@@ -141,20 +353,13 @@ export default function ProgressPage() {
           value={prs.heaviestWeight}
           decimals={1}
           unit={unit}
-          sub={prs.heaviestExercise ?? "—"}
-        />
-        <MetricCard
-          label="Total volume"
-          value={prs.totalVolume}
-          decimals={0}
-          unit={unit}
-          sub={`${prs.totalSets} sets logged`}
+          sub={prs.heaviestExercise ?? "None yet"}
         />
         <MetricCard
           label="Sessions"
           value={prs.totalWorkouts}
           decimals={0}
-          sub={allExercises.length > 0 ? `${allExercises.length} tracked lifts` : "Start logging"}
+          sub={`${prs.totalSets} sets logged`}
         />
       </div>
 
@@ -163,22 +368,21 @@ export default function ProgressPage() {
         <div
           role="tablist"
           aria-label="Progress views"
-          className="inline-flex items-center gap-1 rounded-full bg-track border border-hairline p-1 max-w-full"
+          className="inline-flex items-center gap-1 rounded-full bg-track border border-hairline p-1 max-w-full overflow-x-auto no-scrollbar"
         >
-          {(
-            [
-              { id: "strength", label: "Strength Progress", short: "Strength" },
-              { id: "volume", label: "Volume Analysis", short: "Volume" },
-              { id: "1rm", label: "One-Rep Max", short: "1RM" },
-            ] as const
-          ).map((item) => (
+          {TAB_ORDER.map((item, idx) => (
             <button
               key={item.id}
+              ref={(el) => {
+                tabRefs.current[idx] = el;
+              }}
               type="button"
               role="tab"
               aria-selected={tab === item.id}
+              tabIndex={tab === item.id ? 0 : -1}
               onClick={() => setTab(item.id)}
-              className={`shrink-0 h-[42px] sm:h-[38px] px-4 rounded-full type-tab transition-colors whitespace-nowrap ${
+              onKeyDown={(e) => handleTabKeyDown(e, idx)}
+              className={`shrink-0 h-[44px] sm:h-[40px] px-4 rounded-full type-tab transition-colors whitespace-nowrap active:brightness-95 ${
                 tab === item.id
                   ? "bg-primary-container text-on-primary-container font-semibold"
                   : "text-ink-inactive hover:text-ink"
@@ -191,26 +395,26 @@ export default function ProgressPage() {
         </div>
       </div>
 
-      {/* Empty prompt if zero workouts */}
-      {workouts.length === 0 && activeDraft.exercises.length === 0 ? (
+      {/* Empty prompt if zero workouts and zero targets */}
+      {!hasAnyData ? (
         <div className="mt-8 m3-card px-6 py-12 text-center">
-          <h2 className="type-title text-ink">Not enough data to display progress yet</h2>
-          <p className="type-body-sm text-ink-muted mt-1.5 max-w-[420px] mx-auto">
-            Save a couple of sessions or load sample workouts to preview your strength curves and volume breakdown.
+          <h2 className="type-title text-ink">No training history yet</h2>
+          <p className="type-body-sm text-ink-muted mt-1.5 max-w-[440px] mx-auto">
+            Save one workout with weight and reps, or import a local backup or Google Drive file, to calculate next-session weights and charts.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2.5 mt-6">
             <button
               type="button"
               onClick={handleLoadDemo}
-              className="h-[44px] px-6 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 transition"
+              className="h-[44px] px-6 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition"
             >
-              <Sparkles size={15} strokeWidth={1.7} aria-hidden="true" />
+              <ListPlus size={16} strokeWidth={1.8} aria-hidden="true" />
               Load demo workouts
             </button>
             <button
               type="button"
               onClick={() => navigate("/log")}
-              className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container type-button-link inline-flex items-center gap-2 hover:brightness-110 transition"
+              className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container type-button-link inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition"
             >
               Log a session
             </button>
@@ -218,8 +422,238 @@ export default function ProgressPage() {
         </div>
       ) : null}
 
+      {/* TAB 0: NEXT TARGETS */}
+      {tab === "targets" && hasAnyData ? (
+        <section className="mt-8 space-y-5" aria-label="Next workout weight targets">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p className="type-mono text-ink-eyebrow">{syncLabel}</p>
+              <p className="type-body-sm text-ink-muted mt-1">
+                Double progression with RIR autoregulation. Saved rules sync inside local JSON backups and Google Drive.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleStartFromTargets}
+                disabled={actionableTargets.length === 0}
+                className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition disabled:opacity-40 whitespace-nowrap"
+              >
+                <Play size={14} strokeWidth={2} aria-hidden="true" />
+                {selectedForSession.length > 0
+                  ? `Start with ${selectedForSession.length} selected`
+                  : "Start session with targets"}
+              </button>
+              <button
+                type="button"
+                onClick={handleExportVault}
+                className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-2 transition whitespace-nowrap"
+              >
+                <Download size={14} strokeWidth={1.7} aria-hidden="true" />
+                Export vault
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            {allTargets.map((rec) => {
+              const badge = targetBadge(rec.action, rec.deltaWeight, unit);
+              const isSelected = selectedForSession.includes(rec.exerciseName);
+              const isEditing = editingRuleName === rec.exerciseName;
+              const saved = targetMap.get(normalizeExerciseKey(rec.exerciseName));
+
+              return (
+                <article key={rec.exerciseName} className="m3-card p-5 space-y-3">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="min-w-0 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        {rec.recommendedWeight !== null ? (
+                          <button
+                            type="button"
+                            onClick={() => toggleSessionSelection(rec.exerciseName)}
+                            aria-pressed={isSelected}
+                            aria-label={`Include ${rec.exerciseName} in next session`}
+                            className={cn(
+                              "h-[44px] min-w-[44px] px-3 rounded-[12px] border type-tab inline-flex items-center justify-center transition active:brightness-95",
+                              isSelected
+                                ? "bg-primary text-on-primary border-primary"
+                                : "bg-surface-low border-key-border text-ink-soft hover:text-ink"
+                            )}
+                          >
+                            {isSelected ? "Picked" : "Pick"}
+                          </button>
+                        ) : null}
+                        <h2 className="type-title text-ink">{rec.exerciseName}</h2>
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1 h-[26px] px-2.5 rounded-[10px] border type-key tabular-nums",
+                            badge.className
+                          )}
+                        >
+                          <badge.Icon size={13} strokeWidth={2} aria-hidden="true" />
+                          {badge.label}
+                        </span>
+                      </div>
+
+                      <p className="type-body-sm text-ink-muted">{rec.reason}</p>
+
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 type-key text-ink-subtle tabular-nums">
+                        {rec.lastSetsSummary ? (
+                          <span>
+                            Last ({rec.lastDate}): {rec.lastSetsSummary}
+                            {rec.lastAvgRir !== null ? ` · RIR ${rec.lastAvgRir}` : ""}
+                          </span>
+                        ) : (
+                          <span>No logged session yet</span>
+                        )}
+                        <span>
+                          Range: {rec.targetRepsMin} to {rec.targetRepsMax} reps · step{" "}
+                          {rec.increment} {unit}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between md:justify-end gap-4 shrink-0">
+                      <div className="text-left md:text-right tabular-nums">
+                        {rec.recommendedWeight !== null ? (
+                          <>
+                            <p className="type-heading-md text-accent-text">
+                              {rec.recommendedWeight}
+                              <span className="type-body-sm text-ink-muted ml-1">{unit}</span>
+                            </p>
+                            <p className="type-key text-ink-muted">
+                              {rec.suggestedReps} reps · RIR {rec.targetRir}
+                            </p>
+                          </>
+                        ) : (
+                          <p className="type-body-sm text-ink-muted">Pending first log</p>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => openRuleEditor(rec)}
+                        aria-expanded={isEditing}
+                        className={cn(
+                          "h-[44px] px-4 rounded-full border type-tab inline-flex items-center gap-1.5 transition whitespace-nowrap active:brightness-95",
+                          isEditing
+                            ? "bg-primary-container text-on-primary-container border-primary"
+                            : "bg-surface-low border-key-border text-ink-soft hover:text-ink hover:bg-toggle"
+                        )}
+                      >
+                        <SlidersHorizontal size={14} aria-hidden="true" />
+                        Rule
+                      </button>
+                    </div>
+                  </div>
+
+                  {isEditing ? (
+                    <form
+                      onSubmit={(e) => handleSaveRule(e, rec.exerciseName)}
+                      className="pt-4 border-t border-hairline space-y-3"
+                    >
+                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                        <label className="space-y-1">
+                          <span className="type-key text-ink-muted block">Step ({unit})</span>
+                          <input
+                            type="number"
+                            step="0.25"
+                            min={0.25}
+                            value={ruleStep}
+                            onChange={(e) => setRuleStep(e.target.value)}
+                            className="w-full h-[44px] px-3 rounded-[14px] border border-key-border bg-surface-low type-body-sm text-ink tabular-nums"
+                          />
+                        </label>
+                        <label className="space-y-1">
+                          <span className="type-key text-ink-muted block">Min reps</span>
+                          <input
+                            type="number"
+                            min={1}
+                            max={50}
+                            value={ruleMin}
+                            onChange={(e) => setRuleMin(e.target.value)}
+                            className="w-full h-[44px] px-3 rounded-[14px] border border-key-border bg-surface-low type-body-sm text-ink tabular-nums"
+                          />
+                        </label>
+                        <label className="space-y-1">
+                          <span className="type-key text-ink-muted block">Max reps</span>
+                          <input
+                            type="number"
+                            min={1}
+                            max={50}
+                            value={ruleMax}
+                            onChange={(e) => setRuleMax(e.target.value)}
+                            className="w-full h-[44px] px-3 rounded-[14px] border border-key-border bg-surface-low type-body-sm text-ink tabular-nums"
+                          />
+                        </label>
+                        <label className="space-y-1">
+                          <span className="type-key text-ink-muted block">Target RIR</span>
+                          <input
+                            type="number"
+                            step="0.5"
+                            min={0}
+                            max={5}
+                            value={ruleRir}
+                            onChange={(e) => setRuleRir(e.target.value)}
+                            className="w-full h-[44px] px-3 rounded-[14px] border border-key-border bg-surface-low type-body-sm text-ink tabular-nums"
+                          />
+                        </label>
+                        <label className="space-y-1 col-span-2 sm:col-span-1">
+                          <span className="type-key text-ink-muted block">Pin weight ({unit})</span>
+                          <input
+                            type="number"
+                            step="0.5"
+                            min={0}
+                            placeholder="Auto"
+                            value={ruleManual}
+                            onChange={(e) => setRuleManual(e.target.value)}
+                            className="w-full h-[44px] px-3 rounded-[14px] border border-key-border bg-surface-low type-body-sm text-ink tabular-nums placeholder:text-ink-muted"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="submit"
+                          className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-tab hover:brightness-110 active:brightness-95 transition"
+                        >
+                          Save rule
+                        </button>
+                        {saved ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              removeExerciseTarget(rec.exerciseName);
+                              setEditingRuleName(null);
+                              toast({
+                                title: "Rule reset",
+                                description: `${rec.exerciseName} now uses global defaults.`,
+                              });
+                            }}
+                            className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-tab hover:brightness-110 active:brightness-95 transition"
+                          >
+                            Reset rule
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          onClick={() => setEditingRuleName(null)}
+                          className="h-[44px] px-4 rounded-full border border-key-border bg-surface-low text-ink-soft hover:text-ink type-tab transition"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
+                  ) : null}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
       {/* TAB 1: STRENGTH PROGRESS */}
-      {tab === "strength" && (workouts.length > 0 || activeDraft.exercises.length > 0) ? (
+      {tab === "strength" && hasAnyData ? (
         <section className="mt-8 space-y-5">
           {allExercises.length > 0 ? (
             <div className="flex flex-wrap gap-2">
@@ -228,10 +662,10 @@ export default function ProgressPage() {
                   key={name}
                   type="button"
                   onClick={() => setSelectedExercise(name)}
-                  className={`h-[40px] sm:h-[36px] px-4 rounded-full border type-tab transition-colors ${
+                  className={`h-[44px] sm:h-[40px] px-4 rounded-full border type-tab transition-colors active:brightness-95 ${
                     activeExerciseName === name
                       ? "bg-primary text-on-primary border-primary"
-                      : "border-hairline bg-track text-ink-inactive hover:text-ink hover:bg-toggle"
+                      : "border-key-border bg-track text-ink-inactive hover:text-ink hover:bg-toggle"
                   }`}
                 >
                   {name}
@@ -243,9 +677,11 @@ export default function ProgressPage() {
           <div className="m3-card p-5 sm:p-6">
             <div className="flex flex-wrap items-baseline justify-between gap-2 mb-5">
               <div>
-                <p className="type-mono text-ink-eyebrow">Estimated 1RM &amp; top weight</p>
+                <p className="type-mono text-ink-eyebrow">Brzycki estimate &amp; top weight</p>
                 <h2 className="type-title text-ink mt-1">
-                  {activeExerciseName || "Select an exercise"}
+                  {activeExerciseName
+                    ? `${activeExerciseName}: estimated 1RM and top weight by session`
+                    : "Select an exercise to inspect strength by session"}
                 </h2>
               </div>
               <span className="type-key text-ink-muted tabular-nums">
@@ -345,15 +781,17 @@ export default function ProgressPage() {
       ) : null}
 
       {/* TAB 2: VOLUME ANALYSIS */}
-      {tab === "volume" && (workouts.length > 0 || activeDraft.exercises.length > 0) ? (
+      {tab === "volume" && hasAnyData ? (
         <section className="mt-8 space-y-5">
           <div className="flex items-center justify-between gap-3 flex-wrap">
-            <p className="type-mono text-ink-eyebrow">Total tonnage ({unit})</p>
+            <h2 className="type-title text-ink">
+              Total tonnage lifted per exercise ({unit})
+            </h2>
             <div className="inline-flex rounded-full bg-track border border-hairline p-1">
               <button
                 type="button"
                 onClick={() => setVolumeScope("active")}
-                className={`h-[32px] px-3.5 rounded-full type-tab transition-colors ${
+                className={`h-[44px] sm:h-[38px] px-4 rounded-full type-tab transition-colors active:brightness-95 ${
                   volumeScope === "active"
                     ? "bg-primary-container text-on-primary-container font-semibold"
                     : "text-ink-inactive hover:text-ink"
@@ -364,7 +802,7 @@ export default function ProgressPage() {
               <button
                 type="button"
                 onClick={() => setVolumeScope("all")}
-                className={`h-[32px] px-3.5 rounded-full type-tab transition-colors ${
+                className={`h-[44px] sm:h-[38px] px-4 rounded-full type-tab transition-colors active:brightness-95 ${
                   volumeScope === "all"
                     ? "bg-primary-container text-on-primary-container font-semibold"
                     : "text-ink-inactive hover:text-ink"
@@ -437,7 +875,7 @@ export default function ProgressPage() {
                           {item.totalVolume.toLocaleString()} {unit}
                         </p>
                         <p className="type-key text-ink-muted">
-                          {item.setCount} sets × {item.totalReps} reps
+                          {item.setCount} sets x {item.totalReps} reps
                         </p>
                       </div>
                     </div>
@@ -454,7 +892,7 @@ export default function ProgressPage() {
       ) : null}
 
       {/* TAB 3: ONE-REP MAX */}
-      {tab === "1rm" && (workouts.length > 0 || activeDraft.exercises.length > 0) ? (
+      {tab === "1rm" && hasAnyData ? (
         <section className="mt-8 space-y-3">
           {oneRmRows.length > 0 ? (
             oneRmRows.map((row) => {
@@ -469,7 +907,7 @@ export default function ProgressPage() {
                     type="button"
                     onClick={() => setExpanded1RM(isOpen ? null : row.name)}
                     aria-expanded={isOpen}
-                    className="w-full px-5 py-4 flex items-center justify-between gap-4 hover:bg-toggle transition-colors text-left"
+                    className="w-full min-h-[64px] px-5 py-4 flex items-center justify-between gap-4 hover:bg-toggle transition-colors text-left"
                   >
                     <div className="min-w-0">
                       <p className="type-title text-ink truncate">{row.name}</p>
@@ -497,12 +935,12 @@ export default function ProgressPage() {
                         {pctTable.map((entry) => (
                           <div
                             key={entry.pct}
-                            className="rounded-[16px] border border-hairline bg-track px-3 py-2.5 text-center"
+                            className="rounded-[14px] border border-hairline bg-track px-3 py-2.5 text-center"
                           >
-                            <p className="type-mono text-ink-muted tabular-nums">{entry.pct}%</p>
+                            <p className="type-mono text-ink-muted">{entry.pct}%</p>
                             <p className="type-subtitle text-ink tabular-nums mt-0.5">
                               {entry.weight}
-                              <span className="type-key text-ink-muted ml-0.5">{unit}</span>
+                              <span className="text-xs text-ink-muted ml-0.5">{unit}</span>
                             </p>
                           </div>
                         ))}
@@ -513,9 +951,9 @@ export default function ProgressPage() {
               );
             })
           ) : (
-            <div className="m3-card p-10 text-center">
+            <div className="m3-card px-6 py-12 text-center">
               <p className="type-body-sm text-ink-muted">
-                Log exercises with weight and reps to calculate estimated 1RM values.
+                Log exercises with weight and reps to estimate your 1RM and percentage load chart.
               </p>
             </div>
           )}
@@ -523,13 +961,13 @@ export default function ProgressPage() {
       ) : null}
 
       <BottomActionBar
-        title="Progress & PRs"
-        subline={`${prs.totalWorkouts} workout${prs.totalWorkouts === 1 ? "" : "s"} · ${prs.totalVolume.toLocaleString()} ${unit} total volume`}
-        ghostLabel="Export data"
-        ghostIcon={<Download size={16} strokeWidth={1.7} aria-hidden="true" />}
-        onGhost={() => navigate("/settings")}
-        primaryLabel="Log a workout"
-        primaryIcon={<Dumbbell size={16} strokeWidth={1.8} aria-hidden="true" />}
+        title="Progress & targets"
+        subline={`${prs.totalWorkouts} sessions · ${actionableTargets.length} target loads`}
+        ghostLabel="Export vault"
+        ghostIcon={<Download size={15} strokeWidth={1.7} aria-hidden="true" />}
+        onGhost={handleExportVault}
+        primaryLabel="Open log"
+        primaryIcon={<Dumbbell size={15} strokeWidth={1.8} aria-hidden="true" />}
         onPrimary={() => navigate("/log")}
       />
     </div>

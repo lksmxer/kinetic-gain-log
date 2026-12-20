@@ -65,8 +65,15 @@ function readLastSync(): string | null {
 }
 
 export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { workouts, deleted, settings, syncRevision, applySyncedVault, applyVaultImport } =
-    useWorkoutStore();
+  const {
+    workouts,
+    deleted,
+    exerciseTargets,
+    settings,
+    syncRevision,
+    applySyncedVault,
+    applyVaultImport,
+  } = useWorkoutStore();
   const { toast } = useToast();
 
   const [status, setStatus] = useState<DriveSyncStatus>("disconnected");
@@ -79,11 +86,13 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const lastHandledRevisionRef = useRef(syncRevision);
   const workoutsRef = useRef(workouts);
   const deletedRef = useRef(deleted);
+  const exerciseTargetsRef = useRef(exerciseTargets);
 
   useEffect(() => {
     workoutsRef.current = workouts;
     deletedRef.current = deleted;
-  }, [workouts, deleted]);
+    exerciseTargetsRef.current = exerciseTargets;
+  }, [workouts, deleted, exerciseTargets]);
 
   useEffect(() => {
     let active = true;
@@ -154,6 +163,7 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         const result = await syncVaultWithDrive(accessToken, {
           workouts: workoutsRef.current,
           deleted: deletedRef.current,
+          exerciseTargets: exerciseTargetsRef.current,
         });
         applySyncedVault(result.merged);
         lastHandledRevisionRef.current = syncRevision;
@@ -164,6 +174,8 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             title: "Google Drive synced",
             description: `${result.merged.workouts.length} workout${
               result.merged.workouts.length === 1 ? "" : "s"
+            } and ${(result.merged.exerciseTargets ?? []).length} target rule${
+              (result.merged.exerciseTargets ?? []).length === 1 ? "" : "s"
             } up to date.`,
           });
         }
@@ -256,6 +268,7 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const saved = await pushVaultToDrive(accessToken, {
         workouts: workoutsRef.current,
         deleted: deletedRef.current,
+        exerciseTargets: exerciseTargetsRef.current,
       });
       persistLastSync(saved.syncedAt);
       setStatus("connected");

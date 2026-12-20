@@ -34,25 +34,35 @@ export default function AuthCallbackPage() {
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-6 bg-canvas text-ink">
-      <div className="max-w-sm w-full space-y-4 text-center">
-        <h1 className="text-2xl font-bold">Connect Google Drive</h1>
+    <main className="min-h-[100dvh] flex items-center justify-center p-6 bg-canvas text-ink">
+      <div className="max-w-sm w-full m3-card p-6 space-y-4 text-center">
+        <h1 className="type-heading-md text-ink">Connect Google Drive</h1>
         {invalid ? (
-          <p>Invalid sign-in request. Return to the KineticLog app and try again.</p>
+          <p className="type-body-sm text-ink-muted">
+            Invalid sign-in request. Return to the KineticLog app and try again.
+          </p>
         ) : done ? (
-          <p>Signed in. Returning to KineticLog…</p>
+          <p className="type-body-sm text-ink-muted">Signed in. Returning to KineticLog...</p>
         ) : (
           <>
-            <p>
-              Continue with Google to let KineticLog sync its own backup file. Only files KineticLog creates are
-              accessible.
+            <p className="type-body-sm text-ink-muted">
+              Continue with Google to let KineticLog sync its own backup file. Only files KineticLog creates are accessible.
             </p>
-            <button type="button" onClick={start} disabled={busy} className="w-full h-[44px] rounded-full bg-primary text-on-primary font-semibold disabled:opacity-60">
-              {busy ? "Waiting for Google…" : "Continue with Google"}
+            <button
+              type="button"
+              onClick={start}
+              disabled={busy}
+              className="w-full h-[44px] rounded-full bg-primary text-on-primary type-button hover:brightness-110 active:brightness-95 transition disabled:opacity-60"
+            >
+              {busy ? "Waiting for Google..." : "Continue with Google"}
             </button>
           </>
         )}
-        {error && <p role="alert">{error}</p>}
+        {error && (
+          <p role="alert" className="type-body-sm text-danger">
+            {error}
+          </p>
+        )}
       </div>
     </main>
   );

@@ -11,7 +11,7 @@ export function buildDemoWorkouts(referenceDate: Date = new Date()): Workout[] {
       date: day(0),
       updatedAt: stamp(0),
       unit: "kg",
-      name: "Push A — Strength",
+      name: "Push A: Strength",
       notes: "Paused first rep on top bench set. Bar speed stayed crisp.",
       exercises: [
         {
@@ -48,7 +48,7 @@ export function buildDemoWorkouts(referenceDate: Date = new Date()): Workout[] {
       date: day(1),
       updatedAt: stamp(1),
       unit: "kg",
-      name: "Pull A — Back & Hinge",
+      name: "Pull A: Back & Hinge",
       notes: "Straps on final row set only.",
       exercises: [
         {
@@ -76,7 +76,7 @@ export function buildDemoWorkouts(referenceDate: Date = new Date()): Workout[] {
       date: day(2),
       updatedAt: stamp(2),
       unit: "kg",
-      name: "Legs A — Squat Focus",
+      name: "Legs A: Squat Focus",
       notes: "Sleeves on top sets. Felt solid out of the hole.",
       exercises: [
         {
@@ -103,7 +103,7 @@ export function buildDemoWorkouts(referenceDate: Date = new Date()): Workout[] {
       date: day(4),
       updatedAt: stamp(4),
       unit: "kg",
-      name: "Push B — Volume",
+      name: "Push B: Volume",
       exercises: [
         {
           id: "demo-e8",
@@ -129,7 +129,7 @@ export function buildDemoWorkouts(referenceDate: Date = new Date()): Workout[] {
       date: day(6),
       updatedAt: stamp(6),
       unit: "kg",
-      name: "Pull B — Density",
+      name: "Pull B: Density",
       exercises: [
         {
           id: "demo-e10",
@@ -154,7 +154,7 @@ export function buildDemoWorkouts(referenceDate: Date = new Date()): Workout[] {
       date: day(8),
       updatedAt: stamp(8),
       unit: "kg",
-      name: "Legs B — Base Builder",
+      name: "Legs B: Base Builder",
       exercises: [
         {
           id: "demo-e12",

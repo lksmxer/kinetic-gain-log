@@ -175,4 +175,70 @@ describe("googleDrive REST client", () => {
     expect((caught as DriveApiError).isAuthError).toBe(true);
     expect((caught as DriveApiError).status).toBe(401);
   });
+
+  test("syncVaultWithDrive merges and persists exerciseTargets", async () => {
+    const remoteVault: KineticVault = {
+      schemaVersion: 1,
+      exportedAt: "2026-12-18T10:00:00.000Z",
+      workouts: [],
+      deleted: [],
+      exerciseTargets: [
+        {
+          exerciseName: "Barbell Row",
+          increment: 2.5,
+          repRangeMin: 6,
+          repRangeMax: 10,
+          targetRir: 2,
+          manualTargetWeight: 85,
+          updatedAt: "2026-12-19T11:00:00.000Z",
+        },
+      ],
+    };
+
+    let patchedBody = "";
+    const mockFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("mimeType%3D%27application%2Fvnd.google-apps.folder%27")) {
+        return jsonResponse({ files: [{ id: "folder-targets", name: "KineticLog" }] });
+      }
+      if (url.includes("alt=media")) {
+        return new Response(JSON.stringify(remoteVault), { status: 200 });
+      }
+      if (init?.method === "PATCH") {
+        patchedBody = String(init.body ?? "");
+        return jsonResponse({ id: "vault-file-targets", modifiedTime: "2026-12-20T10:00:00Z" });
+      }
+      return jsonResponse({
+        files: [{ id: "vault-file-targets", name: DRIVE_VAULT_FILE_NAME }],
+      });
+    };
+
+    const result = await syncVaultWithDrive(
+      "tok-targets",
+      {
+        workouts: [],
+        deleted: [],
+        exerciseTargets: [
+          {
+            exerciseName: "Overhead Press",
+            increment: 2.5,
+            repRangeMin: 5,
+            repRangeMax: 8,
+            targetRir: 2,
+            manualTargetWeight: 55,
+            updatedAt: "2026-12-19T12:00:00.000Z",
+          },
+        ],
+      },
+      mockFetch
+    );
+
+    expect(result.merged.exerciseTargets).toHaveLength(2);
+    const parsedPatched = JSON.parse(patchedBody) as KineticVault;
+    expect(parsedPatched.exerciseTargets).toHaveLength(2);
+    expect(parsedPatched.exerciseTargets?.map((t) => t.exerciseName)).toEqual([
+      "Barbell Row",
+      "Overhead Press",
+    ]);
+  });
 });

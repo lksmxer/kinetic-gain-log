@@ -407,7 +407,8 @@ export async function syncVaultWithDrive(
   const folderId = await ensureAppFolder(accessToken, DRIVE_APP_FOLDER_NAME, fetchImpl);
   const existing = await findVaultFile(accessToken, folderId, fetchImpl);
 
-  let remotePayload: SyncPayload = { workouts: [], deleted: [] };
+  let remotePayload: SyncPayload = { workouts: [], deleted: [], exerciseTargets: [] };
+  let remoteSettings: KineticVault["settings"] | undefined;
   if (existing?.id) {
     const text = await readDriveFileContent(accessToken, existing.id, fetchImpl);
     const parsed = safeParseVault(text);
@@ -415,7 +416,9 @@ export async function syncVaultWithDrive(
       remotePayload = {
         workouts: parsed.workouts,
         deleted: parsed.deleted,
+        exerciseTargets: parsed.exerciseTargets ?? [],
       };
+      remoteSettings = parsed.settings;
     }
   }
 
@@ -426,6 +429,8 @@ export async function syncVaultWithDrive(
     exportedAt: syncedAt,
     workouts: mergeResult.workouts,
     deleted: mergeResult.deleted,
+    exerciseTargets: mergeResult.exerciseTargets,
+    settings: remoteSettings,
   };
 
   const saved = await upsertDriveJsonFile(
@@ -460,6 +465,7 @@ export async function pushVaultToDrive(
     exportedAt: syncedAt,
     workouts: localPayload.workouts,
     deleted: localPayload.deleted,
+    exerciseTargets: localPayload.exerciseTargets ?? [],
   };
   const saved = await upsertDriveJsonFile(
     accessToken,
