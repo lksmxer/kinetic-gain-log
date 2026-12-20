@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { requestDriveAccessToken, waitForGis } from "@/lib/googleDrive";
+import { isGisAvailable, requestDriveAccessToken, waitForGis } from "@/lib/googleDrive";
 import { buildErrorRedirectUrl, buildRedirectUrl } from "@/lib/nativeOAuth";
 
 // Hosted-origin page opened by the Android app in the system browser.
@@ -12,6 +12,19 @@ export default function AuthCallbackPage() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [returnUrl, setReturnUrl] = useState<string | null>(null);
+  const [gisReady, setGisReady] = useState(isGisAvailable());
+
+  // Load GIS before the tap so the Google popup opens inside the user gesture.
+  // Mobile browsers block popups that open after an await.
+  useEffect(() => {
+    if (gisReady) return;
+    let active = true;
+    void waitForGis(10000).then((ok) => active && setGisReady(ok));
+    return () => {
+      active = false;
+    };
+  }, [gisReady]);
 
   const invalid = !clientId || !/^[a-f0-9]{16,64}$/.test(state);
 
@@ -19,15 +32,20 @@ export default function AuthCallbackPage() {
     setBusy(true);
     setError(null);
     try {
-      if (!(await waitForGis(5000))) throw new Error("Google Identity Services could not load.");
+      if (!isGisAvailable() && !(await waitForGis(5000))) {
+        throw new Error("Google Identity Services could not load.");
+      }
       const token = await requestDriveAccessToken(clientId, "select_account");
       const expiresIn = Math.max(60, Math.round((token.expiresAt - Date.now()) / 1000));
+      const url = buildRedirectUrl({ accessToken: token.accessToken, expiresIn }, state);
+      setReturnUrl(url);
       setDone(true);
-      window.location.href = buildRedirectUrl({ accessToken: token.accessToken, expiresIn }, state);
+      // Chrome on Android may block this automatic jump to the app; the button below is the fallback
+      window.location.href = url;
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Sign-in failed.";
       setError(msg);
-      window.location.href = buildErrorRedirectUrl(msg, state);
+      setReturnUrl(buildErrorRedirectUrl(msg, state));
     } finally {
       setBusy(false);
     }
@@ -42,7 +60,17 @@ export default function AuthCallbackPage() {
             Invalid sign-in request. Return to the KineticLog app and try again.
           </p>
         ) : done ? (
-          <p className="type-body-sm text-ink-muted">Signed in. Returning to KineticLog...</p>
+          <>
+            <p className="type-body-sm text-ink-muted">Signed in. If KineticLog does not open by itself, tap below.</p>
+            {returnUrl && (
+              <a
+                href={returnUrl}
+                className="flex items-center justify-center w-full h-[44px] rounded-full bg-primary text-on-primary type-button hover:brightness-110 active:brightness-95 transition"
+              >
+                Return to KineticLog
+              </a>
+            )}
+          </>
         ) : (
           <>
             <p className="type-body-sm text-ink-muted">
@@ -62,6 +90,11 @@ export default function AuthCallbackPage() {
           <p role="alert" className="type-body-sm text-danger">
             {error}
           </p>
+        )}
+        {error && returnUrl && !done && (
+          <a href={returnUrl} className="block type-button text-primary underline underline-offset-4">
+            Back to KineticLog
+          </a>
         )}
       </div>
     </main>
