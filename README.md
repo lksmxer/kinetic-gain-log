@@ -83,7 +83,7 @@ Add four repository secrets under Settings > Secrets and variables > Actions: `K
 Verify a downloaded APK's SLSA provenance:
 
 ```bash
-gh attestation verify kineticlog-v3.0.0.apk --repo lksmxer/kinetic-gain-log
+gh attestation verify kineticlog-v3.0.1.apk --repo lksmxer/kinetic-gain-log
 ```
 
 ### Building the APK locally

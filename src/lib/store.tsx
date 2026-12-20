@@ -13,6 +13,7 @@ import {
   workoutSchema,
 } from "@/models/workout";
 import { buildDemoWorkouts } from "@/lib/demoData";
+import { syncAppFavicon } from "@/lib/favicon";
 import { mergeVaults } from "@/lib/syncMerge";
 import { normalizeExerciseKey } from "@/utils/progressionEngine";
 import { z } from "zod";
@@ -241,6 +242,7 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
         isDark ? darkCanvas[accent] ?? "#141218" : lightCanvas[accent] ?? "#fef7ff"
       );
     }
+    syncAppFavicon(accent, isDark ? "dark" : "light");
   }, [state.settings.accentTheme]);
 
   const bumpSync = useCallback(() => {

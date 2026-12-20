@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
+import { syncAppFavicon } from "@/lib/favicon";
 
 export type ThemePreference = "dark" | "light" | "system";
 export type ResolvedTheme = "dark" | "light";
@@ -86,6 +87,7 @@ export function ThemeProvider({
         theme === "dark" ? darkCanvas[accent] ?? "#141218" : lightCanvas[accent] ?? "#fef7ff"
       );
     }
+    syncAppFavicon(accent, theme);
     try {
       window.localStorage.setItem(storageKey, themePreference);
     } catch {

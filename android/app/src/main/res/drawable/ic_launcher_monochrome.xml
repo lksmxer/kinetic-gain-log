@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Monochrome K-monogram for Android 13+ Material You themed icons -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M36.5,31.5 L40.5,31.5 A5.5,5.5 0 0 1 46,37 L46,71 A5.5,5.5 0 0 1 40.5,76.5 L36.5,76.5 A5.5,5.5 0 0 1 31,71 L31,37 A5.5,5.5 0 0 1 36.5,31.5 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M51.2,52.8 L67.2,33.2 C67.9,32.2 69.1,31.5 70.4,31.5 L75.2,31.5 C76.9,31.5 77.9,33.5 76.7,34.9 L61.0,53.6 L77.0,73.1 C78.1,74.5 77.1,76.5 75.4,76.5 L70.5,76.5 C69.2,76.5 68.0,75.8 67.3,74.8 L51.2,54.8 C50.7,54.2 50.7,53.4 51.2,52.8 Z" />
+</vector>
