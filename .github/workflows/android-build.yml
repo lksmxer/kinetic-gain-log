@@ -108,7 +108,7 @@ jobs:
           if-no-files-found: error
 
       - name: Generate SLSA provenance attestation
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: kineticlog-${{ steps.ver.outputs.release_tag }}.apk
 
