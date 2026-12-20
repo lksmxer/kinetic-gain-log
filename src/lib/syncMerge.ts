@@ -1,8 +1,9 @@
-import type { DeletedRecord, Workout } from "@/models/workout";
+import type { DeletedRecord, ExerciseTarget, Workout } from "@/models/workout";
 
 export interface SyncPayload {
   workouts: Workout[];
   deleted: DeletedRecord[];
+  exerciseTargets?: ExerciseTarget[];
 }
 
 export interface MergeStats {
@@ -15,6 +16,7 @@ export interface MergeStats {
 export interface MergeResult {
   workouts: Workout[];
   deleted: DeletedRecord[];
+  exerciseTargets: ExerciseTarget[];
   stats: MergeStats;
 }
 
@@ -136,9 +138,32 @@ export function mergeVaults(
 
   mergedDeleted.sort((a, b) => b.deletedAt.localeCompare(a.deletedAt));
 
+  const targetMap = new Map<string, ExerciseTarget>();
+  const registerTarget = (target: ExerciseTarget, preferIncomingOnTie: boolean) => {
+    const key = target.exerciseName.trim().toLowerCase();
+    if (!key) return;
+    const existing = targetMap.get(key);
+    if (!existing) {
+      targetMap.set(key, target);
+      return;
+    }
+    const existingTs = parseTimestamp(existing.updatedAt);
+    const incomingTs = parseTimestamp(target.updatedAt);
+    if (incomingTs > existingTs || (preferIncomingOnTie && incomingTs === existingTs)) {
+      targetMap.set(key, target);
+    }
+  };
+  for (const t of local.exerciseTargets ?? []) registerTarget(t, true);
+  for (const t of remote.exerciseTargets ?? []) registerTarget(t, false);
+
+  const mergedTargets = Array.from(targetMap.values()).sort((a, b) =>
+    a.exerciseName.localeCompare(b.exerciseName)
+  );
+
   return {
     workouts: mergedWorkouts,
     deleted: mergedDeleted,
+    exerciseTargets: mergedTargets,
     stats,
   };
 }

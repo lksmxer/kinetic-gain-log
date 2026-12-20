@@ -6,12 +6,15 @@ import {
   appSettingsSchema,
   DeletedRecord,
   deletedRecordSchema,
+  ExerciseTarget,
+  exerciseTargetSchema,
   KineticVault,
   Workout,
   workoutSchema,
 } from "@/models/workout";
 import { buildDemoWorkouts } from "@/lib/demoData";
 import { mergeVaults } from "@/lib/syncMerge";
+import { normalizeExerciseKey } from "@/utils/progressionEngine";
 import { z } from "zod";
 
 const STORAGE_KEY = "kinetic-gain-log-v2";
@@ -20,6 +23,7 @@ interface PersistedState {
   workouts: Workout[];
   activeDraft: Workout;
   deleted: DeletedRecord[];
+  exerciseTargets: ExerciseTarget[];
   settings: AppSettings;
 }
 
@@ -27,6 +31,7 @@ const persistedSchema = z.object({
   workouts: z.array(workoutSchema).default([]),
   activeDraft: workoutSchema.optional(),
   deleted: z.array(deletedRecordSchema).default([]),
+  exerciseTargets: z.array(exerciseTargetSchema).default([]),
   settings: appSettingsSchema.partial().optional(),
 });
 
@@ -39,6 +44,10 @@ const DEFAULT_SETTINGS: AppSettings = {
   timerSound: true,
   timerHaptics: true,
   warmupRounding: 5,
+  progressionIncrement: undefined,
+  defaultRepRangeMin: 5,
+  defaultRepRangeMax: 8,
+  defaultTargetRir: 2,
 };
 
 export function createBlankWorkout(unit: AppSettings["unit"] = "kg", name: string = "New Workout"): Workout {
@@ -91,6 +100,7 @@ function loadInitialState(): PersistedState {
       workouts: [],
       activeDraft: createBlankWorkout("kg"),
       deleted: [],
+      exerciseTargets: [],
       settings: DEFAULT_SETTINGS,
     };
   }
@@ -101,6 +111,7 @@ function loadInitialState(): PersistedState {
         workouts: [],
         activeDraft: createBlankWorkout("kg"),
         deleted: [],
+        exerciseTargets: [],
         settings: DEFAULT_SETTINGS,
       };
     }
@@ -111,6 +122,7 @@ function loadInitialState(): PersistedState {
         workouts: [],
         activeDraft: createBlankWorkout("kg"),
         deleted: [],
+        exerciseTargets: [],
         settings: DEFAULT_SETTINGS,
       };
     }
@@ -123,11 +135,16 @@ function loadInitialState(): PersistedState {
       timerSound: result.data.settings?.timerSound ?? DEFAULT_SETTINGS.timerSound,
       timerHaptics: result.data.settings?.timerHaptics ?? DEFAULT_SETTINGS.timerHaptics,
       warmupRounding: result.data.settings?.warmupRounding ?? DEFAULT_SETTINGS.warmupRounding,
+      progressionIncrement: result.data.settings?.progressionIncrement,
+      defaultRepRangeMin: result.data.settings?.defaultRepRangeMin ?? DEFAULT_SETTINGS.defaultRepRangeMin,
+      defaultRepRangeMax: result.data.settings?.defaultRepRangeMax ?? DEFAULT_SETTINGS.defaultRepRangeMax,
+      defaultTargetRir: result.data.settings?.defaultTargetRir ?? DEFAULT_SETTINGS.defaultTargetRir,
     };
     return {
       workouts: sortWorkouts(result.data.workouts),
       activeDraft: result.data.activeDraft ?? createBlankWorkout(settings.unit),
       deleted: result.data.deleted,
+      exerciseTargets: result.data.exerciseTargets ?? [],
       settings,
     };
   } catch {
@@ -135,15 +152,24 @@ function loadInitialState(): PersistedState {
       workouts: [],
       activeDraft: createBlankWorkout("kg"),
       deleted: [],
+      exerciseTargets: [],
       settings: DEFAULT_SETTINGS,
     };
   }
+}
+
+export interface TargetSessionSeed {
+  exerciseName: string;
+  weight: number;
+  reps: number;
+  rir: number;
 }
 
 interface WorkoutStoreContextValue {
   workouts: Workout[];
   activeDraft: Workout;
   deleted: DeletedRecord[];
+  exerciseTargets: ExerciseTarget[];
   settings: AppSettings;
   syncRevision: number;
   setActiveDraft: React.Dispatch<React.SetStateAction<Workout>>;
@@ -157,6 +183,9 @@ interface WorkoutStoreContextValue {
   importSingleWorkout: (workout: Workout, mode: "open" | "save") => void;
   applyVaultImport: (vault: KineticVault, mode: "merge" | "replace") => void;
   applySyncedVault: (vault: KineticVault) => void;
+  upsertExerciseTarget: (target: Omit<ExerciseTarget, "updatedAt">) => void;
+  removeExerciseTarget: (exerciseName: string) => void;
+  startWorkoutFromTargets: (items: TargetSessionSeed[], title?: string) => void;
   loadDemoData: () => void;
   clearAllData: () => void;
   updateSettings: (partial: Partial<AppSettings>) => void;
@@ -330,6 +359,7 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
             ...prev,
             workouts: sortWorkouts(vault.workouts),
             deleted: vault.deleted ?? [],
+            exerciseTargets: vault.exerciseTargets ?? [],
             settings: {
               ...prev.settings,
               unit: vault.settings?.unit ?? prev.settings.unit,
@@ -339,17 +369,34 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
               timerSound: vault.settings?.timerSound ?? prev.settings.timerSound,
               timerHaptics: vault.settings?.timerHaptics ?? prev.settings.timerHaptics,
               warmupRounding: vault.settings?.warmupRounding ?? prev.settings.warmupRounding,
+              progressionIncrement:
+                vault.settings?.progressionIncrement ?? prev.settings.progressionIncrement,
+              defaultRepRangeMin:
+                vault.settings?.defaultRepRangeMin ?? prev.settings.defaultRepRangeMin,
+              defaultRepRangeMax:
+                vault.settings?.defaultRepRangeMax ?? prev.settings.defaultRepRangeMax,
+              defaultTargetRir:
+                vault.settings?.defaultTargetRir ?? prev.settings.defaultTargetRir,
             },
           };
         }
         const merged = mergeVaults(
-          { workouts: prev.workouts, deleted: prev.deleted },
-          { workouts: vault.workouts, deleted: vault.deleted ?? [] }
+          {
+            workouts: prev.workouts,
+            deleted: prev.deleted,
+            exerciseTargets: prev.exerciseTargets,
+          },
+          {
+            workouts: vault.workouts,
+            deleted: vault.deleted ?? [],
+            exerciseTargets: vault.exerciseTargets ?? [],
+          }
         );
         return {
           ...prev,
           workouts: merged.workouts,
           deleted: merged.deleted,
+          exerciseTargets: merged.exerciseTargets,
         };
       });
       bumpSync();
@@ -362,8 +409,85 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
       ...prev,
       workouts: sortWorkouts(vault.workouts),
       deleted: vault.deleted ?? [],
+      exerciseTargets: vault.exerciseTargets ?? prev.exerciseTargets,
     }));
   }, []);
+
+  const upsertExerciseTarget = useCallback(
+    (target: Omit<ExerciseTarget, "updatedAt">) => {
+      const trimmed = target.exerciseName.trim();
+      if (!trimmed) return;
+      const key = normalizeExerciseKey(trimmed);
+      const stamped: ExerciseTarget = {
+        ...target,
+        exerciseName: trimmed,
+        repRangeMax: Math.max(target.repRangeMin, target.repRangeMax),
+        updatedAt: new Date().toISOString(),
+      };
+      setState((prev) => {
+        const filtered = prev.exerciseTargets.filter(
+          (item) => normalizeExerciseKey(item.exerciseName) !== key
+        );
+        return {
+          ...prev,
+          exerciseTargets: [...filtered, stamped].sort((a, b) =>
+            a.exerciseName.localeCompare(b.exerciseName)
+          ),
+        };
+      });
+      bumpSync();
+    },
+    [bumpSync]
+  );
+
+  const removeExerciseTarget = useCallback(
+    (exerciseName: string) => {
+      const key = normalizeExerciseKey(exerciseName);
+      setState((prev) => ({
+        ...prev,
+        exerciseTargets: prev.exerciseTargets.filter(
+          (item) => normalizeExerciseKey(item.exerciseName) !== key
+        ),
+      }));
+      bumpSync();
+    },
+    [bumpSync]
+  );
+
+  const startWorkoutFromTargets = useCallback(
+    (items: TargetSessionSeed[], title: string = "Planned Session") => {
+      const valid = items.filter((item) => item.exerciseName.trim() && item.weight > 0);
+      if (valid.length === 0) return;
+      setState((prev) => ({
+        ...prev,
+        activeDraft: {
+          id: uuidv4(),
+          date: format(new Date(), "yyyy-MM-dd"),
+          name: title,
+          notes: "Pre-loaded from next-workout weight targets.",
+          unit: prev.settings.unit,
+          updatedAt: new Date().toISOString(),
+          exercises: valid.map((item) => {
+            const rpe = Math.max(5, Math.min(10, 10 - item.rir));
+            return {
+              id: uuidv4(),
+              name: item.exerciseName.trim(),
+              notes: "",
+              sets: Array.from({ length: 3 }, () => ({
+                id: uuidv4(),
+                weight: item.weight,
+                reps: item.reps,
+                rir: item.rir,
+                rpe,
+                completed: false,
+              })),
+            };
+          }),
+        },
+      }));
+    },
+    []
+  );
 
   const loadDemoData = useCallback(() => {
     const demo = buildDemoWorkouts();
@@ -372,6 +496,7 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
       workouts: sortWorkouts(demo),
       activeDraft: demo[0],
       deleted: [],
+      exerciseTargets: [],
     }));
     bumpSync();
   }, [bumpSync]);
@@ -381,6 +506,7 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
       ...prev,
       workouts: [],
       deleted: [],
+      exerciseTargets: [],
       activeDraft: createBlankWorkout(prev.settings.unit),
     }));
     bumpSync();
@@ -399,6 +525,7 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
       exportedAt: new Date().toISOString(),
       workouts: state.workouts,
       deleted: state.deleted,
+      exerciseTargets: state.exerciseTargets,
       settings: {
         unit: state.settings.unit,
         autoSync: state.settings.autoSync,
@@ -407,11 +534,16 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
         timerSound: state.settings.timerSound,
         timerHaptics: state.settings.timerHaptics,
         warmupRounding: state.settings.warmupRounding,
+        progressionIncrement: state.settings.progressionIncrement,
+        defaultRepRangeMin: state.settings.defaultRepRangeMin,
+        defaultRepRangeMax: state.settings.defaultRepRangeMax,
+        defaultTargetRir: state.settings.defaultTargetRir,
       },
     };
   }, [
     state.workouts,
     state.deleted,
+    state.exerciseTargets,
     state.settings.unit,
     state.settings.autoSync,
     state.settings.defaultRestSeconds,
@@ -419,6 +551,10 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
     state.settings.timerSound,
     state.settings.timerHaptics,
     state.settings.warmupRounding,
+    state.settings.progressionIncrement,
+    state.settings.defaultRepRangeMin,
+    state.settings.defaultRepRangeMax,
+    state.settings.defaultTargetRir,
   ]);
 
   const value = useMemo<WorkoutStoreContextValue>(
@@ -426,6 +562,7 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
       workouts: state.workouts,
       activeDraft: state.activeDraft,
       deleted: state.deleted,
+      exerciseTargets: state.exerciseTargets,
       settings: state.settings,
       syncRevision,
       setActiveDraft,
@@ -439,6 +576,9 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
       importSingleWorkout,
       applyVaultImport,
       applySyncedVault,
+      upsertExerciseTarget,
+      removeExerciseTarget,
+      startWorkoutFromTargets,
       loadDemoData,
       clearAllData,
       updateSettings,
@@ -458,6 +598,9 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
       importSingleWorkout,
       applyVaultImport,
       applySyncedVault,
+      upsertExerciseTarget,
+      removeExerciseTarget,
+      startWorkoutFromTargets,
       loadDemoData,
       clearAllData,
       updateSettings,

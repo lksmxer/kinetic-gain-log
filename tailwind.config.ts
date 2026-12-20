@@ -46,6 +46,8 @@ export default {
         "accent-text": "var(--primary-bright)",
         "accent-mid": "var(--accent-mid)",
         "accent-dim": "var(--accent-dim)",
+        positive: "var(--positive)",
+        warning: "var(--warning)",
         danger: "var(--danger)",
 
         // shadcn/ui token compatibility

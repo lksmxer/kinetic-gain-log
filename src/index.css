@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* KineticLog design system — previous editorial layout with Material You (M3)
+/* KineticLog design system: previous editorial layout with Material You (M3)
    tonal surface hierarchy and Purple-Black (dark) / Purple-White (light) palettes. */
 
 :root,
@@ -26,13 +26,15 @@
   --hairline: #27203d;
   --hairline-bar: #1e1830;
   --timeline-rail: #2d2447;
-  --key-border: #3d325e;
+  --key-border: #6d6191;
   --ink: #f8f7fc;
   --ink-soft: #e4dff2;
   --ink-muted: #a198ba;
   --ink-inactive: #aca3c4;
   --ink-subtle: #8f86ab;
   --ink-eyebrow: #c4b5fd;
+  --positive: #4ade80;
+  --warning: #fbbf24;
   --danger: #f87171;
   color-scheme: dark;
 
@@ -78,14 +80,16 @@
   --hairline: #e5ddf5;
   --hairline-bar: #ede6fa;
   --timeline-rail: #d9cef2;
-  --key-border: #c5b4ec;
+  --key-border: #7c6f9e;
   --ink: #120d1d;
   --ink-soft: #281f3d;
   --ink-muted: #5c5275;
   --ink-inactive: #685e82;
-  --ink-subtle: #756b90;
+  --ink-subtle: #61577d;
   --ink-eyebrow: #6d28d9;
-  --danger: #dc2626;
+  --positive: #166534;
+  --warning: #92400e;
+  --danger: #b91c1c;
   color-scheme: light;
 
   /* shadcn HSL mappings */
@@ -145,6 +149,40 @@
 
   button {
     font-family: inherit;
+  }
+
+  a[href],
+  button,
+  summary,
+  select,
+  label[for],
+  label:has(> input[type="checkbox"], > input[type="radio"]),
+  [role="button"],
+  [role="link"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"],
+  [role="switch"],
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="file"],
+  input[type="submit"],
+  input[type="button"],
+  input[type="reset"],
+  input[type="range"],
+  input[type="color"] {
+    cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  input,
+  textarea,
+  select {
+    scroll-margin-bottom: 140px;
   }
 
   :focus-visible {
@@ -263,7 +301,7 @@
     font-weight: 500;
     font-size: 11px;
     line-height: 1.45;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
   }
   .type-key {
@@ -289,6 +327,28 @@
     background-color: color-mix(in srgb, var(--canvas) 92%, transparent);
     -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
+  }
+
+  .kinetic-solid-bar {
+    background-color: var(--surface-low);
+  }
+
+  .skip-link {
+    position: fixed;
+    top: -100px;
+    left: 16px;
+    z-index: 60;
+    padding: 10px 16px;
+    border-radius: 12px;
+    background-color: var(--primary);
+    color: var(--on-primary);
+    font-size: 14px;
+    font-weight: 500;
+    transition: top 120ms ease;
+  }
+
+  .skip-link:focus-visible {
+    top: 12px;
   }
 
   .surface-accent-tint {

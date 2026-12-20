@@ -53,26 +53,30 @@ export const DriveBrowserDialog: React.FC<DriveBrowserDialogProps> = ({
     file.name.toLowerCase().includes(query.trim().toLowerCase())
   );
 
-  const handleLoad = async (file: DriveFileSummary) => {
-    setLoadingFileId(file.id);
+  const handleLoad = async (file: DriveFileSummary, mode: "open" | "save" = "open") => {
+    setLoadingFileId(`${file.id}:${mode}`);
     try {
       const content = await loadFile(file.id);
       const parsed = importAnyWorkoutData(content);
       if (parsed.kind === "workout") {
-        importSingleWorkout(parsed.workout, "open");
+        importSingleWorkout(parsed.workout, mode);
         toast({
-          title: "Loaded workout from Drive",
-          description: `${parsed.workout.name} is open in your Log.`,
+          title: mode === "save" ? "Saved workout from Drive" : "Loaded workout from Drive",
+          description:
+            mode === "save"
+              ? `${parsed.workout.name} added to history and target calculations.`
+              : `${parsed.workout.name} is open in your Log.`,
         });
         onOpenChange(false);
-        onLoaded?.();
+        if (mode === "open") onLoaded?.();
       } else if (parsed.kind === "vault") {
         applyVaultImport(parsed.vault, "merge");
+        const targetCount = parsed.vault.exerciseTargets?.length ?? 0;
         toast({
           title: "Merged vault from Drive",
           description: `Merged ${parsed.vault.workouts.length} workout${
             parsed.vault.workouts.length === 1 ? "" : "s"
-          } into your library.`,
+          } and ${targetCount} target rule${targetCount === 1 ? "" : "s"}.`,
         });
         onOpenChange(false);
         onLoaded?.();
@@ -111,7 +115,7 @@ export const DriveBrowserDialog: React.FC<DriveBrowserDialogProps> = ({
             Google Drive files
           </DialogTitle>
           <DialogDescription className="type-body-sm text-ink-muted">
-            JSON files saved inside your <span className="text-ink">KineticLog</span> Drive folder.
+            JSON files saved inside your <span className="text-ink">KineticLog</span> Drive folder. Full vault files include workouts and next-workout target rules.
           </DialogDescription>
         </DialogHeader>
 
@@ -128,7 +132,7 @@ export const DriveBrowserDialog: React.FC<DriveBrowserDialogProps> = ({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search Drive files..."
               aria-label="Search Drive files"
-              className="w-full h-[42px] pl-10 pr-4 rounded-full border border-hairline bg-track type-body-sm text-ink placeholder:text-ink-muted"
+              className="w-full h-[44px] pl-10 pr-4 rounded-[14px] border border-key-border bg-track type-body-sm text-ink placeholder:text-ink-muted focus:border-primary"
             />
           </div>
           <button
@@ -136,7 +140,7 @@ export const DriveBrowserDialog: React.FC<DriveBrowserDialogProps> = ({
             onClick={fetchFiles}
             disabled={loading}
             aria-label="Refresh Drive files"
-            className="h-[42px] w-[42px] rounded-full bg-secondary-container text-on-secondary-container inline-flex items-center justify-center hover:brightness-110 transition disabled:opacity-50"
+            className="h-[44px] w-[44px] rounded-full bg-secondary-container text-on-secondary-container inline-flex items-center justify-center hover:brightness-110 active:brightness-95 transition disabled:opacity-50 shrink-0"
           >
             <RefreshCw size={15} className={loading ? "animate-spin" : ""} aria-hidden="true" />
           </button>
@@ -155,39 +159,58 @@ export const DriveBrowserDialog: React.FC<DriveBrowserDialogProps> = ({
               No saved JSON files found in your KineticLog folder yet.
             </div>
           ) : (
-            filtered.map((file) => (
-              <div
-                key={file.id}
-                className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-toggle transition-colors"
-              >
-                <div className="flex items-start gap-3 min-w-0">
-                  <FileJson
-                    size={18}
-                    strokeWidth={1.6}
-                    className="text-accent-text shrink-0 mt-0.5"
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0">
-                    <p className="type-body-sm font-medium text-ink truncate">{file.name}</p>
-                    <p className="type-key text-ink-muted mt-0.5 tabular-nums">
-                      {file.modifiedTime
-                        ? format(new Date(file.modifiedTime), "MMM d, yyyy · HH:mm")
-                        : "Saved file"}
-                      {file.size ? ` · ${formatSize(file.size)}` : ""}
-                    </p>
+            filtered.map((file) => {
+              const isVaultFile = file.name.toLowerCase().includes("vault");
+              return (
+                <div
+                  key={file.id}
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 hover:bg-toggle transition-colors"
+                >
+                  <div className="flex items-start gap-3 min-w-0">
+                    <FileJson
+                      size={18}
+                      strokeWidth={1.6}
+                      className="text-accent-text shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0">
+                      <p className="type-body-sm font-medium text-ink truncate">{file.name}</p>
+                      <p className="type-key text-ink-muted mt-0.5 tabular-nums">
+                        {file.modifiedTime
+                          ? format(new Date(file.modifiedTime), "MMM d, yyyy · HH:mm")
+                          : "Saved file"}
+                        {file.size ? ` · ${formatSize(file.size)}` : ""}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+                    {!isVaultFile ? (
+                      <button
+                        type="button"
+                        onClick={() => handleLoad(file, "save")}
+                        disabled={loadingFileId !== null}
+                        className="h-[44px] sm:h-[38px] px-4 rounded-full border border-key-border bg-surface-low text-ink-soft hover:text-ink type-tab transition disabled:opacity-50"
+                      >
+                        {loadingFileId === `${file.id}:save` ? "Saving..." : "Save"}
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => handleLoad(file, "open")}
+                      disabled={loadingFileId !== null}
+                      className="h-[44px] sm:h-[38px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-tab hover:brightness-110 active:brightness-95 transition disabled:opacity-50"
+                    >
+                      {loadingFileId === `${file.id}:open`
+                        ? "Loading..."
+                        : isVaultFile
+                        ? "Merge"
+                        : "Open"}
+                    </button>
                   </div>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleLoad(file)}
-                  disabled={loadingFileId !== null}
-                  className="shrink-0 h-[36px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-tab hover:brightness-110 transition disabled:opacity-50"
-                >
-                  {loadingFileId === file.id ? "Loading..." : "Load"}
-                </button>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </DialogContent>

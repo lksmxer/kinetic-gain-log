@@ -123,13 +123,13 @@ export default function HistoryPage() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search by workout, date, or exercise..."
             aria-label="Search workouts"
-            className="w-full h-[48px] pl-11 pr-4 rounded-full border border-hairline bg-track type-body-sm text-ink placeholder:text-ink-muted"
+            className="w-full h-[48px] pl-11 pr-4 rounded-[14px] border border-key-border bg-track type-body-sm text-ink placeholder:text-ink-muted focus:border-primary"
           />
         </div>
         <button
           type="button"
           onClick={() => navigate("/log")}
-          className="h-[48px] px-6 rounded-full bg-primary text-on-primary type-button inline-flex items-center justify-center gap-2 hover:brightness-110 transition shrink-0"
+          className="h-[48px] px-6 rounded-full bg-primary text-on-primary type-button inline-flex items-center justify-center gap-2 hover:brightness-110 active:brightness-95 transition shrink-0"
         >
           <Plus size={16} strokeWidth={1.8} aria-hidden="true" />
           Log session
@@ -165,7 +165,7 @@ export default function HistoryPage() {
                         {summary.exerciseCount} exercises · {summary.totalSets} sets
                       </span>
                       {summary.totalVolume > 0 ? (
-                        <span className="inline-flex items-center h-[24px] px-2.5 rounded-full bg-primary-container text-on-primary-container type-key tabular-nums">
+                        <span className="inline-flex items-center h-[24px] px-2.5 rounded-[10px] bg-primary-container text-on-primary-container type-key tabular-nums">
                           {summary.totalVolume.toLocaleString()} {unit}
                         </span>
                       ) : null}
@@ -188,7 +188,7 @@ export default function HistoryPage() {
                     <button
                       type="button"
                       onClick={() => handleOpen(workout.id)}
-                      className="h-[42px] sm:h-[38px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 type-tab inline-flex items-center gap-1.5 transition"
+                      className="h-[44px] sm:h-[40px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-1.5 transition"
                     >
                       <FolderOpen size={14} strokeWidth={1.7} aria-hidden="true" />
                       Open
@@ -196,7 +196,7 @@ export default function HistoryPage() {
                     <button
                       type="button"
                       onClick={() => handleRepeat(workout.id)}
-                      className="h-[42px] sm:h-[38px] px-4 rounded-full border border-hairline bg-surface-low hover:bg-toggle type-tab text-ink-soft hover:text-ink inline-flex items-center gap-1.5 transition-colors"
+                      className="h-[44px] sm:h-[40px] px-4 rounded-full border border-key-border bg-surface-low hover:bg-toggle active:brightness-95 type-tab text-ink-soft hover:text-ink inline-flex items-center gap-1.5 transition-colors"
                     >
                       <Copy size={14} strokeWidth={1.7} aria-hidden="true" />
                       Repeat
@@ -205,7 +205,7 @@ export default function HistoryPage() {
                       type="button"
                       onClick={() => downloadWorkout(workout)}
                       aria-label={`Export ${workout.name}`}
-                      className="h-[42px] w-[42px] sm:h-[38px] sm:w-[38px] rounded-full border border-hairline bg-surface-low hover:bg-toggle text-ink-inactive hover:text-ink inline-flex items-center justify-center transition-colors"
+                      className="h-[44px] w-[44px] sm:h-[40px] sm:w-[40px] rounded-full border border-key-border bg-surface-low hover:bg-toggle active:brightness-95 text-ink-inactive hover:text-ink inline-flex items-center justify-center transition-colors"
                     >
                       <Download size={14} strokeWidth={1.7} aria-hidden="true" />
                     </button>
@@ -213,10 +213,10 @@ export default function HistoryPage() {
                       type="button"
                       onClick={() => handleDelete(workout.id, workout.name)}
                       aria-label={isConfirming ? `Confirm delete ${workout.name}` : `Delete ${workout.name}`}
-                      className={`h-[42px] sm:h-[38px] px-3.5 rounded-full border type-tab inline-flex items-center gap-1.5 transition-colors ${
+                      className={`h-[44px] min-w-[44px] sm:h-[40px] px-3.5 rounded-full border type-tab inline-flex items-center justify-center gap-1.5 transition-colors active:brightness-95 ${
                         isConfirming
                           ? "bg-primary text-on-primary border-primary"
-                          : "border-hairline bg-surface-low text-ink-inactive hover:text-danger hover:border-danger"
+                          : "border-key-border bg-surface-low text-ink-inactive hover:text-danger hover:border-danger"
                       }`}
                     >
                       <Trash2 size={14} strokeWidth={1.7} aria-hidden="true" />

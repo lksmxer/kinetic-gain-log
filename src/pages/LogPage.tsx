@@ -1,15 +1,16 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  ArrowUpRight,
   Cloud,
   Copy,
   Download,
   Dumbbell,
   FilePlus2,
+  ListPlus,
   Plus,
   RefreshCw,
   Save,
-  Sparkles,
   Timer as TimerIcon,
   Upload,
 } from "lucide-react";
@@ -22,6 +23,12 @@ import {
   calculateWorkoutSummary,
   getUniqueExerciseNames,
 } from "@/utils/workoutCalculations";
+import {
+  applyTargetsToWorkout,
+  buildTargetMap,
+  calculateNextWeightRecommendation,
+  normalizeExerciseKey,
+} from "@/utils/progressionEngine";
 import { downloadWorkout } from "@/utils/fileUtils";
 import { useToast } from "@/hooks/use-toast";
 import ExerciseItem from "@/components/ExerciseItem";
@@ -36,6 +43,7 @@ export default function LogPage() {
   const {
     workouts,
     activeDraft,
+    exerciseTargets,
     settings,
     setActiveDraft,
     saveActiveWorkout,
@@ -43,6 +51,8 @@ export default function LogPage() {
     repeatLastWorkout,
     importSingleWorkout,
     applyVaultImport,
+    upsertExerciseTarget,
+    removeExerciseTarget,
     loadDemoData,
   } = useWorkoutStore();
   const { status: driveStatus, saveWorkoutToDrive, syncNow } = useDriveSync();
@@ -55,6 +65,51 @@ export default function LogPage() {
   const warmupRounding = settings.warmupRounding ?? 5;
   const summary = useMemo(() => calculateWorkoutSummary(activeDraft), [activeDraft]);
   const exerciseSuggestions = useMemo(() => getUniqueExerciseNames(workouts), [workouts]);
+  const targetMap = useMemo(() => buildTargetMap(exerciseTargets), [exerciseTargets]);
+
+  const exerciseRecommendations = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        recommendation: ReturnType<typeof calculateNextWeightRecommendation>;
+        preview: ReturnType<typeof calculateNextWeightRecommendation> | null;
+      }
+    >();
+    for (const ex of activeDraft.exercises) {
+      const trimmed = ex.name.trim();
+      if (!trimmed) continue;
+      const savedTarget = targetMap.get(normalizeExerciseKey(trimmed));
+      const recommendation = calculateNextWeightRecommendation({
+        exerciseName: trimmed,
+        workouts,
+        unit,
+        settings,
+        target: savedTarget,
+        excludeWorkoutId: activeDraft.id,
+      });
+      const hasLoggedSets = ex.sets.some((s) => (s.weight ?? 0) > 0 && s.reps > 0);
+      const preview = hasLoggedSets
+        ? calculateNextWeightRecommendation({
+            exerciseName: trimmed,
+            workouts,
+            unit,
+            settings,
+            target: savedTarget,
+            excludeWorkoutId: activeDraft.id,
+            previewExercise: ex,
+          })
+        : null;
+      map.set(ex.id, { recommendation, preview });
+    }
+    return map;
+  }, [activeDraft.exercises, activeDraft.id, targetMap, workouts, unit, settings]);
+
+  const hasApplicableTargets = useMemo(() => {
+    for (const entry of exerciseRecommendations.values()) {
+      if (entry.recommendation.recommendedWeight !== null) return true;
+    }
+    return false;
+  }, [exerciseRecommendations]);
 
   const addExercise = useCallback(() => {
     const newExercise: Exercise = {
@@ -129,6 +184,29 @@ export default function LogPage() {
     }
   };
 
+  const handleApplyTargets = () => {
+    const result = applyTargetsToWorkout(
+      activeDraft,
+      workouts,
+      exerciseTargets,
+      unit,
+      settings,
+      () => uuidv4()
+    );
+    if (result.updatedCount === 0) {
+      toast({
+        title: "No targets available",
+        description: "Log one session with weight and reps first or pin a custom target.",
+      });
+      return;
+    }
+    setActiveDraft(result.workout);
+    toast({
+      title: "Next targets applied",
+      description: `Updated ${result.updatedCount} exercise${result.updatedCount === 1 ? "" : "s"} with recommended loads.`,
+    });
+  };
+
   const handleNewSession = () => {
     startNewWorkout();
     toast({
@@ -145,27 +223,27 @@ export default function LogPage() {
     loadDemoData();
     toast({
       title: "Demo workouts loaded",
-      description: "6 sample sessions added so you can explore charts and PRs.",
+      description: "6 sample sessions added for charts, PRs, and next targets.",
     });
   };
 
   const actionChip =
-    "min-h-[42px] sm:h-[38px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 type-tab inline-flex items-center gap-1.5 transition whitespace-nowrap disabled:opacity-40";
+    "min-h-[44px] sm:h-[40px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-1.5 transition whitespace-nowrap disabled:opacity-40";
 
   return (
-    <div className="max-w-[1069px] mx-auto px-4 sm:px-8 pt-6 sm:pt-12 pb-[184px] md:pb-[138px]">
+    <div className="max-w-[1069px] mx-auto px-4 sm:px-8 pt-6 sm:pt-12 pb-[196px] md:pb-[140px]">
       {/* Session Header */}
       <div className="flex flex-col gap-5">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="flex-1 min-w-0">
-            <p className="type-mono text-accent-text mb-2">Active session</p>
+            <h1 className="type-mono text-accent-text mb-2">Active session</h1>
             <input
               type="text"
               value={activeDraft.name}
               onChange={(e) => setActiveDraft((prev) => ({ ...prev, name: e.target.value }))}
               placeholder="Workout name"
               aria-label="Workout name"
-              className="w-full min-h-[44px] type-heading-lg text-ink bg-transparent border-none p-0 focus:outline-none placeholder:text-ink-muted"
+              className="w-full min-h-[46px] type-heading-lg text-ink bg-transparent border-b border-transparent focus:border-key-border rounded-[10px] p-0 placeholder:text-ink-muted"
             />
           </div>
 
@@ -175,7 +253,7 @@ export default function LogPage() {
               value={activeDraft.date}
               onChange={(e) => setActiveDraft((prev) => ({ ...prev, date: e.target.value }))}
               aria-label="Workout date"
-              className="h-[44px] px-4 rounded-[16px] border border-hairline bg-track type-body-sm text-ink tabular-nums"
+              className="h-[44px] px-4 rounded-[14px] border border-key-border bg-track type-body-sm text-ink tabular-nums"
             />
           </div>
         </div>
@@ -183,24 +261,35 @@ export default function LogPage() {
         {/* Action Strip */}
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={handleNewSession} className={actionChip}>
-            <FilePlus2 size={14} strokeWidth={1.7} aria-hidden="true" />
+            <FilePlus2 size={15} strokeWidth={1.7} aria-hidden="true" />
             New
           </button>
 
           {workouts.length > 0 ? (
             <button type="button" onClick={handleRepeatLast} className={actionChip}>
-              <Copy size={14} strokeWidth={1.7} aria-hidden="true" />
+              <Copy size={15} strokeWidth={1.7} aria-hidden="true" />
               Repeat last
             </button>
           ) : null}
 
+          {hasApplicableTargets ? (
+            <button
+              type="button"
+              onClick={handleApplyTargets}
+              className="min-h-[44px] sm:h-[40px] px-4 rounded-full bg-primary-container text-on-primary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-1.5 transition whitespace-nowrap"
+            >
+              <ArrowUpRight size={15} strokeWidth={1.8} aria-hidden="true" />
+              Apply next targets
+            </button>
+          ) : null}
+
           <button type="button" onClick={() => setImportOpen(true)} className={actionChip}>
-            <Upload size={14} strokeWidth={1.7} aria-hidden="true" />
+            <Upload size={15} strokeWidth={1.7} aria-hidden="true" />
             Import
           </button>
 
           <button type="button" onClick={handleExport} className={actionChip}>
-            <Download size={14} strokeWidth={1.7} aria-hidden="true" />
+            <Download size={15} strokeWidth={1.7} aria-hidden="true" />
             Export
           </button>
 
@@ -212,7 +301,7 @@ export default function LogPage() {
                 disabled={driveStatus === "syncing"}
                 className={actionChip}
               >
-                <Cloud size={14} strokeWidth={1.7} aria-hidden="true" />
+                <Cloud size={15} strokeWidth={1.7} aria-hidden="true" />
                 Save to Drive
               </button>
               <button
@@ -229,7 +318,7 @@ export default function LogPage() {
                 className={actionChip}
               >
                 <RefreshCw
-                  size={14}
+                  size={15}
                   strokeWidth={1.7}
                   className={driveStatus === "syncing" ? "animate-spin" : ""}
                   aria-hidden="true"
@@ -243,7 +332,7 @@ export default function LogPage() {
               onClick={() => navigate("/settings")}
               className={actionChip}
             >
-              <Cloud size={14} strokeWidth={1.7} aria-hidden="true" />
+              <Cloud size={15} strokeWidth={1.7} aria-hidden="true" />
               Drive sync (optional)
             </button>
           )}
@@ -278,23 +367,46 @@ export default function LogPage() {
       <section className="mt-8 space-y-4" aria-label="Workout exercises">
         {activeDraft.exercises.length > 0 ? (
           <>
-            {activeDraft.exercises.map((exercise) => (
-              <ExerciseItem
-                key={exercise.id}
-                exercise={exercise}
-                unit={unit}
-                warmupRounding={warmupRounding}
-                exerciseSuggestions={exerciseSuggestions}
-                onUpdate={updateExercise}
-                onDelete={deleteExercise}
-                onSetCompleted={settings.autoStartTimer ? handleSetCompleted : undefined}
-              />
-            ))}
+            {activeDraft.exercises.map((exercise) => {
+              const entry = exerciseRecommendations.get(exercise.id);
+              const savedTarget = exercise.name.trim()
+                ? targetMap.get(normalizeExerciseKey(exercise.name))
+                : undefined;
+              return (
+                <ExerciseItem
+                  key={exercise.id}
+                  exercise={exercise}
+                  unit={unit}
+                  warmupRounding={warmupRounding}
+                  exerciseSuggestions={exerciseSuggestions}
+                  recommendation={entry?.recommendation ?? null}
+                  nextSessionPreview={entry?.preview ?? null}
+                  savedTarget={savedTarget}
+                  onSaveTarget={(target) => {
+                    upsertExerciseTarget(target);
+                    toast({
+                      title: "Target rule saved",
+                      description: `Updated progression settings for ${target.exerciseName}.`,
+                    });
+                  }}
+                  onResetTarget={(name) => {
+                    removeExerciseTarget(name);
+                    toast({
+                      title: "Rule reset",
+                      description: `${name} now uses your global progression defaults.`,
+                    });
+                  }}
+                  onUpdate={updateExercise}
+                  onDelete={deleteExercise}
+                  onSetCompleted={settings.autoStartTimer ? handleSetCompleted : undefined}
+                />
+              );
+            })}
 
             <button
               type="button"
               onClick={addExercise}
-              className="w-full h-[52px] rounded-full border border-dashed border-key-border hover:border-primary bg-track hover:bg-toggle type-button text-ink inline-flex items-center justify-center gap-2 transition-colors"
+              className="w-full h-[52px] rounded-full border border-dashed border-key-border hover:border-primary bg-track hover:bg-toggle active:brightness-95 type-button text-ink inline-flex items-center justify-center gap-2 transition-colors"
             >
               <Plus size={16} strokeWidth={1.8} className="text-accent-text" aria-hidden="true" />
               Add Exercise
@@ -302,18 +414,18 @@ export default function LogPage() {
           </>
         ) : (
           <div className="m3-card px-6 py-12 text-center">
-            <div className="h-12 w-12 rounded-[16px] bg-primary-container text-on-primary-container mx-auto mb-4 inline-flex items-center justify-center">
+            <div className="h-12 w-12 rounded-[14px] bg-primary-container text-on-primary-container mx-auto mb-4 inline-flex items-center justify-center">
               <Dumbbell size={22} strokeWidth={1.7} aria-hidden="true" />
             </div>
             <h2 className="type-title text-ink">No exercises added yet</h2>
-            <p className="type-body-sm text-ink-muted mt-1.5 max-w-[420px] mx-auto">
-              Start logging your session locally — auto-saved to this device with optional Google Drive sync in Settings.
+            <p className="type-body-sm text-ink-muted mt-1.5 max-w-[440px] mx-auto">
+              Log your first exercise to save it on this device. Once a lift is recorded, KineticLog calculates your next target weight from local history or Google Drive sync.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2.5 mt-6">
               <button
                 type="button"
                 onClick={addExercise}
-                className="h-[44px] px-6 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 transition"
+                className="h-[44px] px-6 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition"
               >
                 <Plus size={16} strokeWidth={1.8} aria-hidden="true" />
                 Add your first exercise
@@ -323,7 +435,7 @@ export default function LogPage() {
                 <button
                   type="button"
                   onClick={handleRepeatLast}
-                  className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container type-button-link inline-flex items-center gap-2 hover:brightness-110 transition"
+                  className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container type-button-link inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition"
                 >
                   <Copy size={15} strokeWidth={1.7} aria-hidden="true" />
                   Repeat last
@@ -332,9 +444,9 @@ export default function LogPage() {
                 <button
                   type="button"
                   onClick={handleLoadDemo}
-                  className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container type-button-link inline-flex items-center gap-2 hover:brightness-110 transition"
+                  className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container type-button-link inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition"
                 >
-                  <Sparkles size={15} strokeWidth={1.7} aria-hidden="true" />
+                  <ListPlus size={15} strokeWidth={1.7} aria-hidden="true" />
                   Load demo workouts
                 </button>
               )}
@@ -352,8 +464,8 @@ export default function LogPage() {
           id="workout-notes"
           value={activeDraft.notes ?? ""}
           onChange={(e) => setActiveDraft((prev) => ({ ...prev, notes: e.target.value }))}
-          placeholder="How did the session feel? Sleep, tempo, cues, pain flags..."
-          className="w-full min-h-[100px] p-4 rounded-[16px] border border-hairline bg-surface-low type-body-sm text-ink placeholder:text-ink-muted resize-y"
+          placeholder="Session notes, sleep, tempo, cues, or pain flags..."
+          className="w-full min-h-[100px] p-4 rounded-[14px] border border-key-border bg-surface-low type-body-sm text-ink placeholder:text-ink-muted resize-y focus:border-primary"
         />
       </section>
 

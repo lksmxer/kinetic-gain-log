@@ -45,6 +45,18 @@ export type DeletedRecord = z.infer<typeof deletedRecordSchema>;
 export const warmupRoundingSchema = z.union([z.literal(2.5), z.literal(5)]);
 export type WarmupRounding = z.infer<typeof warmupRoundingSchema>;
 
+export const exerciseTargetSchema = z.object({
+  exerciseName: z.string(),
+  increment: z.number().positive(),
+  repRangeMin: z.number().int().min(1).max(50),
+  repRangeMax: z.number().int().min(1).max(50),
+  targetRir: z.number().min(0).max(5),
+  manualTargetWeight: z.number().positive().optional(),
+  updatedAt: z.string(),
+});
+
+export type ExerciseTarget = z.infer<typeof exerciseTargetSchema>;
+
 export const appSettingsSchema = z.object({
   unit: weightUnitSchema,
   autoSync: z.boolean(),
@@ -54,6 +66,10 @@ export const appSettingsSchema = z.object({
   timerSound: z.boolean().optional(),
   timerHaptics: z.boolean().optional(),
   warmupRounding: warmupRoundingSchema.optional(),
+  progressionIncrement: z.number().positive().optional(),
+  defaultRepRangeMin: z.number().int().min(1).max(50).optional(),
+  defaultRepRangeMax: z.number().int().min(1).max(50).optional(),
+  defaultTargetRir: z.number().min(0).max(5).optional(),
 });
 
 export type AppSettings = z.infer<typeof appSettingsSchema>;
@@ -64,6 +80,7 @@ export const vaultSchema = z.object({
   workouts: z.array(workoutSchema),
   deleted: z.array(deletedRecordSchema).default([]),
   settings: appSettingsSchema.partial().optional(),
+  exerciseTargets: z.array(exerciseTargetSchema).optional(),
 });
 
 export type KineticVault = z.infer<typeof vaultSchema>;
