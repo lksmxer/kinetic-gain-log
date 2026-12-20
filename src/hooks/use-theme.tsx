@@ -66,9 +66,25 @@ export function ThemeProvider({
     const root = window.document.documentElement;
     root.classList.remove("light", "dark");
     root.classList.add(theme);
+    const accent = root.dataset.accent ?? "purple";
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute("content", theme === "dark" ? "#08070c" : "#ffffff");
+      const darkCanvas: Record<string, string> = {
+        purple: "#141218",
+        blue: "#111318",
+        sage: "#11140f",
+        terracotta: "#1a110f",
+      };
+      const lightCanvas: Record<string, string> = {
+        purple: "#fef7ff",
+        blue: "#f9f9ff",
+        sage: "#f7fbf1",
+        terracotta: "#fff8f6",
+      };
+      metaTheme.setAttribute(
+        "content",
+        theme === "dark" ? darkCanvas[accent] ?? "#141218" : lightCanvas[accent] ?? "#fef7ff"
+      );
     }
     try {
       window.localStorage.setItem(storageKey, themePreference);

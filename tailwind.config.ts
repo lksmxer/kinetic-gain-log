@@ -15,12 +15,12 @@ export default {
     },
     extend: {
       fontFamily: {
-        display: ["'Reddit Sans'", "system-ui", "-apple-system", "sans-serif"],
-        sans: ["'Reddit Sans'", "system-ui", "-apple-system", "sans-serif"],
-        mono: ["'JetBrains Mono'", "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
+        display: ["'Plus Jakarta Sans'", "'Roboto Flex'", "system-ui", "-apple-system", "sans-serif"],
+        sans: ["'Roboto Flex'", "'Plus Jakarta Sans'", "system-ui", "-apple-system", "sans-serif"],
+        mono: ["'Roboto Flex'", "'Plus Jakarta Sans'", "system-ui", "-apple-system", "sans-serif"],
       },
       colors: {
-        // Material You (M3) Purple-Black / Purple-White tokens
+        // Material You (M3) dynamic tonal tokens
         canvas: "var(--canvas)",
         "surface-low": "var(--surface-low)",
         track: "var(--surface-track)",
@@ -86,8 +86,8 @@ export default {
         },
       },
       borderRadius: {
-        xs: "5px",
-        sm: "8px",
+        xs: "6px",
+        sm: "10px",
         md: "12px",
         lg: "16px",
         xl: "24px",
@@ -101,8 +101,8 @@ export default {
         "section-lg": "96px",
       },
       boxShadow: {
-        "up-bar": "0 -10px 32px rgba(8, 7, 12, 0.36)",
-        stuck: "0 14px 36px rgba(8, 7, 12, 0.42)",
+        "up-bar": "0 -8px 28px rgba(0, 0, 0, 0.24)",
+        stuck: "0 6px 20px rgba(0, 0, 0, 0.26)",
       },
       keyframes: {
         "accordion-down": {

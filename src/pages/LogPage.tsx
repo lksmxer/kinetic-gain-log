@@ -32,6 +32,8 @@ import {
 import { downloadWorkout } from "@/utils/fileUtils";
 import { useToast } from "@/hooks/use-toast";
 import ExerciseItem from "@/components/ExerciseItem";
+import { ExercisePickerSheet } from "@/components/ExercisePickerSheet";
+import { InlineRestTimerBar } from "@/components/InlineRestTimerBar";
 import ImportDialog from "@/components/ImportDialog";
 import { DriveBrowserDialog } from "@/components/DriveBrowserDialog";
 import { MetricCard } from "@/components/MetricCard";
@@ -60,8 +62,14 @@ export default function LogPage() {
 
   const [importOpen, setImportOpen] = useState(false);
   const [driveBrowserOpen, setDriveBrowserOpen] = useState(false);
+  const [pickerState, setPickerState] = useState<{
+    open: boolean;
+    exerciseId: string | null;
+    currentName: string;
+  }>({ open: false, exerciseId: null, currentName: "" });
 
   const unit = activeDraft.unit ?? settings.unit;
+  const effortScale = settings.effortScale ?? "rir";
   const warmupRounding = settings.warmupRounding ?? 5;
   const summary = useMemo(() => calculateWorkoutSummary(activeDraft), [activeDraft]);
   const exerciseSuggestions = useMemo(() => getUniqueExerciseNames(workouts), [workouts]);
@@ -87,8 +95,10 @@ export default function LogPage() {
         target: savedTarget,
         excludeWorkoutId: activeDraft.id,
       });
-      const hasLoggedSets = ex.sets.some((s) => (s.weight ?? 0) > 0 && s.reps > 0);
-      const preview = hasLoggedSets
+      const hasWorkingSets = ex.sets.some(
+        (s) => !s.isWarmup && (s.weight ?? 0) > 0 && s.reps > 0
+      );
+      const preview = hasWorkingSets
         ? calculateNextWeightRecommendation({
             exerciseName: trimmed,
             workouts,
@@ -111,18 +121,38 @@ export default function LogPage() {
     return false;
   }, [exerciseRecommendations]);
 
-  const addExercise = useCallback(() => {
-    const newExercise: Exercise = {
-      id: uuidv4(),
-      name: "",
-      sets: [],
-      notes: "",
-    };
-    setActiveDraft((prev) => ({
-      ...prev,
-      exercises: [...prev.exercises, newExercise],
-    }));
-  }, [setActiveDraft]);
+  const openAddExercisePicker = useCallback(() => {
+    setPickerState({ open: true, exerciseId: null, currentName: "" });
+  }, []);
+
+  const openEditExercisePicker = useCallback((exerciseId: string, currentName: string) => {
+    setPickerState({ open: true, exerciseId, currentName });
+  }, []);
+
+  const handleSelectExerciseName = useCallback(
+    (selectedName: string) => {
+      if (pickerState.exerciseId === null) {
+        const newExercise: Exercise = {
+          id: uuidv4(),
+          name: selectedName,
+          sets: [],
+          notes: "",
+        };
+        setActiveDraft((prev) => ({
+          ...prev,
+          exercises: [...prev.exercises, newExercise],
+        }));
+      } else {
+        setActiveDraft((prev) => ({
+          ...prev,
+          exercises: prev.exercises.map((ex) =>
+            ex.id === pickerState.exerciseId ? { ...ex, name: selectedName } : ex
+          ),
+        }));
+      }
+    },
+    [pickerState.exerciseId, setActiveDraft]
+  );
 
   const updateExercise = useCallback(
     (updated: Exercise) => {
@@ -170,7 +200,7 @@ export default function LogPage() {
     downloadWorkout(activeDraft);
     toast({
       title: "Workout exported",
-      description: "Downloaded as a portable JSON text file.",
+      description: "Downloaded as a portable JSON file.",
     });
   };
 
@@ -231,65 +261,63 @@ export default function LogPage() {
     "min-h-[44px] sm:h-[40px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-1.5 transition whitespace-nowrap disabled:opacity-40";
 
   return (
-    <div className="max-w-[1069px] mx-auto px-4 sm:px-8 pt-6 sm:pt-12 pb-[196px] md:pb-[140px]">
-      {/* Session Header */}
+    <div className="max-w-[960px] mx-auto px-4 sm:px-8 pt-6 sm:pt-10 pb-[188px] md:pb-[128px]">
       <div className="flex flex-col gap-5">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div className="flex-1 min-w-0">
-            <h1 className="type-mono text-accent-text mb-2">Active session</h1>
+            <h1 className="type-mono text-accent-text mb-1.5">Active session</h1>
             <input
               type="text"
               value={activeDraft.name}
               onChange={(e) => setActiveDraft((prev) => ({ ...prev, name: e.target.value }))}
               placeholder="Workout name"
               aria-label="Workout name"
-              className="w-full min-h-[46px] type-heading-lg text-ink bg-transparent border-b border-transparent focus:border-key-border rounded-[10px] p-0 placeholder:text-ink-muted"
+              className="w-full min-h-[48px] type-heading-lg text-ink bg-transparent rounded-[12px] p-0 placeholder:text-ink-muted"
             />
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <input
-              type="date"
-              value={activeDraft.date}
-              onChange={(e) => setActiveDraft((prev) => ({ ...prev, date: e.target.value }))}
-              aria-label="Workout date"
-              className="h-[44px] px-4 rounded-[14px] border border-key-border bg-track type-body-sm text-ink tabular-nums"
-            />
-          </div>
+          <input
+            type="date"
+            value={activeDraft.date}
+            onChange={(e) => setActiveDraft((prev) => ({ ...prev, date: e.target.value }))}
+            aria-label="Workout date"
+            className="h-[44px] px-4 rounded-[16px] bg-track type-body-sm text-ink tabular-nums shrink-0"
+          />
         </div>
 
-        {/* Action Strip */}
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={handleNewSession} className={actionChip}>
-            <FilePlus2 size={15} strokeWidth={1.7} aria-hidden="true" />
+            <FilePlus2 size={15} strokeWidth={1.8} aria-hidden="true" />
             New
           </button>
 
-          {workouts.length > 0 ? (
-            <button type="button" onClick={handleRepeatLast} className={actionChip}>
-              <Copy size={15} strokeWidth={1.7} aria-hidden="true" />
-              Repeat last
-            </button>
-          ) : null}
+          <button
+            type="button"
+            onClick={handleRepeatLast}
+            disabled={workouts.length === 0}
+            className={actionChip}
+          >
+            <Copy size={15} strokeWidth={1.8} aria-hidden="true" />
+            Repeat last
+          </button>
 
-          {hasApplicableTargets ? (
-            <button
-              type="button"
-              onClick={handleApplyTargets}
-              className="min-h-[44px] sm:h-[40px] px-4 rounded-full bg-primary-container text-on-primary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-1.5 transition whitespace-nowrap"
-            >
-              <ArrowUpRight size={15} strokeWidth={1.8} aria-hidden="true" />
-              Apply next targets
-            </button>
-          ) : null}
+          <button
+            type="button"
+            onClick={handleApplyTargets}
+            disabled={!hasApplicableTargets}
+            className="min-h-[44px] sm:h-[40px] px-4 rounded-full bg-primary-container text-on-primary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-1.5 transition whitespace-nowrap disabled:opacity-40"
+          >
+            <ArrowUpRight size={15} strokeWidth={1.9} aria-hidden="true" />
+            Apply next targets
+          </button>
 
           <button type="button" onClick={() => setImportOpen(true)} className={actionChip}>
-            <Upload size={15} strokeWidth={1.7} aria-hidden="true" />
+            <Upload size={15} strokeWidth={1.8} aria-hidden="true" />
             Import
           </button>
 
           <button type="button" onClick={handleExport} className={actionChip}>
-            <Download size={15} strokeWidth={1.7} aria-hidden="true" />
+            <Download size={15} strokeWidth={1.8} aria-hidden="true" />
             Export
           </button>
 
@@ -298,199 +326,191 @@ export default function LogPage() {
               <button
                 type="button"
                 onClick={handleDriveSave}
-                disabled={driveStatus === "syncing"}
-                className={actionChip}
+                className="min-h-[44px] sm:h-[40px] px-4 rounded-full bg-primary-container text-on-primary-container hover:brightness-110 type-tab inline-flex items-center gap-1.5 transition whitespace-nowrap"
               >
-                <Cloud size={15} strokeWidth={1.7} aria-hidden="true" />
+                <Cloud size={15} strokeWidth={1.8} aria-hidden="true" />
                 Save to Drive
               </button>
               <button
                 type="button"
-                onClick={() => setDriveBrowserOpen(true)}
-                className={actionChip}
-              >
-                Browse Drive
-              </button>
-              <button
-                type="button"
-                onClick={() => syncNow(false)}
-                disabled={driveStatus === "syncing"}
+                onClick={() => syncNow()}
+                aria-label="Sync with Google Drive"
                 className={actionChip}
               >
                 <RefreshCw
-                  size={15}
-                  strokeWidth={1.7}
+                  size={14}
+                  strokeWidth={1.8}
                   className={driveStatus === "syncing" ? "animate-spin" : ""}
                   aria-hidden="true"
                 />
                 Sync
               </button>
+              <button type="button" onClick={() => setDriveBrowserOpen(true)} className={actionChip}>
+                Drive files
+              </button>
             </>
           ) : (
-            <button
-              type="button"
-              onClick={() => navigate("/settings")}
-              className={actionChip}
-            >
-              <Cloud size={15} strokeWidth={1.7} aria-hidden="true" />
+            <button type="button" onClick={() => navigate("/settings")} className={actionChip}>
+              <Cloud size={15} strokeWidth={1.8} aria-hidden="true" />
               Drive sync (optional)
             </button>
           )}
         </div>
       </div>
 
-      {/* Live Metric Cards */}
-      <div className="mt-7 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-        <MetricCard label="Exercises" value={summary.exerciseCount} decimals={0} />
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 my-6">
+        <MetricCard label="Exercises" value={summary.exerciseCount} />
         <MetricCard
-          label="Sets done"
+          label="Working sets"
           value={`${summary.completedSets}/${summary.totalSets}`}
-          sub={`${summary.totalReps} total reps`}
+          sub={`${summary.totalReps} reps`}
         />
         <MetricCard
-          label="Session volume"
-          value={summary.totalVolume}
-          decimals={0}
+          label="Volume"
+          value={Math.round(summary.totalVolume)}
           unit={unit}
         />
         <MetricCard
           label="Top est. 1RM"
-          value={summary.topOneRepMax ?? 0}
-          decimals={1}
-          unit={unit}
+          value={summary.topOneRepMax ? Number(summary.topOneRepMax.toFixed(1)) : 0}
+          decimals={summary.topOneRepMax ? 1 : 0}
+          unit={summary.topOneRepMax ? unit : undefined}
+          sub={summary.topOneRepMaxExercise ?? "Log a working set"}
           tone={summary.topOneRepMax ? "accent" : "default"}
-          sub={summary.topOneRepMaxExercise ?? "Add weight & reps"}
         />
       </div>
 
-      {/* Exercises List */}
-      <section className="mt-8 space-y-4" aria-label="Workout exercises">
-        {activeDraft.exercises.length > 0 ? (
+      <InlineRestTimerBar />
+
+      <div className="mb-6">
+        <textarea
+          value={activeDraft.notes ?? ""}
+          onChange={(e) => setActiveDraft((prev) => ({ ...prev, notes: e.target.value }))}
+          placeholder="Session notes (sleep, pain, cues, PRs)..."
+          aria-label="Session notes"
+          rows={2}
+          className="w-full rounded-[16px] bg-track px-4 py-3 type-body-sm text-ink placeholder:text-ink-muted focus:ring-2 focus:ring-primary resize-y"
+        />
+      </div>
+
+      <div className="space-y-4">
+        {activeDraft.exercises.length === 0 ? (
+          <div className="m3-card px-6 py-12 text-center">
+            <div className="w-14 h-14 mx-auto mb-4 rounded-[20px] bg-primary-container text-on-primary-container inline-flex items-center justify-center">
+              <Dumbbell size={24} strokeWidth={1.8} aria-hidden="true" />
+            </div>
+            <h2 className="type-title text-ink">No exercises added yet</h2>
+            <p className="type-body-sm text-ink-muted mt-1.5 max-w-[420px] mx-auto">
+              Pick an exercise from the searchable sheet, repeat your last session, or load the
+              6-session sample block to inspect live targets and charts.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2.5 mt-6">
+              <button
+                type="button"
+                onClick={openAddExercisePicker}
+                className="h-[44px] px-6 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 transition"
+              >
+                <Plus size={16} strokeWidth={2} aria-hidden="true" />
+                Add Exercise
+              </button>
+              {workouts.length === 0 ? (
+                <button
+                  type="button"
+                  onClick={handleLoadDemo}
+                  className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 type-tab inline-flex items-center gap-2 transition"
+                >
+                  <ListPlus size={15} strokeWidth={1.8} aria-hidden="true" />
+                  Load 6-session demo
+                </button>
+              ) : null}
+            </div>
+          </div>
+        ) : (
           <>
             {activeDraft.exercises.map((exercise) => {
-              const entry = exerciseRecommendations.get(exercise.id);
-              const savedTarget = exercise.name.trim()
-                ? targetMap.get(normalizeExerciseKey(exercise.name))
+              const trimmed = exercise.name.trim();
+              const recBundle = exerciseRecommendations.get(exercise.id);
+              const savedTarget = trimmed
+                ? targetMap.get(normalizeExerciseKey(trimmed))
                 : undefined;
+
               return (
                 <ExerciseItem
                   key={exercise.id}
                   exercise={exercise}
                   unit={unit}
+                  effortScale={effortScale}
                   warmupRounding={warmupRounding}
-                  exerciseSuggestions={exerciseSuggestions}
-                  recommendation={entry?.recommendation ?? null}
-                  nextSessionPreview={entry?.preview ?? null}
+                  recommendation={recBundle?.recommendation ?? null}
+                  nextSessionPreview={recBundle?.preview ?? null}
                   savedTarget={savedTarget}
-                  onSaveTarget={(target) => {
-                    upsertExerciseTarget(target);
-                    toast({
-                      title: "Target rule saved",
-                      description: `Updated progression settings for ${target.exerciseName}.`,
-                    });
-                  }}
-                  onResetTarget={(name) => {
-                    removeExerciseTarget(name);
-                    toast({
-                      title: "Rule reset",
-                      description: `${name} now uses your global progression defaults.`,
-                    });
-                  }}
+                  onRequestPicker={openEditExercisePicker}
+                  onSaveTarget={upsertExerciseTarget}
+                  onResetTarget={removeExerciseTarget}
                   onUpdate={updateExercise}
                   onDelete={deleteExercise}
-                  onSetCompleted={settings.autoStartTimer ? handleSetCompleted : undefined}
+                  onSetCompleted={handleSetCompleted}
                 />
               );
             })}
 
-            <button
-              type="button"
-              onClick={addExercise}
-              className="w-full h-[52px] rounded-full border border-dashed border-key-border hover:border-primary bg-track hover:bg-toggle active:brightness-95 type-button text-ink inline-flex items-center justify-center gap-2 transition-colors"
-            >
-              <Plus size={16} strokeWidth={1.8} className="text-accent-text" aria-hidden="true" />
-              Add Exercise
-            </button>
-          </>
-        ) : (
-          <div className="m3-card px-6 py-12 text-center">
-            <div className="h-12 w-12 rounded-[14px] bg-primary-container text-on-primary-container mx-auto mb-4 inline-flex items-center justify-center">
-              <Dumbbell size={22} strokeWidth={1.7} aria-hidden="true" />
-            </div>
-            <h2 className="type-title text-ink">No exercises added yet</h2>
-            <p className="type-body-sm text-ink-muted mt-1.5 max-w-[440px] mx-auto">
-              Log your first exercise to save it on this device. Once a lift is recorded, KineticLog calculates your next target weight from local history or Google Drive sync.
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-2.5 mt-6">
+            <div className="pt-2 flex justify-center">
               <button
                 type="button"
-                onClick={addExercise}
-                className="h-[44px] px-6 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition"
+                onClick={openAddExercisePicker}
+                className="h-[48px] px-6 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 type-button-link inline-flex items-center gap-2 transition"
               >
-                <Plus size={16} strokeWidth={1.8} aria-hidden="true" />
-                Add your first exercise
+                <Plus size={16} strokeWidth={2} aria-hidden="true" />
+                Add Exercise
               </button>
-
-              {workouts.length > 0 ? (
-                <button
-                  type="button"
-                  onClick={handleRepeatLast}
-                  className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container type-button-link inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition"
-                >
-                  <Copy size={15} strokeWidth={1.7} aria-hidden="true" />
-                  Repeat last
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleLoadDemo}
-                  className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container type-button-link inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition"
-                >
-                  <ListPlus size={15} strokeWidth={1.7} aria-hidden="true" />
-                  Load demo workouts
-                </button>
-              )}
             </div>
-          </div>
+          </>
         )}
-      </section>
-
-      {/* Workout Notes */}
-      <section className="mt-8 m3-card p-5 sm:p-6">
-        <label htmlFor="workout-notes" className="type-mono text-ink-eyebrow block mb-2.5">
-          Workout notes
-        </label>
-        <textarea
-          id="workout-notes"
-          value={activeDraft.notes ?? ""}
-          onChange={(e) => setActiveDraft((prev) => ({ ...prev, notes: e.target.value }))}
-          placeholder="Session notes, sleep, tempo, cues, or pain flags..."
-          className="w-full min-h-[100px] p-4 rounded-[14px] border border-key-border bg-surface-low type-body-sm text-ink placeholder:text-ink-muted resize-y focus:border-primary"
-        />
-      </section>
+      </div>
 
       <BottomActionBar
-        title={activeDraft.name || "Untitled Workout"}
-        subline={`${summary.exerciseCount} exercise${summary.exerciseCount === 1 ? "" : "s"} · ${summary.completedSets}/${summary.totalSets} sets · ${summary.totalVolume.toLocaleString()} ${unit}`}
-        ghostLabel={timerRunning ? `Timer ${formatTimerSeconds(secondsLeft)}` : "Rest timer"}
-        ghostIcon={<TimerIcon size={16} strokeWidth={1.7} aria-hidden="true" />}
-        onGhost={() => navigate("/timer")}
+        title={activeDraft.name || "Active session"}
+        subline={`${summary.exerciseCount} exercises · ${summary.completedSets}/${summary.totalSets} sets · ${summary.totalVolume.toLocaleString()} ${unit}`}
+        ghostLabel={timerRunning ? `Rest ${formatTimerSeconds(secondsLeft)}` : "Rest timer"}
+        ghostIcon={<TimerIcon size={15} strokeWidth={1.8} aria-hidden="true" />}
+        onGhost={() => {
+          if (!timerRunning) startDefault();
+          navigate("/timer");
+        }}
         primaryLabel="Save workout"
-        primaryIcon={<Save size={16} strokeWidth={1.8} aria-hidden="true" />}
+        primaryIcon={<Save size={15} strokeWidth={1.8} aria-hidden="true" />}
         onPrimary={handleSave}
+      />
+
+      <ExercisePickerSheet
+        open={pickerState.open}
+        onOpenChange={(open) => setPickerState((prev) => ({ ...prev, open }))}
+        recentExercises={exerciseSuggestions}
+        currentName={pickerState.currentName}
+        title={pickerState.exerciseId === null ? "Add exercise" : "Change exercise"}
+        onSelect={handleSelectExerciseName}
       />
 
       <ImportDialog
         open={importOpen}
         onOpenChange={setImportOpen}
-        onImportWorkout={importSingleWorkout}
-        onImportVault={applyVaultImport}
+        onImportWorkout={(w, mode) => {
+          importSingleWorkout(w, mode);
+          toast({
+            title: mode === "save" ? "Workout saved" : "Workout opened",
+            description: `${w.name} loaded into your session.`,
+          });
+        }}
+        onImportVault={(vault, mode) => {
+          applyVaultImport(vault, mode);
+          toast({
+            title: mode === "replace" ? "Backup restored" : "Backup merged",
+            description: `${vault.workouts.length} workouts processed.`,
+          });
+        }}
       />
 
-      <DriveBrowserDialog
-        open={driveBrowserOpen}
-        onOpenChange={setDriveBrowserOpen}
-      />
+      <DriveBrowserDialog open={driveBrowserOpen} onOpenChange={setDriveBrowserOpen} />
     </div>
   );
 }

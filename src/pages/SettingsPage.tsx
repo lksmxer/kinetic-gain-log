@@ -46,14 +46,28 @@ import { SectionHeader } from "@/components/SectionHeader";
 import { DriveBrowserDialog } from "@/components/DriveBrowserDialog";
 import { BrandMark } from "@/components/BrandMark";
 import { useToast } from "@/hooks/use-toast";
-import type { KineticVault, Workout } from "@/models/workout";
+import type { AccentTheme, KineticVault, Workout } from "@/models/workout";
 
 type SettingsSection = "all" | "appearance" | "training" | "sync" | "data" | "about";
 
 const RELEASES_URL = "https://github.com/lksmxer/kinetic-gain-log/releases";
 const REPO_URL = "https://github.com/lksmxer/kinetic-gain-log";
-const APP_VERSION = "2.3.0";
+const APP_VERSION = "3.0.0";
 const HOSTED_OAUTH_ORIGIN = "https://lksmxer.github.io";
+
+const ACCENT_PRESETS: {
+  id: AccentTheme;
+  label: string;
+  darkSwatch: string;
+  lightSwatch: string;
+  darkBg: string;
+  lightBg: string;
+}[] = [
+  { id: "purple", label: "Purple", darkSwatch: "#d0bcff", lightSwatch: "#6750a4", darkBg: "#4f378b", lightBg: "#eaddff" },
+  { id: "blue", label: "Pixel Blue", darkSwatch: "#aac7ff", lightSwatch: "#415f91", darkBg: "#284777", lightBg: "#d6e3ff" },
+  { id: "sage", label: "Sage Green", darkSwatch: "#a3d398", lightSwatch: "#3c6939", darkBg: "#255025", lightBg: "#bef0b2" },
+  { id: "terracotta", label: "Terracotta", darkSwatch: "#ffb5a0", lightSwatch: "#8f4c38", darkBg: "#723523", lightBg: "#ffdbd1" },
+];
 
 const SECTION_ITEMS: { id: SettingsSection; label: string; icon: typeof Palette }[] = [
   { id: "all", label: "All", icon: SlidersHorizontal },
@@ -255,7 +269,7 @@ export default function SettingsPage() {
         <span
           className={`flex items-center justify-center rounded-full transition-all ${
             checked
-              ? "h-[24px] w-[24px] bg-white text-[#4c1d95] translate-x-[22px]"
+              ? "h-[24px] w-[24px] bg-on-primary text-primary translate-x-[22px]"
               : "h-[16px] w-[16px] bg-ink-inactive translate-x-[6px]"
           }`}
         >
@@ -315,47 +329,50 @@ export default function SettingsPage() {
     {
       id: "dark",
       title: "Dark",
-      subtitle: "Purple & black",
+      subtitle: "Tonal charcoal",
       icon: Moon,
-      bgClass: "bg-[#08070c]",
-      surfaceClass: "bg-[#151122] border-[#2e2447]",
-      barClass: "bg-[#9333ea]",
-      lineClass: "bg-[#c084fc]",
+      bgClass: "bg-[#141218]",
+      surfaceClass: "bg-[#211f26]",
+      barClass: "bg-[#d0bcff]",
+      lineClass: "bg-[#cac4d0]",
     },
     {
       id: "light",
       title: "Light",
-      subtitle: "Purple & white",
+      subtitle: "Soft tonal white",
       icon: Sun,
-      bgClass: "bg-[#ffffff]",
-      surfaceClass: "bg-[#f4effc] border-[#dfd6f5]",
-      barClass: "bg-[#6d28d9]",
-      lineClass: "bg-[#7c3aed]",
+      bgClass: "bg-[#fef7ff]",
+      surfaceClass: "bg-[#ece6f0]",
+      barClass: "bg-[#6750a4]",
+      lineClass: "bg-[#49454f]",
     },
     {
       id: "system",
       title: "System",
       subtitle: "Matches device",
       icon: Monitor,
-      bgClass: "bg-gradient-to-br from-[#08070c] from-50% to-[#ffffff] to-50%",
-      surfaceClass: "bg-[#321f5e] border-[#7c3aed]",
-      barClass: "bg-[#7c3aed]",
-      lineClass: "bg-[#c084fc]",
+      bgClass: "bg-gradient-to-br from-[#141218] from-50% to-[#fef7ff] to-50%",
+      surfaceClass: "bg-[#4f378b]",
+      barClass: "bg-[#d0bcff]",
+      lineClass: "bg-[#eaddff]",
     },
   ];
 
+  const activeAccent = settings.accentTheme ?? "purple";
+  const effortScale = settings.effortScale ?? "rir";
+  const smartPresets = settings.useSmartLiftPresets !== false;
+
   return (
-    <div className="max-w-[700px] mx-auto px-4 sm:px-8 pt-8 sm:pt-14 pb-[116px] md:pb-24">
+    <div className="max-w-[760px] mx-auto px-4 sm:px-8 pt-6 sm:pt-12 pb-[128px] md:pb-24">
       <SectionHeader
         eyebrow="Settings"
         title="Your preferences, your data."
-        intro="Material You themes, weight progression defaults, optional Google Drive sync, backups, and APK info."
+        intro="Material You color themes, effort slider scale, progression defaults, Drive sync, backups, and APK info."
       />
 
-      {/* Centered horizontal M3 filter pill chips */}
       <nav
         aria-label="Settings categories"
-        className="mt-8 flex items-center sm:flex-wrap sm:justify-center gap-2 overflow-x-auto sm:overflow-visible no-scrollbar pb-1"
+        className="mt-7 flex items-center sm:flex-wrap gap-2 overflow-x-auto sm:overflow-visible no-scrollbar pb-1"
       >
         {SECTION_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -365,28 +382,32 @@ export default function SettingsPage() {
               key={item.id}
               type="button"
               onClick={() => setSection(item.id)}
-              className={`shrink-0 h-[44px] sm:h-[40px] px-4 sm:px-3.5 rounded-full border type-tab inline-flex items-center gap-1.5 transition-colors whitespace-nowrap active:brightness-95 ${
+              aria-pressed={active}
+              className={`shrink-0 h-[44px] sm:h-[40px] px-4 sm:px-3.5 rounded-full type-tab inline-flex items-center gap-1.5 transition-colors whitespace-nowrap active:brightness-95 ${
                 active
-                  ? "bg-primary-container border-primary text-on-primary-container font-semibold"
-                  : "border-key-border bg-track text-ink-inactive hover:text-ink hover:bg-toggle"
+                  ? "bg-secondary-container text-on-secondary-container font-semibold"
+                  : "bg-track text-ink-inactive hover:text-ink hover:bg-toggle"
               }`}
             >
-              <Icon size={14} strokeWidth={1.8} aria-hidden="true" />
+              {active ? (
+                <Check size={14} strokeWidth={2.5} aria-hidden="true" />
+              ) : (
+                <Icon size={14} strokeWidth={1.8} aria-hidden="true" />
+              )}
               {item.label}
             </button>
           );
         })}
       </nav>
 
-      <div className="mt-8 space-y-6">
-        {/* APPEARANCE */}
+      <div className="mt-7 space-y-5">
         {showSection("appearance") ? (
-          <section className="m3-card p-5 sm:p-6">
-            <div className="mb-5">
+          <section className="m3-card p-5 sm:p-6 space-y-6">
+            <div>
               <p className="type-mono text-ink-eyebrow">Appearance</p>
-              <h2 className="type-title text-ink mt-1">Theme palette</h2>
+              <h2 className="type-title text-ink mt-1">Mode and Material You color</h2>
               <p className="type-body-sm text-ink-muted mt-1">
-                Switch between purple-black dark mode, purple-white light mode, or follow your device setting.
+                Pick dark, light, or device mode and choose a tonal Material 3 accent palette.
               </p>
             </div>
 
@@ -400,15 +421,14 @@ export default function SettingsPage() {
                     type="button"
                     onClick={() => setTheme(card.id)}
                     aria-pressed={active}
-                    className={`rounded-[20px] border p-3.5 text-left transition-colors ${
+                    className={`rounded-[20px] p-3.5 text-left transition-colors ${
                       active
-                        ? "bg-primary-container border-primary text-on-primary-container"
-                        : "border-hairline bg-surface-low hover:bg-toggle text-ink"
+                        ? "bg-primary-container text-on-primary-container"
+                        : "bg-surface-low hover:bg-toggle text-ink"
                     }`}
                   >
-                    {/* Miniature live theme preview swatch */}
                     <div
-                      className={`h-[68px] w-full rounded-[14px] border border-hairline p-2 flex flex-col justify-between ${card.bgClass}`}
+                      className={`h-[64px] w-full rounded-[14px] p-2 flex flex-col justify-between ${card.bgClass}`}
                       aria-hidden="true"
                     >
                       <div className="flex items-center justify-between">
@@ -416,7 +436,7 @@ export default function SettingsPage() {
                         <span className={`h-3 w-3 rounded-full ${card.barClass}`} />
                       </div>
                       <div
-                        className={`rounded-[10px] border px-2 py-1.5 flex items-center justify-between ${card.surfaceClass}`}
+                        className={`rounded-[10px] px-2 py-1.5 flex items-center justify-between ${card.surfaceClass}`}
                       >
                         <span className={`h-1.5 w-12 rounded-full opacity-80 ${card.lineClass}`} />
                         <span className={`h-2 w-5 rounded-full ${card.barClass}`} />
@@ -431,7 +451,7 @@ export default function SettingsPage() {
                         </p>
                         <p
                           className={`type-key mt-0.5 ${
-                            active ? "text-on-primary-container opacity-80" : "text-ink-muted"
+                            active ? "text-on-primary-container opacity-85" : "text-ink-muted"
                           }`}
                         >
                           {card.subtitle}
@@ -447,10 +467,44 @@ export default function SettingsPage() {
                 );
               })}
             </div>
+
+            <div className="pt-4 border-t border-hairline space-y-3">
+              <p className="type-subtitle text-ink">Color theme</p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {ACCENT_PRESETS.map((preset) => {
+                  const active = activeAccent === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => updateSettings({ accentTheme: preset.id })}
+                      aria-pressed={active}
+                      className={`h-[48px] px-3 rounded-[16px] inline-flex items-center gap-2.5 type-tab transition-colors ${
+                        active
+                          ? "bg-secondary-container text-on-secondary-container font-semibold"
+                          : "bg-surface-low text-ink-inactive hover:text-ink hover:bg-toggle"
+                      }`}
+                    >
+                      <span
+                        className="w-5 h-5 rounded-full inline-flex items-center justify-center shrink-0"
+                        style={{
+                          background: `linear-gradient(135deg, ${preset.darkSwatch} 50%, ${preset.lightSwatch} 50%)`,
+                        }}
+                        aria-hidden="true"
+                      >
+                        {active ? (
+                          <Check size={11} strokeWidth={3} className="text-white drop-shadow" />
+                        ) : null}
+                      </span>
+                      <span className="truncate">{preset.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </section>
         ) : null}
 
-        {/* TRAINING & TIMER PREFERENCES */}
         {showSection("training") ? (
           <section className="m3-card px-5 sm:px-6 divide-y divide-hairline">
             <div className="py-5">
@@ -463,15 +517,16 @@ export default function SettingsPage() {
                 <p className="type-subtitle text-ink">Weight unit</p>
                 <p className="type-body-sm text-ink-muted">Default display unit for new sessions and charts.</p>
               </div>
-              <div className="inline-flex rounded-full bg-surface-low border border-hairline p-1 shrink-0 self-start sm:self-auto">
+              <div className="inline-flex rounded-full bg-surface-low p-1 shrink-0 self-start sm:self-auto">
                 {(["kg", "lb"] as const).map((unitOpt) => (
                   <button
                     key={unitOpt}
                     type="button"
                     onClick={() => updateSettings({ unit: unitOpt })}
-                    className={`h-[44px] sm:h-[40px] px-4 rounded-full type-tab uppercase transition-colors active:brightness-95 ${
+                    aria-pressed={settings.unit === unitOpt}
+                    className={`h-[44px] sm:h-[40px] px-4 rounded-full type-tab transition-colors active:brightness-95 ${
                       settings.unit === unitOpt
-                        ? "bg-primary text-on-primary"
+                        ? "bg-primary text-on-primary font-semibold"
                         : "text-ink-inactive hover:text-ink"
                     }`}
                   >
@@ -483,18 +538,43 @@ export default function SettingsPage() {
 
             <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
+                <p className="type-subtitle text-ink">Effort slider scale</p>
+                <p className="type-body-sm text-ink-muted">Choose RIR (0 to 5) or RPE (5 to 10) for the single slider per set.</p>
+              </div>
+              <div className="inline-flex rounded-full bg-surface-low p-1 shrink-0 self-start sm:self-auto">
+                {(["rir", "rpe"] as const).map((scale) => (
+                  <button
+                    key={scale}
+                    type="button"
+                    onClick={() => updateSettings({ effortScale: scale })}
+                    aria-pressed={effortScale === scale}
+                    className={`h-[44px] sm:h-[40px] px-4 rounded-full type-tab uppercase transition-colors active:brightness-95 ${
+                      effortScale === scale
+                        ? "bg-primary text-on-primary font-semibold"
+                        : "text-ink-inactive hover:text-ink"
+                    }`}
+                  >
+                    {scale}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
                 <p className="type-subtitle text-ink">Warm-up plate rounding</p>
                 <p className="type-body-sm text-ink-muted">Round calculated 40/60/80/90% warm-up sets.</p>
               </div>
-              <div className="inline-flex rounded-full bg-surface-low border border-hairline p-1 shrink-0 self-start sm:self-auto">
+              <div className="inline-flex rounded-full bg-surface-low p-1 shrink-0 self-start sm:self-auto">
                 {([2.5, 5] as const).map((step) => (
                   <button
                     key={step}
                     type="button"
                     onClick={() => updateSettings({ warmupRounding: step })}
+                    aria-pressed={warmupRounding === step}
                     className={`h-[44px] sm:h-[40px] px-4 rounded-full type-tab tabular-nums transition-colors active:brightness-95 ${
                       warmupRounding === step
-                        ? "bg-primary text-on-primary"
+                        ? "bg-primary text-on-primary font-semibold"
                         : "text-ink-inactive hover:text-ink"
                     }`}
                   >
@@ -504,26 +584,40 @@ export default function SettingsPage() {
               </div>
             </div>
 
+            <div className="py-4 flex items-center justify-between gap-4">
+              <div>
+                <p className="type-subtitle text-ink">Smart lift-type presets</p>
+                <p className="type-body-sm text-ink-muted">
+                  Use larger steps for lower compounds, smaller steps and higher reps for isolations, and 6 to 10 reps for dumbbells.
+                </p>
+              </div>
+              {renderM3Switch(
+                smartPresets,
+                () => updateSettings({ useSmartLiftPresets: !smartPresets }),
+                "Toggle smart lift-type presets"
+              )}
+            </div>
+
             <div className="py-5 space-y-4">
               <div>
                 <p className="type-subtitle text-ink">Next-workout weight progression</p>
                 <p className="type-body-sm text-ink-muted">
-                  Global defaults used by double progression and RIR autoregulation. You can override any lift inside Log or Progress.
+                  Fallback defaults used alongside automatic model selection (Linear, Double Progression, Top-Set RIR). Override any lift inside Log or Progress.
                 </p>
               </div>
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <span className="type-body-sm text-ink-soft">Default weight step</span>
+                <span className="type-body-sm text-ink-soft">Fallback weight step</span>
                 <div className="inline-flex flex-wrap gap-1.5">
                   {stepChoices.map((step) => (
                     <button
                       key={step}
                       type="button"
                       onClick={() => updateSettings({ progressionIncrement: step })}
-                      className={`h-[44px] sm:h-[40px] px-4 rounded-full border type-key tabular-nums transition-colors active:brightness-95 ${
+                      className={`h-[44px] sm:h-[40px] px-4 rounded-full type-key tabular-nums transition-colors active:brightness-95 ${
                         progDefaults.increment === step
-                          ? "bg-primary text-on-primary border-primary"
-                          : "border-key-border bg-surface-low text-ink-inactive hover:text-ink"
+                          ? "bg-primary text-on-primary font-semibold"
+                          : "bg-surface-low text-ink-inactive hover:text-ink hover:bg-toggle"
                       }`}
                     >
                       {step} {settings.unit}
@@ -705,7 +799,7 @@ export default function SettingsPage() {
             </div>
 
             <p className="type-body-sm text-ink-muted mt-3">
-              Uses least-privilege <code className="font-mono text-accent-text text-xs">drive.file</code> access to store{" "}
+              Uses least-privilege <code className="font-medium text-accent-text text-xs">drive.file</code> access to store{" "}
               <span className="text-ink">KineticLog/kinetic-log-vault.json</span> (workouts, deletion records, and per-exercise weight target rules) in your own Google Drive. Tokens stay in memory only and are never saved to browser storage.
             </p>
 
@@ -850,7 +944,7 @@ export default function SettingsPage() {
                         value={clientIdDraft}
                         onChange={(e) => setClientIdDraft(e.target.value)}
                         placeholder="123456789-abc.apps.googleusercontent.com"
-                        className="w-full sm:flex-1 h-[44px] shrink-0 px-4 rounded-[14px] border border-key-border bg-track type-body-sm font-mono text-ink placeholder:text-ink-muted focus:border-primary"
+                        className="w-full sm:flex-1 h-[44px] shrink-0 px-4 rounded-[14px] border border-key-border bg-track type-body-sm font-medium text-ink placeholder:text-ink-muted focus:border-primary"
                       />
                       <button
                         type="button"
@@ -869,7 +963,7 @@ export default function SettingsPage() {
                         <li>
                           Add authorized JavaScript origin:
                           <div className="mt-2 flex flex-wrap items-center gap-2">
-                            <code className="font-mono text-xs text-ink bg-track border border-hairline px-3 py-2 rounded-[10px] break-all">
+                            <code className="font-medium text-xs text-ink bg-track border border-hairline px-3 py-2 rounded-[10px] break-all">
                               {origin}
                             </code>
                             <button
@@ -1158,7 +1252,7 @@ export default function SettingsPage() {
             </div>
 
             <p className="type-body-sm text-ink-muted">
-              All workouts, target rules, drafts, and settings stay in this device&apos;s <code className="font-mono text-xs text-ink">localStorage</code> unless you connect Google Drive. Android APKs are built automatically with R8 resource shrinking, cleartext disabled, minimal <code className="font-mono text-xs text-ink">INTERNET</code> permission, and SLSA build provenance.
+              All workouts, target rules, drafts, and settings stay in this device&apos;s <code className="font-medium text-xs text-ink">localStorage</code> unless you connect Google Drive. Android APKs are built automatically with R8 resource shrinking, cleartext disabled, minimal <code className="font-medium text-xs text-ink">INTERNET</code> permission, and SLSA build provenance.
             </p>
 
             <p className="type-body-sm text-ink-muted">

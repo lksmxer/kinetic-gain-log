@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState, memo } from "react";
 import type {
+  EffortScale,
   Exercise,
   ExerciseTarget,
+  ProgressionModel,
   Set as WorkoutSet,
   WeightUnit,
 } from "@/models/workout";
@@ -13,70 +15,64 @@ import {
   ChevronDown,
   ChevronUp,
   Equal,
+  Flame,
   Minus,
   Plus,
+  Search,
   SlidersHorizontal,
-  Thermometer,
   Trash2,
+  X,
 } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
 import { cn } from "@/lib/utils";
 import { calculateOneRepMax, generateWarmupSets } from "@/utils/workoutCalculations";
-import type { NextWeightRecommendation, ProgressionAction } from "@/utils/progressionEngine";
+import {
+  formatProgressionModelLabel,
+  type NextWeightRecommendation,
+  type ProgressionAction,
+} from "@/utils/progressionEngine";
 
-const STANDARD_EXERCISES = [
-  "Back Squat",
-  "Front Squat",
-  "Bench Press",
-  "Incline Barbell Press",
-  "Incline Dumbbell Press",
-  "Overhead Press",
-  "Deadlift",
-  "Romanian Deadlift",
-  "Barbell Row",
-  "Pendlay Row",
-  "Weighted Pull-Up",
-  "Pull-Up",
-  "Lat Pulldown",
-  "Dumbbell Lateral Raise",
-  "Dip",
-  "Bulgarian Split Squat",
-  "Leg Press",
-  "Hip Thrust",
-  "Barbell Curl",
-  "Triceps Pushdown",
+const MODEL_OPTIONS: { id: ProgressionModel; label: string }[] = [
+  { id: "auto", label: "Auto" },
+  { id: "double", label: "Double" },
+  { id: "top_set_rir", label: "Top-Set RIR" },
+  { id: "linear", label: "Linear" },
 ];
+
+function formatCompact(n: number): string {
+  return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100);
+}
 
 function getActionMeta(action: ProgressionAction, deltaWeight: number, unit: WeightUnit) {
   switch (action) {
     case "increase":
       return {
-        label: `+${deltaWeight} ${unit} Increase`,
-        colorClass: "text-positive border-positive",
+        label: `+${formatCompact(deltaWeight)} ${unit} Increase`,
+        colorClass: "text-positive bg-surface-track",
         Icon: ArrowUpRight,
       };
     case "deload":
       return {
-        label: `${deltaWeight} ${unit} Deload`,
-        colorClass: "text-warning border-warning",
+        label: `${formatCompact(deltaWeight)} ${unit} Deload`,
+        colorClass: "text-warning bg-surface-track",
         Icon: ArrowDownRight,
       };
     case "custom":
       return {
         label: "Pinned target",
-        colorClass: "text-accent-text border-primary",
+        colorClass: "text-accent-text bg-surface-track",
         Icon: SlidersHorizontal,
       };
     case "hold":
       return {
         label: "Hold and add reps",
-        colorClass: "text-ink-soft border-key-border",
+        colorClass: "text-ink-soft bg-surface-track",
         Icon: Equal,
       };
     default:
       return {
         label: "Needs 1 session",
-        colorClass: "text-ink-muted border-hairline",
+        colorClass: "text-ink-muted bg-surface-track",
         Icon: Equal,
       };
   }
@@ -85,11 +81,12 @@ function getActionMeta(action: ProgressionAction, deltaWeight: number, unit: Wei
 interface ExerciseItemProps {
   exercise: Exercise;
   unit: WeightUnit;
+  effortScale?: EffortScale;
   warmupRounding?: number;
-  exerciseSuggestions?: string[];
   recommendation?: NextWeightRecommendation | null;
   nextSessionPreview?: NextWeightRecommendation | null;
   savedTarget?: ExerciseTarget;
+  onRequestPicker: (exerciseId: string, currentName: string) => void;
   onSaveTarget?: (target: Omit<ExerciseTarget, "updatedAt">) => void;
   onResetTarget?: (exerciseName: string) => void;
   onUpdate: (exercise: Exercise) => void;
@@ -101,11 +98,12 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
   ({
     exercise,
     unit,
+    effortScale = "rir",
     warmupRounding = 5,
-    exerciseSuggestions = [],
     recommendation = null,
     nextSessionPreview = null,
     savedTarget,
+    onRequestPicker,
     onSaveTarget,
     onResetTarget,
     onUpdate,
@@ -116,9 +114,10 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
     const [showWarmupSets, setShowWarmupSets] = useState(false);
     const [showRuleEditor, setShowRuleEditor] = useState(false);
 
-    const [stepDraft, setStepDraft] = useState<string>(
-      String(savedTarget?.increment ?? recommendation?.increment ?? (unit === "lb" ? 5 : 2.5))
-    );
+    const activeIncrement =
+      savedTarget?.increment ?? recommendation?.increment ?? (unit === "lb" ? 5 : 2.5);
+
+    const [stepDraft, setStepDraft] = useState<string>(String(activeIncrement));
     const [minRepsDraft, setMinRepsDraft] = useState<string>(
       String(savedTarget?.repRangeMin ?? recommendation?.targetRepsMin ?? 5)
     );
@@ -131,50 +130,42 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
     const [manualWeightDraft, setManualWeightDraft] = useState<string>(
       savedTarget?.manualTargetWeight ? String(savedTarget.manualTargetWeight) : ""
     );
+    const [modelDraft, setModelDraft] = useState<ProgressionModel>(
+      savedTarget?.progressionModel ?? "auto"
+    );
 
     useEffect(() => {
       if (!showRuleEditor) {
-        setStepDraft(
-          String(savedTarget?.increment ?? recommendation?.increment ?? (unit === "lb" ? 5 : 2.5))
-        );
+        setStepDraft(String(activeIncrement));
         setMinRepsDraft(String(savedTarget?.repRangeMin ?? recommendation?.targetRepsMin ?? 5));
         setMaxRepsDraft(String(savedTarget?.repRangeMax ?? recommendation?.targetRepsMax ?? 8));
         setTargetRirDraft(String(savedTarget?.targetRir ?? recommendation?.targetRir ?? 2));
         setManualWeightDraft(
           savedTarget?.manualTargetWeight ? String(savedTarget.manualTargetWeight) : ""
         );
+        setModelDraft(savedTarget?.progressionModel ?? "auto");
       }
-    }, [showRuleEditor, savedTarget, recommendation, unit]);
-
-    const datalistId = `exercise-options-${exercise.id}`;
-
-    const suggestions = useMemo(() => {
-      const merged = new Map<string, string>();
-      for (const name of [...STANDARD_EXERCISES, ...exerciseSuggestions]) {
-        const trimmed = name.trim();
-        if (trimmed) merged.set(trimmed.toLowerCase(), trimmed);
-      }
-      return Array.from(merged.values()).sort((a, b) => a.localeCompare(b));
-    }, [exerciseSuggestions]);
-
-    const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-      onUpdate({ ...exercise, name: e.target.value });
-    };
+    }, [showRuleEditor, savedTarget, recommendation, activeIncrement]);
 
     const handleNotesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       onUpdate({ ...exercise, notes: e.target.value });
     };
 
-    const addSet = () => {
-      const previous = exercise.sets[exercise.sets.length - 1];
-      const defaultWeight =
-        previous?.weight && previous.weight > 0
-          ? previous.weight
-          : recommendation?.recommendedWeight ?? 0;
-      const defaultReps =
-        previous?.reps && previous.reps > 0
-          ? previous.reps
-          : recommendation?.suggestedReps ?? 0;
+    const addSet = (asWarmup = false) => {
+      const workingSets = exercise.sets.filter((s) => !s.isWarmup);
+      const previous = asWarmup
+        ? exercise.sets[exercise.sets.length - 1]
+        : workingSets[workingSets.length - 1] ?? exercise.sets[exercise.sets.length - 1];
+      const defaultWeight = asWarmup
+        ? 0
+        : previous?.weight && previous.weight > 0
+        ? previous.weight
+        : recommendation?.recommendedWeight ?? 0;
+      const defaultReps = asWarmup
+        ? 8
+        : previous?.reps && previous.reps > 0
+        ? previous.reps
+        : recommendation?.suggestedReps ?? 0;
       const defaultRir = previous?.rir ?? recommendation?.targetRir ?? 2;
       const defaultRpe = previous?.rpe ?? Math.max(5, Math.min(10, 10 - defaultRir));
 
@@ -184,6 +175,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
         weight: defaultWeight,
         rir: defaultRir,
         rpe: defaultRpe,
+        isWarmup: asWarmup ? true : undefined,
         completed: false,
       };
       onUpdate({
@@ -199,25 +191,8 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
       const targetRir = recommendation.targetRir;
       const targetRpe = Math.max(5, Math.min(10, 10 - targetRir));
 
-      if (exercise.sets.length === 0) {
-        onUpdate({
-          ...exercise,
-          sets: [
-            {
-              id: uuidv4(),
-              weight: targetW,
-              reps: targetReps,
-              rir: targetRir,
-              rpe: targetRpe,
-              completed: false,
-            },
-          ],
-        });
-        return;
-      }
-
-      const hasUncompleted = exercise.sets.some((s) => !s.completed);
-      if (!hasUncompleted) {
+      const hasUncompletedWorking = exercise.sets.some((s) => !s.completed && !s.isWarmup);
+      if (exercise.sets.length === 0 || !hasUncompletedWorking) {
         onUpdate({
           ...exercise,
           sets: [
@@ -238,7 +213,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
       onUpdate({
         ...exercise,
         sets: exercise.sets.map((s) =>
-          s.completed
+          s.completed || s.isWarmup
             ? s
             : {
                 ...s,
@@ -260,13 +235,16 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
       const parsedRir = parseFloat(targetRirDraft);
       const parsedManual = manualWeightDraft.trim() ? parseFloat(manualWeightDraft) : undefined;
 
-      const increment = Number.isFinite(parsedStep) && parsedStep > 0 ? parsedStep : unit === "lb" ? 5 : 2.5;
-      const repRangeMin = Number.isFinite(parsedMin) && parsedMin >= 1 ? Math.min(50, parsedMin) : 5;
+      const increment =
+        Number.isFinite(parsedStep) && parsedStep > 0 ? parsedStep : activeIncrement;
+      const repRangeMin =
+        Number.isFinite(parsedMin) && parsedMin >= 1 ? Math.min(50, parsedMin) : 5;
       const repRangeMax =
         Number.isFinite(parsedMax) && parsedMax >= repRangeMin
           ? Math.min(50, parsedMax)
           : Math.max(repRangeMin, 8);
-      const targetRir = Number.isFinite(parsedRir) ? Math.max(0, Math.min(5, parsedRir)) : 2;
+      const targetRir =
+        Number.isFinite(parsedRir) && parsedRir >= 0 ? Math.min(5, parsedRir) : 2;
       const manualTargetWeight =
         parsedManual !== undefined && Number.isFinite(parsedManual) && parsedManual > 0
           ? parsedManual
@@ -279,14 +257,15 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
         repRangeMax,
         targetRir,
         manualTargetWeight,
+        progressionModel: modelDraft,
       });
       setShowRuleEditor(false);
     };
 
-    const updateSet = (updatedSet: WorkoutSet) => {
+    const updateSet = (updated: WorkoutSet) => {
       onUpdate({
         ...exercise,
-        sets: exercise.sets.map((s) => (s.id === updatedSet.id ? updatedSet : s)),
+        sets: exercise.sets.map((s) => (s.id === updated.id ? updated : s)),
       });
     };
 
@@ -297,158 +276,198 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
       });
     };
 
-    const heaviestWeight = useMemo(() => {
-      let max = 0;
-      for (const s of exercise.sets) {
-        if (s.weight && s.weight > max) max = s.weight;
-      }
-      return max;
-    }, [exercise.sets]);
+    const metrics = useMemo(() => {
+      let workingCount = 0;
+      let completedWorking = 0;
+      let warmupCount = 0;
+      let volume = 0;
+      let heaviestWeight = 0;
+      let topSetLabel = "";
+      let topSetScore = 0;
 
-    const warmupBaseWeight =
-      heaviestWeight > 0 ? heaviestWeight : recommendation?.recommendedWeight ?? 0;
-
-    const exerciseVolume = useMemo(() => {
-      let vol = 0;
       for (const s of exercise.sets) {
-        if (s.weight && s.reps && s.weight > 0 && s.reps > 0) {
-          vol += s.weight * s.reps;
+        if (s.isWarmup) {
+          warmupCount++;
+          continue;
         }
+        workingCount++;
+        if (s.completed) completedWorking++;
+        const w = s.weight ?? 0;
+        const r = s.reps ?? 0;
+        if (w > 0 && r > 0) {
+          volume += w * r;
+          const score = w * r;
+          if (score > topSetScore) {
+            topSetScore = score;
+            topSetLabel = `${formatCompact(w)} ${unit} x ${r}`;
+          }
+        }
+        if (w > heaviestWeight) heaviestWeight = w;
       }
-      return Math.round(vol * 10) / 10;
-    }, [exercise.sets]);
 
-    const estimated1RM = useMemo(() => calculateOneRepMax(exercise), [exercise]);
-    const completedCount = useMemo(
-      () => exercise.sets.filter((s) => s.completed).length,
-      [exercise.sets]
-    );
+      return {
+        workingCount,
+        completedWorking,
+        warmupCount,
+        volume: Math.round(volume * 100) / 100,
+        heaviestWeight,
+        topSetLabel,
+      };
+    }, [exercise.sets, unit]);
+
+    const e1rm = useMemo(() => calculateOneRepMax(exercise), [exercise]);
+    const warmupBaseWeight =
+      metrics.heaviestWeight > 0
+        ? metrics.heaviestWeight
+        : recommendation?.recommendedWeight ?? 0;
     const warmupSets = useMemo(
-      () => generateWarmupSets(warmupBaseWeight, warmupRounding),
+      () => (warmupBaseWeight > 0 ? generateWarmupSets(warmupBaseWeight, warmupRounding) : []),
       [warmupBaseWeight, warmupRounding]
     );
 
     const actionMeta = recommendation
       ? getActionMeta(recommendation.action, recommendation.deltaWeight, unit)
       : null;
-    const stepChoices = unit === "lb" ? [2.5, 5, 10] : [1.25, 2.5, 5];
+
+    let workingIndexCounter = 0;
 
     return (
-      <article className="m3-card p-4 sm:p-6 min-w-0">
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-          <div className="flex-1 min-w-0">
-            <input
-              list={datalistId}
-              value={exercise.name}
-              onChange={handleNameChange}
-              placeholder="Exercise name"
-              aria-label="Exercise name"
-              className="w-full h-[46px] px-4 rounded-[14px] border border-key-border bg-surface-low type-title text-ink placeholder:text-ink-muted focus:border-primary"
-            />
-            <datalist id={datalistId}>
-              {suggestions.map((name) => (
-                <option key={name} value={name} />
-              ))}
-            </datalist>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-2.5 px-0.5">
-              <span className="type-mono text-ink-eyebrow tabular-nums">
-                {completedCount}/{exercise.sets.length} sets
+      <article className="m3-card overflow-hidden">
+        <div className="p-4 sm:p-5 flex flex-col gap-3">
+          <div className="flex items-start sm:items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => onRequestPicker(exercise.id, exercise.name)}
+              aria-label={exercise.name ? `Change exercise ${exercise.name}` : "Choose exercise"}
+              className="flex-1 min-w-0 h-[48px] px-4 rounded-[16px] bg-surface-low hover:bg-toggle text-left flex items-center justify-between gap-2 transition-colors"
+            >
+              <span
+                className={cn(
+                  "type-title truncate",
+                  exercise.name.trim() ? "text-ink" : "text-ink-muted font-medium"
+                )}
+              >
+                {exercise.name.trim() || "Choose an exercise"}
               </span>
-              {exerciseVolume > 0 ? (
-                <span className="type-mono text-ink-muted tabular-nums">
-                  {exerciseVolume.toLocaleString()} {unit} vol
-                </span>
+              <Search size={16} className="text-ink-muted shrink-0" aria-hidden="true" />
+            </button>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {warmupBaseWeight > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setShowWarmupSets((v) => !v)}
+                  aria-label={showWarmupSets ? "Hide warm-up sets" : "Show warm-up sets"}
+                  aria-pressed={showWarmupSets}
+                  className={cn(
+                    "h-[44px] w-[44px] rounded-full inline-flex items-center justify-center transition-colors",
+                    showWarmupSets
+                      ? "bg-primary text-on-primary"
+                      : "bg-surface-low text-ink-inactive hover:text-ink hover:bg-toggle"
+                  )}
+                >
+                  <Flame size={17} strokeWidth={1.8} aria-hidden="true" />
+                </button>
               ) : null}
-              {estimated1RM ? (
-                <span className="inline-flex items-center h-[24px] px-2.5 rounded-[10px] bg-primary-container text-on-primary-container type-key tabular-nums">
-                  e1RM {estimated1RM.toFixed(1)} {unit}
-                </span>
-              ) : null}
+
+              <button
+                type="button"
+                onClick={() => setExpanded((v) => !v)}
+                aria-label={expanded ? "Collapse exercise" : "Expand exercise"}
+                aria-expanded={expanded}
+                className="h-[44px] w-[44px] rounded-full bg-surface-low text-ink-inactive hover:text-ink hover:bg-toggle inline-flex items-center justify-center transition-colors"
+              >
+                {expanded ? (
+                  <ChevronUp size={18} strokeWidth={1.9} aria-hidden="true" />
+                ) : (
+                  <ChevronDown size={18} strokeWidth={1.9} aria-hidden="true" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onDelete(exercise.id)}
+                aria-label="Delete exercise"
+                className="h-[44px] w-[44px] rounded-full bg-surface-low text-ink-inactive hover:text-danger hover:bg-toggle inline-flex items-center justify-center transition-colors"
+              >
+                <Trash2 size={17} strokeWidth={1.8} aria-hidden="true" />
+              </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 self-end sm:self-start">
-            {warmupBaseWeight > 0 ? (
-              <button
-                type="button"
-                onClick={() => {
-                  if (!expanded) setExpanded(true);
-                  setShowWarmupSets((prev) => !prev);
-                }}
-                aria-label={showWarmupSets ? "Hide warm-up sets" : "Show warm-up sets"}
-                aria-expanded={showWarmupSets}
-                className={cn(
-                  "h-[44px] w-[44px] rounded-full border inline-flex items-center justify-center transition-colors active:brightness-95",
-                  showWarmupSets
-                    ? "bg-primary text-on-primary border-primary"
-                    : "border-key-border bg-surface-low text-ink-inactive hover:text-ink hover:bg-toggle"
-                )}
-              >
-                <Thermometer size={17} strokeWidth={1.7} aria-hidden="true" />
-              </button>
+          {/* Summary bar stays visible when collapsed so finished lifts read cleanly. */}
+          <div className="flex flex-wrap items-center gap-2 type-key text-ink-muted tabular-nums">
+            <span className="inline-flex items-center h-[26px] px-2.5 rounded-[10px] bg-surface-low text-ink-soft">
+              {metrics.completedWorking}/{metrics.workingCount} working
+            </span>
+            {metrics.warmupCount > 0 ? (
+              <span className="inline-flex items-center h-[26px] px-2.5 rounded-[10px] bg-surface-low text-ink-subtle">
+                {metrics.warmupCount} warm-up
+              </span>
             ) : null}
-
-            <button
-              type="button"
-              onClick={() => setExpanded((prev) => !prev)}
-              aria-label={expanded ? "Collapse exercise" : "Expand exercise"}
-              aria-expanded={expanded}
-              className="h-[44px] w-[44px] rounded-full border border-key-border bg-surface-low text-ink-inactive hover:text-ink hover:bg-toggle active:brightness-95 inline-flex items-center justify-center transition-colors"
-            >
-              {expanded ? (
-                <ChevronUp size={17} strokeWidth={1.7} aria-hidden="true" />
-              ) : (
-                <ChevronDown size={17} strokeWidth={1.7} aria-hidden="true" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onDelete(exercise.id)}
-              aria-label="Delete exercise"
-              className="h-[44px] w-[44px] rounded-full border border-key-border bg-surface-low text-ink-inactive hover:text-danger hover:border-danger active:brightness-95 inline-flex items-center justify-center transition-colors"
-            >
-              <Trash2 size={16} strokeWidth={1.7} aria-hidden="true" />
-            </button>
+            {metrics.volume > 0 ? (
+              <span>{metrics.volume.toLocaleString()} {unit} vol</span>
+            ) : null}
+            {metrics.topSetLabel && !expanded ? (
+              <span className="text-ink-soft">Top: {metrics.topSetLabel}</span>
+            ) : null}
+            {e1rm ? (
+              <span className="inline-flex items-center h-[26px] px-2.5 rounded-[10px] bg-primary-container text-on-primary-container">
+                e1RM {formatCompact(Math.round(e1rm * 10) / 10)} {unit}
+              </span>
+            ) : null}
+            {!expanded && nextSessionPreview?.recommendedWeight ? (
+              <span className="text-accent-text">
+                Next: {formatCompact(nextSessionPreview.recommendedWeight)} {unit} x{" "}
+                {nextSessionPreview.suggestedReps}
+              </span>
+            ) : null}
           </div>
         </div>
 
         {expanded ? (
-          <div className="mt-4 pt-4 border-t border-hairline space-y-3">
-            {/* Next-Workout Weight Target Strip */}
+          <div className="px-4 pb-5 sm:px-5 space-y-4">
             {exercise.name.trim() && recommendation && actionMeta ? (
-              <div className="rounded-[16px] border border-hairline bg-surface-low p-3.5 sm:p-4 space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="min-w-0 space-y-1">
+              <div className="rounded-[20px] bg-surface-low p-4 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
                         className={cn(
-                          "inline-flex items-center gap-1 h-[26px] px-2.5 rounded-[10px] border bg-track type-key tabular-nums",
+                          "inline-flex items-center gap-1 h-[28px] px-2.5 rounded-[10px] type-key",
                           actionMeta.colorClass
                         )}
                       >
                         <actionMeta.Icon size={13} strokeWidth={2} aria-hidden="true" />
                         {actionMeta.label}
                       </span>
-                      {recommendation.recommendedWeight !== null ? (
-                        <span className="type-subtitle text-ink tabular-nums">
-                          Target: {recommendation.recommendedWeight} {unit} x{" "}
-                          {recommendation.suggestedReps} reps
-                        </span>
-                      ) : (
-                        <span className="type-body-sm font-medium text-ink">
-                          Target pending first logged session
-                        </span>
-                      )}
+
+                      <span className="inline-flex items-center h-[28px] px-2.5 rounded-[10px] bg-secondary-container text-on-secondary-container type-key">
+                        {formatProgressionModelLabel(
+                          recommendation.selectedModel,
+                          recommendation.requestedModel
+                        )}
+                      </span>
                     </div>
+
+                    <p className="type-subtitle text-ink tabular-nums">
+                      {recommendation.recommendedWeight !== null
+                        ? `Target: ${formatCompact(recommendation.recommendedWeight)} ${unit} x ${recommendation.suggestedReps} reps (RIR ${recommendation.targetRir})`
+                        : `Range: ${recommendation.targetRepsMin} to ${recommendation.targetRepsMax} reps · Step ${formatCompact(recommendation.increment)} ${unit}`}
+                    </p>
+
                     {recommendation.lastSetsSummary ? (
-                      <p className="type-key text-ink-muted tabular-nums">
+                      <p className="type-key text-ink-subtle tabular-nums">
                         Last ({recommendation.lastDate}): {recommendation.lastSetsSummary}
                         {recommendation.lastAvgRir !== null
                           ? ` · avg RIR ${recommendation.lastAvgRir}`
                           : ""}
+                        {recommendation.excludedWarmupCount > 0
+                          ? ` · ${recommendation.excludedWarmupCount} warm-up excluded`
+                          : ""}
                       </p>
                     ) : null}
+
                     <p className="type-body-sm text-ink-muted">{recommendation.reason}</p>
                   </div>
 
@@ -457,7 +476,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
                       <button
                         type="button"
                         onClick={handleUseTarget}
-                        className="h-[44px] px-4 rounded-full bg-primary text-on-primary type-tab hover:brightness-110 active:brightness-95 transition whitespace-nowrap"
+                        className="h-[44px] px-4 rounded-full bg-primary text-on-primary hover:brightness-110 active:brightness-95 type-button-link inline-flex items-center gap-1.5 transition whitespace-nowrap"
                       >
                         Use target
                       </button>
@@ -465,87 +484,119 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
                     {onSaveTarget ? (
                       <button
                         type="button"
-                        onClick={() => setShowRuleEditor((prev) => !prev)}
+                        onClick={() => setShowRuleEditor((v) => !v)}
                         aria-expanded={showRuleEditor}
-                        className={cn(
-                          "h-[44px] px-4 rounded-full border type-tab inline-flex items-center gap-1.5 transition whitespace-nowrap active:brightness-95",
-                          showRuleEditor
-                            ? "bg-primary-container text-on-primary-container border-primary"
-                            : "bg-track border-key-border text-ink-soft hover:text-ink hover:bg-toggle"
-                        )}
+                        className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-1.5 transition whitespace-nowrap"
                       >
-                        <SlidersHorizontal size={14} aria-hidden="true" />
+                        <SlidersHorizontal size={14} strokeWidth={1.9} aria-hidden="true" />
                         Rule
                       </button>
                     ) : null}
                   </div>
                 </div>
 
+                {nextSessionPreview?.recommendedWeight ? (
+                  <p className="type-key text-accent-text tabular-nums pt-2 border-t border-hairline">
+                    Next session preview: {formatCompact(nextSessionPreview.recommendedWeight)}{" "}
+                    {unit} x {nextSessionPreview.suggestedReps} reps (
+                    {nextSessionPreview.deltaWeight > 0 ? "+" : ""}
+                    {formatCompact(nextSessionPreview.deltaWeight)} {unit}) ·{" "}
+                    {formatProgressionModelLabel(
+                      nextSessionPreview.selectedModel,
+                      nextSessionPreview.requestedModel
+                    )}
+                  </p>
+                ) : null}
+
                 {showRuleEditor && onSaveTarget ? (
                   <form
                     onSubmit={handleSaveRule}
                     className="pt-3 border-t border-hairline space-y-3"
                   >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="type-mono text-ink-eyebrow mr-1">Step ({unit})</span>
-                      {stepChoices.map((stepVal) => (
-                        <button
-                          key={stepVal}
-                          type="button"
-                          onClick={() => setStepDraft(String(stepVal))}
-                          className={cn(
-                            "h-[44px] px-3.5 rounded-full border type-key tabular-nums transition active:brightness-95",
-                            Number(stepDraft) === stepVal
-                              ? "bg-primary text-on-primary border-primary"
-                              : "bg-track border-key-border text-ink-inactive hover:text-ink"
-                          )}
-                        >
-                          {stepVal}
-                        </button>
-                      ))}
+                    <p className="type-key text-ink-muted">{recommendation.modelReason}</p>
+
+                    <div className="space-y-1.5">
+                      <span className="type-key text-ink-muted block">Progression model</span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {MODEL_OPTIONS.map((opt) => {
+                          const active = modelDraft === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => setModelDraft(opt.id)}
+                              aria-pressed={active}
+                              className={cn(
+                                "h-[40px] px-3.5 rounded-full type-tab transition-colors",
+                                active
+                                  ? "bg-primary text-on-primary"
+                                  : "bg-track text-ink-inactive hover:text-ink hover:bg-toggle"
+                              )}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                      <label className="space-y-1">
-                        <span className="type-key text-ink-muted block">Min reps</span>
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                      <label className="block space-y-1">
+                        <span className="type-key text-ink-muted">Step ({unit})</span>
                         <input
                           type="number"
-                          min={1}
-                          max={50}
+                          inputMode="decimal"
+                          step="0.25"
+                          min="0.25"
+                          value={stepDraft}
+                          onChange={(e) => setStepDraft(e.target.value)}
+                          className="w-full h-[44px] px-3 rounded-[14px] border border-key-border bg-track type-body-sm text-ink tabular-nums"
+                        />
+                      </label>
+                      <label className="block space-y-1">
+                        <span className="type-key text-ink-muted">Min reps</span>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min="1"
+                          max="50"
                           value={minRepsDraft}
                           onChange={(e) => setMinRepsDraft(e.target.value)}
                           className="w-full h-[44px] px-3 rounded-[14px] border border-key-border bg-track type-body-sm text-ink tabular-nums"
                         />
                       </label>
-                      <label className="space-y-1">
-                        <span className="type-key text-ink-muted block">Max reps</span>
+                      <label className="block space-y-1">
+                        <span className="type-key text-ink-muted">Max reps</span>
                         <input
                           type="number"
-                          min={1}
-                          max={50}
+                          inputMode="numeric"
+                          min="1"
+                          max="50"
                           value={maxRepsDraft}
                           onChange={(e) => setMaxRepsDraft(e.target.value)}
                           className="w-full h-[44px] px-3 rounded-[14px] border border-key-border bg-track type-body-sm text-ink tabular-nums"
                         />
                       </label>
-                      <label className="space-y-1">
-                        <span className="type-key text-ink-muted block">Target RIR</span>
+                      <label className="block space-y-1">
+                        <span className="type-key text-ink-muted">Target RIR</span>
                         <input
                           type="number"
+                          inputMode="decimal"
                           step="0.5"
-                          min={0}
-                          max={5}
+                          min="0"
+                          max="5"
                           value={targetRirDraft}
                           onChange={(e) => setTargetRirDraft(e.target.value)}
                           className="w-full h-[44px] px-3 rounded-[14px] border border-key-border bg-track type-body-sm text-ink tabular-nums"
                         />
                       </label>
-                      <label className="space-y-1">
-                        <span className="type-key text-ink-muted block">Pin weight ({unit})</span>
+                      <label className="block space-y-1 col-span-2 sm:col-span-1">
+                        <span className="type-key text-ink-muted">Pin weight</span>
                         <input
                           type="number"
-                          step="0.5"
-                          min={0}
+                          inputMode="decimal"
+                          step="0.25"
+                          min="0"
                           placeholder="Auto"
                           value={manualWeightDraft}
                           onChange={(e) => setManualWeightDraft(e.target.value)}
@@ -557,9 +608,16 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="submit"
-                        className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-tab hover:brightness-110 active:brightness-95 transition"
+                        className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button-link hover:brightness-110 transition"
                       >
                         Save rule
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowRuleEditor(false)}
+                        className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-tab hover:brightness-110 transition"
+                      >
+                        Cancel
                       </button>
                       {savedTarget && onResetTarget ? (
                         <button
@@ -568,57 +626,40 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
                             onResetTarget(exercise.name.trim());
                             setShowRuleEditor(false);
                           }}
-                          className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-tab hover:brightness-110 active:brightness-95 transition"
+                          className="h-[44px] px-4 rounded-full text-danger hover:bg-track type-tab inline-flex items-center gap-1 transition"
                         >
-                          Reset to defaults
+                          <X size={14} aria-hidden="true" />
+                          Reset to auto
                         </button>
                       ) : null}
-                      <button
-                        type="button"
-                        onClick={() => setShowRuleEditor(false)}
-                        className="h-[44px] px-4 rounded-full border border-key-border bg-track text-ink-soft hover:text-ink type-tab transition"
-                      >
-                        Cancel
-                      </button>
                     </div>
                   </form>
-                ) : null}
-
-                {nextSessionPreview && nextSessionPreview.recommendedWeight !== null ? (
-                  <p className="type-key text-accent-text tabular-nums pt-2 border-t border-hairline">
-                    Next session preview: {nextSessionPreview.recommendedWeight} {unit} x{" "}
-                    {nextSessionPreview.suggestedReps} reps (
-                    {nextSessionPreview.deltaWeight > 0
-                      ? `+${nextSessionPreview.deltaWeight}`
-                      : nextSessionPreview.deltaWeight}{" "}
-                    {unit})
-                  </p>
                 ) : null}
               </div>
             ) : null}
 
             {showWarmupSets && warmupBaseWeight > 0 ? (
-              <div className="rounded-[16px] border border-hairline bg-surface-low p-4">
+              <div className="rounded-[20px] bg-surface-low p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <span className="type-mono text-accent-text">
                     Warm-up ramp (step {warmupRounding})
                   </span>
                   <span className="type-key text-ink-muted tabular-nums">
-                    {heaviestWeight > 0 ? "Top weight" : "Target weight"}: {warmupBaseWeight}{" "}
-                    {unit}
+                    {metrics.heaviestWeight > 0 ? "Top weight" : "Target weight"}:{" "}
+                    {formatCompact(warmupBaseWeight)} {unit}
                   </span>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {warmupSets.map((set, index) => (
                     <div
                       key={index}
-                      className="rounded-[14px] border border-hairline bg-track px-3 py-2.5"
+                      className="rounded-[16px] bg-track px-3 py-2.5"
                     >
-                      <p className="type-mono text-ink-muted">
+                      <p className="type-key text-ink-muted">
                         Set {index + 1} · {[40, 60, 80, 90][index]}%
                       </p>
                       <p className="type-subtitle text-ink tabular-nums mt-0.5">
-                        {set.weight} {unit}
+                        {formatCompact(set.weight)} {unit}
                       </p>
                       <p className="type-key text-ink-subtle tabular-nums">{set.reps} reps</p>
                     </div>
@@ -629,43 +670,48 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
 
             {exercise.sets.length > 0 ? (
               <div className="space-y-2">
-                <div className="hidden lg:grid lg:grid-cols-[44px_28px_100px_88px_1fr_1fr_44px] gap-3 px-2.5 type-mono text-ink-eyebrow">
-                  <div className="text-center">Done</div>
-                  <div>#</div>
-                  <div>Weight ({unit})</div>
-                  <div>Reps</div>
-                  <div>RIR</div>
-                  <div>RPE</div>
-                  <div />
-                </div>
-
-                {exercise.sets.map((set, index) => (
-                  <SetRow
-                    key={set.id}
-                    set={set}
-                    index={index}
-                    unit={unit}
-                    onChange={updateSet}
-                    onDelete={deleteSet}
-                    onCompleted={onSetCompleted}
-                  />
-                ))}
+                {exercise.sets.map((set, index) => {
+                  const workingNum = set.isWarmup ? null : ++workingIndexCounter;
+                  return (
+                    <SetRow
+                      key={set.id}
+                      set={set}
+                      index={index}
+                      workingNum={workingNum}
+                      unit={unit}
+                      weightStep={activeIncrement}
+                      effortScale={effortScale}
+                      onChange={updateSet}
+                      onDelete={deleteSet}
+                      onCompleted={onSetCompleted}
+                    />
+                  );
+                })}
               </div>
             ) : (
               <p className="type-body-sm text-ink-muted text-center py-4">
-                No sets logged yet. Add a set to start tracking.
+                No sets logged yet. Add a working set or warm-up below.
               </p>
             )}
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={addSet}
-                className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-button-link inline-flex items-center justify-center gap-2 transition sm:w-auto"
-              >
-                <Plus size={15} strokeWidth={1.8} aria-hidden="true" />
-                Add Set
-              </button>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => addSet(false)}
+                  className="flex-1 sm:flex-none h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-button-link inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
+                >
+                  <Plus size={15} strokeWidth={2} aria-hidden="true" />
+                  Add Set
+                </button>
+                <button
+                  type="button"
+                  onClick={() => addSet(true)}
+                  className="h-[44px] px-4 rounded-full bg-surface-low text-ink-soft hover:bg-toggle active:brightness-95 type-tab inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
+                >
+                  Warm-up
+                </button>
+              </div>
 
               <input
                 type="text"
@@ -673,7 +719,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
                 onChange={handleNotesChange}
                 placeholder="Exercise note (optional)"
                 aria-label="Exercise note"
-                className="w-full sm:w-auto sm:flex-1 h-[44px] shrink-0 px-4 rounded-[14px] border border-key-border bg-surface-low type-body-sm text-ink placeholder:text-ink-muted focus:border-primary"
+                className="w-full sm:w-auto sm:flex-1 h-[44px] px-4 rounded-[16px] bg-surface-low type-body-sm text-ink placeholder:text-ink-muted focus:ring-2 focus:ring-primary"
               />
             </div>
           </div>
@@ -688,14 +734,17 @@ ExerciseItem.displayName = "ExerciseItem";
 interface SetRowProps {
   set: WorkoutSet;
   index: number;
+  workingNum: number | null;
   unit: WeightUnit;
+  weightStep: number;
+  effortScale: EffortScale;
   onChange: (set: WorkoutSet) => void;
   onDelete: (id: string) => void;
   onCompleted?: () => void;
 }
 
 const SetRow: React.FC<SetRowProps> = memo(
-  ({ set, index, unit, onChange, onDelete, onCompleted }) => {
+  ({ set, index, workingNum, unit, weightStep, effortScale, onChange, onDelete, onCompleted }) => {
     const handleNumberChange = (
       e: React.ChangeEvent<HTMLInputElement>,
       field: "weight" | "reps"
@@ -712,122 +761,179 @@ const SetRow: React.FC<SetRowProps> = memo(
       });
     };
 
-    const handleRirChange = (values: number[]) => {
-      const rir = values[0];
-      const rpe = Math.max(5, Math.min(10, 10 - rir));
-      onChange({ ...set, rir, rpe });
+    const nudgeWeight = (dir: -1 | 1) => {
+      const current = set.weight ?? 0;
+      const next = Math.max(0, Math.round((current + dir * weightStep) * 100) / 100);
+      onChange({ ...set, weight: next });
     };
 
-    const handleRpeChange = (values: number[]) => {
-      const rpe = values[0];
-      const rir = Math.max(0, Math.min(5, 10 - rpe));
-      onChange({ ...set, rpe, rir });
+    const nudgeReps = (dir: -1 | 1) => {
+      const next = Math.max(0, (set.reps ?? 0) + dir);
+      onChange({ ...set, reps: next });
+    };
+
+    const toggleWarmup = () => {
+      onChange({ ...set, isWarmup: !set.isWarmup });
+    };
+
+    const handleEffortChange = (values: number[]) => {
+      const val = values[0];
+      if (effortScale === "rpe") {
+        const rpe = val;
+        const rir = Math.max(0, Math.min(5, 10 - rpe));
+        onChange({ ...set, rpe, rir });
+      } else {
+        const rir = val;
+        const rpe = Math.max(5, Math.min(10, 10 - rir));
+        onChange({ ...set, rir, rpe });
+      }
     };
 
     const handleComplete = () => {
       const nextCompleted = !set.completed;
       onChange({ ...set, completed: nextCompleted });
-      if (nextCompleted) {
+      if (nextCompleted && !set.isWarmup) {
         onCompleted?.();
       }
     };
 
     const rirVal = set.rir ?? 2;
-    const rpeVal = set.rpe ?? 8;
+    const rpeVal = set.rpe ?? Math.max(5, Math.min(10, 10 - rirVal));
+    const sliderVal = effortScale === "rpe" ? rpeVal : rirVal;
+    const sliderMin = effortScale === "rpe" ? 5 : 0;
+    const sliderMax = effortScale === "rpe" ? 10 : 5;
+    const effortPrimary =
+      effortScale === "rpe" ? `RPE ${rpeVal}` : `RIR ${rirVal}`;
+    const effortSecondary =
+      effortScale === "rpe" ? `RIR ${rirVal}` : `RPE ${rpeVal}`;
 
     return (
       <div
         className={cn(
-          "rounded-[14px] border px-2.5 py-2.5 transition-colors",
-          set.completed
+          "rounded-[18px] p-3 transition-colors space-y-2.5",
+          set.completed && !set.isWarmup
             ? "surface-accent-tint text-on-primary-container"
-            : "border-hairline bg-surface-low text-ink"
+            : "bg-surface-low text-ink",
+          set.isWarmup && "opacity-85"
         )}
       >
-        {/* 3-state reflow: stacked sliders on phone, 2-col sliders on tablet, full inline row on desktop */}
-        <div className="grid grid-cols-[44px_24px_1fr_1fr_44px] lg:grid-cols-[44px_28px_100px_88px_1fr_1fr_44px] gap-2 lg:gap-3 items-center">
-          <div className="flex items-center justify-center min-h-[44px] min-w-[44px]">
-            <Checkbox
-              checked={set.completed}
-              onCheckedChange={handleComplete}
-              aria-label={`Mark set ${index + 1} complete`}
-              className="h-5 w-5 rounded-[6px] border-key-border data-[state=checked]:bg-primary data-[state=checked]:border-primary data-[state=checked]:text-on-primary"
-            />
+        {/* Top line: check, warm-up toggle, delete */}
+        <div className="flex flex-wrap lg:flex-nowrap items-center gap-2">
+          <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center justify-center h-[44px] w-[44px]">
+              <Checkbox
+                checked={set.completed}
+                onCheckedChange={handleComplete}
+                aria-label={`Mark set ${index + 1} complete`}
+                className="h-5 w-5 rounded-[6px] border-key-border data-[state=checked]:bg-primary data-[state=checked]:border-primary data-[state=checked]:text-on-primary"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={toggleWarmup}
+              aria-label={`Toggle warm-up for set ${index + 1}`}
+              aria-pressed={Boolean(set.isWarmup)}
+              title={set.isWarmup ? "Marked as warm-up (excluded from targets)" : "Mark as warm-up"}
+              className={cn(
+                "h-[44px] min-w-[44px] px-2 rounded-[12px] type-key transition-colors",
+                set.isWarmup
+                  ? "bg-secondary-container text-on-secondary-container font-semibold"
+                  : "bg-track text-ink-soft hover:bg-toggle"
+              )}
+            >
+              {set.isWarmup ? "W" : workingNum}
+            </button>
           </div>
 
-          <span className="type-key text-ink-muted tabular-nums text-center lg:text-left">
-            {index + 1}
-          </span>
-
-          <div className="min-w-0">
+          {/* Weight input with +/- plate-step nudges */}
+          <div className="flex items-center gap-1 flex-1 min-w-[148px] max-w-[230px]">
+            <button
+              type="button"
+              onClick={() => nudgeWeight(-1)}
+              aria-label={`Decrease weight for set ${index + 1} by ${weightStep} ${unit}`}
+              className="h-[44px] w-[38px] shrink-0 rounded-[12px] bg-track hover:bg-toggle text-ink-soft inline-flex items-center justify-center transition-colors"
+            >
+              <Minus size={14} strokeWidth={2} aria-hidden="true" />
+            </button>
             <input
               type="number"
               inputMode="decimal"
-              step="0.5"
+              step="0.25"
               min="0"
               value={set.weight || ""}
               onChange={(e) => handleNumberChange(e, "weight")}
               placeholder={unit}
               aria-label={`Weight for set ${index + 1}`}
-              className="w-full h-[44px] px-2 text-center rounded-[12px] border border-key-border bg-track type-body-sm font-medium text-ink tabular-nums placeholder:text-ink-muted focus:border-primary"
+              className="w-full min-w-0 h-[44px] px-1.5 text-center rounded-[12px] bg-track type-body-sm font-semibold text-ink tabular-nums placeholder:text-ink-muted focus:ring-2 focus:ring-primary"
             />
+            <button
+              type="button"
+              onClick={() => nudgeWeight(1)}
+              aria-label={`Increase weight for set ${index + 1} by ${weightStep} ${unit}`}
+              className="h-[44px] w-[38px] shrink-0 rounded-[12px] bg-track hover:bg-toggle text-ink-soft inline-flex items-center justify-center transition-colors"
+            >
+              <Plus size={14} strokeWidth={2} aria-hidden="true" />
+            </button>
           </div>
 
-          <div className="min-w-0">
+          {/* Reps input with +/- 1 nudges */}
+          <div className="flex items-center gap-1 flex-1 min-w-[132px] max-w-[190px]">
+            <button
+              type="button"
+              onClick={() => nudgeReps(-1)}
+              aria-label={`Decrease reps for set ${index + 1}`}
+              className="h-[44px] w-[38px] shrink-0 rounded-[12px] bg-track hover:bg-toggle text-ink-soft inline-flex items-center justify-center transition-colors"
+            >
+              <Minus size={14} strokeWidth={2} aria-hidden="true" />
+            </button>
             <input
               type="number"
               inputMode="numeric"
               min="0"
               value={set.reps || ""}
               onChange={(e) => handleNumberChange(e, "reps")}
-              placeholder="#"
+              placeholder="Reps"
               aria-label={`Reps for set ${index + 1}`}
-              className="w-full h-[44px] px-2 text-center rounded-[12px] border border-key-border bg-track type-body-sm font-medium text-ink tabular-nums placeholder:text-ink-muted focus:border-primary"
+              className="w-full min-w-0 h-[44px] px-1.5 text-center rounded-[12px] bg-track type-body-sm font-semibold text-ink tabular-nums placeholder:text-ink-muted focus:ring-2 focus:ring-primary"
             />
-          </div>
-
-          <div className="col-span-5 sm:col-span-2 lg:col-span-1 flex items-center gap-2.5 pt-1 lg:pt-0 px-1 lg:px-0 min-w-0">
-            <span className="type-mono text-ink-muted w-8 shrink-0 lg:hidden">RIR</span>
-            <Slider
-              value={[rirVal]}
-              min={0}
-              max={5}
-              step={0.5}
-              onValueChange={handleRirChange}
-              aria-label={`RIR for set ${index + 1}`}
-              className="flex-1 min-w-[60px]"
-            />
-            <span className="type-key text-accent-text tabular-nums w-7 text-right shrink-0">
-              {rirVal}
-            </span>
-          </div>
-
-          <div className="col-span-5 sm:col-span-3 lg:col-span-1 flex items-center gap-2.5 px-1 lg:px-0 min-w-0">
-            <span className="type-mono text-ink-muted w-8 shrink-0 lg:hidden">RPE</span>
-            <Slider
-              value={[rpeVal]}
-              min={5}
-              max={10}
-              step={0.5}
-              onValueChange={handleRpeChange}
-              aria-label={`RPE for set ${index + 1}`}
-              className="flex-1 min-w-[60px]"
-            />
-            <span className="type-key text-accent-text tabular-nums w-7 text-right shrink-0">
-              {rpeVal}
-            </span>
-          </div>
-
-          <div className="flex justify-end col-start-5 row-start-1 lg:col-start-auto lg:row-start-auto">
             <button
               type="button"
-              onClick={() => onDelete(set.id)}
-              aria-label={`Delete set ${index + 1}`}
-              className="h-[44px] w-[44px] rounded-full text-ink-muted hover:text-danger hover:bg-toggle active:brightness-95 inline-flex items-center justify-center transition-colors"
+              onClick={() => nudgeReps(1)}
+              aria-label={`Increase reps for set ${index + 1}`}
+              className="h-[44px] w-[38px] shrink-0 rounded-[12px] bg-track hover:bg-toggle text-ink-soft inline-flex items-center justify-center transition-colors"
             >
-              <Minus size={15} strokeWidth={1.8} aria-hidden="true" />
+              <Plus size={14} strokeWidth={2} aria-hidden="true" />
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={() => onDelete(set.id)}
+            aria-label={`Delete set ${index + 1}`}
+            className="ml-auto h-[44px] w-[44px] shrink-0 rounded-full text-ink-muted hover:text-danger hover:bg-toggle inline-flex items-center justify-center transition-colors"
+          >
+            <X size={16} strokeWidth={1.9} aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* Single ergonomic M3 effort slider controlled by Settings effortScale */}
+        <div className="flex items-center gap-3 px-1">
+          <span className="type-key text-ink-soft shrink-0 min-w-[54px] tabular-nums">
+            {effortPrimary}
+          </span>
+          <Slider
+            value={[sliderVal]}
+            min={sliderMin}
+            max={sliderMax}
+            step={0.5}
+            onValueChange={handleEffortChange}
+            aria-label={`${effortScale.toUpperCase()} for set ${index + 1}`}
+            className="flex-1 min-w-[80px]"
+          />
+          <span className="type-key text-ink-subtle shrink-0 min-w-[48px] text-right tabular-nums">
+            {effortSecondary}
+          </span>
         </div>
       </div>
     );
