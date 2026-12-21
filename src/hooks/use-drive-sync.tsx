@@ -3,11 +3,13 @@ import { Workout } from "@/models/workout";
 import {
   clearDriveCache,
   DriveApiError,
+  DriveAuthError,
   DriveFileSummary,
   DriveUserProfile,
   ensureAppFolder,
   fetchDriveUserProfile,
   hasBuiltInGoogleClientId,
+  isGisAvailable,
   listDriveJsonFiles,
   pullVaultFromDrive,
   pushVaultToDrive,
@@ -21,8 +23,23 @@ import {
 } from "@/lib/googleDrive";
 import { MergeStats } from "@/lib/syncMerge";
 import { useWorkoutStore } from "@/lib/store";
-import { isNativeApp, recoverNativeRedirect, requestDriveTokenNative } from "@/lib/nativeOAuth";
-import { clearDriveToken, loadDriveToken, saveDriveToken } from "@/lib/driveSession";
+import {
+  canUseHostedOAuthRedirect,
+  consumeWebOAuthRedirect,
+  isNativeApp,
+  recoverNativeRedirect,
+  requestDriveTokenNative,
+  shouldPreferWebRedirect,
+  startWebOAuthRedirect,
+} from "@/lib/nativeOAuth";
+import {
+  clearDriveHint,
+  clearDriveToken,
+  loadDriveHint,
+  loadDriveToken,
+  saveDriveHint,
+  saveDriveToken,
+} from "@/lib/driveSession";
 import { useToast } from "@/hooks/use-toast";
 
 export type DriveSyncStatus =
@@ -74,6 +91,7 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     syncRevision,
     applySyncedVault,
     applyVaultImport,
+    updateSettings,
   } = useWorkoutStore();
   const { toast } = useToast();
 
@@ -88,12 +106,14 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const workoutsRef = useRef(workouts);
   const deletedRef = useRef(deleted);
   const exerciseTargetsRef = useRef(exerciseTargets);
+  const autoSyncRef = useRef(settings.autoSync);
 
   useEffect(() => {
     workoutsRef.current = workouts;
     deletedRef.current = deleted;
     exerciseTargetsRef.current = exerciseTargets;
-  }, [workouts, deleted, exerciseTargets]);
+    autoSyncRef.current = settings.autoSync;
+  }, [workouts, deleted, exerciseTargets, settings.autoSync]);
 
   useEffect(() => {
     let active = true;
@@ -192,49 +212,98 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [ensureValidToken, applySyncedVault, syncRevision, persistLastSync, toast, handleApiError]
   );
 
-  const connect = useCallback(async () => {
-    if (!effectiveClientId) {
-      toast({
-        title: "Google Client ID required",
-        description: "Add your OAuth Web Client ID in the Google Drive Sync card first.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setStatus("connecting");
-    setErrorMessage(null);
-    try {
-      let token;
-      if (isNativeApp()) {
-        token = await requestDriveTokenNative(effectiveClientId);
-      } else {
-        const ready = gisReady || (await waitForGis(4000));
-        setGisReady(ready);
-        if (!ready) {
-          throw new Error("Google Identity Services could not load. Verify network access.");
-        }
-        token = await requestDriveAccessToken(effectiveClientId, "select_account");
-      }
+  const completeSignIn = useCallback(
+    async (
+      token: { accessToken: string; expiresAt: number },
+      options: { showToast: boolean; enableAutoSync: boolean }
+    ) => {
       tokenRef.current = token;
       saveDriveToken(token);
       clearDriveCache();
 
       const profile = await fetchDriveUserProfile(token.accessToken);
       setAccount(profile);
+      saveDriveHint({ emailAddress: profile.emailAddress, displayName: profile.displayName });
       setStatus("connected");
-      toast({
-        title: "Connected to Google Drive",
-        description: profile.emailAddress || profile.displayName,
-      });
+      setErrorMessage(null);
+
+      if (options.enableAutoSync && !autoSyncRef.current) {
+        updateSettings({ autoSync: true });
+      }
+      if (options.showToast) {
+        toast({
+          title: "Connected to Google Drive",
+          description: profile.emailAddress || profile.displayName,
+        });
+      }
 
       // Perform an immediate merge sync so both devices stay in step
       await syncNow(true);
+    },
+    [updateSettings, toast, syncNow]
+  );
+
+  const connect = useCallback(async () => {
+    if (!effectiveClientId) {
+      toast({
+        title: "Google Client ID required",
+        description: "Add your OAuth Web Client ID in Settings > Cloud Sync > Advanced setup.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const hint = loadDriveHint();
+    const isReconnect = Boolean(hint?.emailAddress) && status === "expired";
+    const prompt: "" | "select_account" = isReconnect ? "" : "select_account";
+    const loginHint = isReconnect ? hint?.emailAddress : undefined;
+
+    setStatus("connecting");
+    setErrorMessage(null);
+    try {
+      let token;
+      if (isNativeApp()) {
+        token = await requestDriveTokenNative(effectiveClientId, { loginHint, prompt });
+      } else if (shouldPreferWebRedirect()) {
+        startWebOAuthRedirect(effectiveClientId, { loginHint, prompt });
+        return;
+      } else {
+        // Call requestDriveAccessToken directly inside the click gesture when GIS is already loaded.
+        if (!isGisAvailable()) {
+          const ready = await waitForGis(4000);
+          setGisReady(ready);
+          if (!ready) {
+            throw new Error("Google Identity Services could not load. Verify network access.");
+          }
+        }
+        try {
+          token = await requestDriveAccessToken(effectiveClientId, prompt, loginHint);
+        } catch (firstErr) {
+          const code = (firstErr as DriveAuthError | undefined)?.code;
+          if (code === "popup_failed_to_open" && canUseHostedOAuthRedirect()) {
+            startWebOAuthRedirect(effectiveClientId, { loginHint, prompt });
+            return;
+          }
+          if (
+            isReconnect &&
+            (code === "interaction_required" ||
+              code === "consent_required" ||
+              code === "login_required")
+          ) {
+            token = await requestDriveAccessToken(effectiveClientId, "select_account", loginHint);
+          } else {
+            throw firstErr;
+          }
+        }
+      }
+      await completeSignIn(token, { showToast: true, enableAutoSync: true });
     } catch (err) {
       tokenRef.current = null;
       clearDriveToken();
-      setAccount(null);
-      setStatus("disconnected");
+      setStatus(loadDriveHint() ? "expired" : "disconnected");
+      if (!loadDriveHint()) {
+        setAccount(null);
+      }
       const msg = err instanceof Error ? err.message : "Could not connect to Google Drive.";
       setErrorMessage(msg);
       toast({
@@ -243,49 +312,104 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         variant: "destructive",
       });
     }
-  }, [effectiveClientId, gisReady, toast, syncNow]);
+  }, [effectiveClientId, status, toast, completeSignIn]);
 
-  // Restore the session after a reload, tab discard or Android app restart (common on phones)
+  // Restore session after reload, tab discard, web OAuth redirect, or Android cold-start deep link.
   const restoredRef = useRef(false);
   useEffect(() => {
     if (restoredRef.current) return;
     restoredRef.current = true;
     (async () => {
-      let token = loadDriveToken();
+      const webRedirect = consumeWebOAuthRedirect();
+      if (webRedirect) {
+        if (webRedirect.ok) {
+          try {
+            await completeSignIn(
+              { accessToken: webRedirect.accessToken, expiresAt: webRedirect.expiresAt },
+              { showToast: true, enableAutoSync: true }
+            );
+          } catch (err) {
+            tokenRef.current = null;
+            clearDriveToken();
+            const msg = err instanceof Error ? err.message : "Could not finish Google sign-in.";
+            setErrorMessage(msg);
+            toast({ title: "Google sign-in failed", description: msg, variant: "destructive" });
+          }
+        } else {
+          setErrorMessage(webRedirect.error);
+          toast({
+            title: "Google sign-in failed",
+            description: webRedirect.error,
+            variant: "destructive",
+          });
+        }
+        return;
+      }
+
       const recovered = await recoverNativeRedirect().catch(() => null);
       if (recovered) {
         if (recovered.ok) {
-          token = { accessToken: recovered.accessToken, expiresAt: recovered.expiresAt };
-          saveDriveToken(token);
-        } else if (!token) {
+          try {
+            await completeSignIn(
+              { accessToken: recovered.accessToken, expiresAt: recovered.expiresAt },
+              { showToast: true, enableAutoSync: true }
+            );
+          } catch (err) {
+            tokenRef.current = null;
+            clearDriveToken();
+            const msg = err instanceof Error ? err.message : "Could not finish Google sign-in.";
+            setErrorMessage(msg);
+          }
+        } else {
           setErrorMessage(recovered.error);
         }
+        return;
       }
-      if (!token) return;
-      tokenRef.current = token;
-      try {
-        const profile = await fetchDriveUserProfile(token.accessToken);
-        setAccount(profile);
-        setStatus("connected");
-        await syncNow(true);
-      } catch (err) {
-        if (err instanceof DriveApiError && err.isAuthError) {
-          tokenRef.current = null;
-          clearDriveToken();
-          setStatus("expired");
-          setErrorMessage("Your Google session expired. Reconnect to resume Drive sync.");
-        } else {
-          // Likely offline; keep the token and let the next sync retry
+
+      const token = loadDriveToken();
+      if (token) {
+        tokenRef.current = token;
+        try {
+          const profile = await fetchDriveUserProfile(token.accessToken);
+          setAccount(profile);
+          saveDriveHint({ emailAddress: profile.emailAddress, displayName: profile.displayName });
           setStatus("connected");
+          await syncNow(true);
+        } catch (err) {
+          if (err instanceof DriveApiError && err.isAuthError) {
+            tokenRef.current = null;
+            clearDriveToken();
+            const hint = loadDriveHint();
+            if (hint) {
+              setAccount({ displayName: hint.displayName, emailAddress: hint.emailAddress });
+            }
+            setStatus("expired");
+            setErrorMessage("Your Google session expired. Reconnect to resume Drive sync.");
+          } else {
+            // Likely offline; keep the token and cached account hint so the next sync retries.
+            const hint = loadDriveHint();
+            if (hint) {
+              setAccount({ displayName: hint.displayName, emailAddress: hint.emailAddress });
+            }
+            setStatus("connected");
+          }
         }
+        return;
+      }
+
+      const hint = loadDriveHint();
+      if (hint) {
+        setAccount({ displayName: hint.displayName, emailAddress: hint.emailAddress });
+        setStatus("expired");
       }
     })();
-  }, [syncNow]);
+  }, [completeSignIn, syncNow, toast]);
 
   const disconnect = useCallback(async () => {
     const token = tokenRef.current;
     tokenRef.current = null;
     clearDriveToken();
+    clearDriveHint();
     clearDriveCache();
     setAccount(null);
     setStatus("disconnected");

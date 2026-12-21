@@ -87,7 +87,7 @@ Add four repository secrets under Settings > Secrets and variables > Actions: `K
 Verify a downloaded APK's SLSA provenance:
 
 ```bash
-gh attestation verify kineticlog-v3.0.4.apk --repo lksmxer/kinetic-gain-log
+gh attestation verify kineticlog-v3.0.5.apk --repo lksmxer/kinetic-gain-log
 ```
 
 ### Building the APK locally
@@ -100,14 +100,16 @@ cd android && ./gradlew assembleRelease
 
 ## Optional Google Drive sync setup
 
-KineticLog works completely offline without an account. To sync workouts, deletion tombstones, and progression rules across devices through your own Google Drive:
+KineticLog works completely offline without an account. Hosted builds and official Android APKs include a built-in OAuth Client ID (`VITE_GOOGLE_CLIENT_ID`), so you can sign in with one click from the top bar, Quick Settings, or Settings > Cloud Sync.
+
+If you self-host or want to use your own Google Cloud project:
 
 1. Open [Google Cloud Console](https://console.cloud.google.com/) and enable the Google Drive API.
 2. Create an OAuth 2.0 Client ID (type: Web application) and add your web origin (for example `https://lksmxer.github.io` or `http://localhost:8080`) under Authorized JavaScript origins.
-3. For the Android APK, keep `https://lksmxer.github.io` as your Authorized JavaScript origin and do not add `https://localhost`. The APK opens sign-in in your system browser on the hosted origin (`/#/auth-callback`) and returns the token through the `com.lksmxer.kineticlog://oauth` deep link.
-4. Open Settings > Cloud Sync, paste your Client ID, save it, and click Connect Google Drive (or set `VITE_GOOGLE_CLIENT_ID` at build time).
+3. Add `https://lksmxer.github.io/kinetic-gain-log/auth-callback.html` (or your hosted equivalent) under Authorized redirect URIs for 1-step mobile browser and Android APK sign-in.
+4. Set `VITE_GOOGLE_CLIENT_ID` at build time (or paste it under Settings > Cloud Sync > Advanced setup).
 
-Sync uses `https://www.googleapis.com/auth/drive.file`, so KineticLog only reads and writes files it creates inside the `KineticLog` folder. Access tokens stay in memory only and are never saved to `localStorage`.
+Sync uses `https://www.googleapis.com/auth/drive.file`, so KineticLog only reads and writes files it creates inside the `KineticLog` folder. Short-lived access tokens (about 1 hour) and your account display name/email hint are cached locally in `localStorage` so mobile reloads do not drop your session, and disconnecting clears them. See the [Privacy Policy](./public/privacy.html) for details.
 
 ## Local development
 

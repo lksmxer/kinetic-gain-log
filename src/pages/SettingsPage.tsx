@@ -52,7 +52,7 @@ type SettingsSection = "all" | "appearance" | "training" | "sync" | "data" | "ab
 
 const RELEASES_URL = "https://github.com/lksmxer/kinetic-gain-log/releases";
 const REPO_URL = "https://github.com/lksmxer/kinetic-gain-log";
-const APP_VERSION = "3.0.4";
+const APP_VERSION = "3.0.5";
 const HOSTED_OAUTH_ORIGIN = "https://lksmxer.github.io";
 
 const ACCENT_PRESETS: {
@@ -800,7 +800,15 @@ export default function SettingsPage() {
 
             <p className="type-body-sm text-ink-muted mt-3">
               Uses least-privilege <code className="font-medium text-accent-text text-xs">drive.file</code> access to store{" "}
-              <span className="text-ink">KineticLog/kinetic-log-vault.json</span> (workouts, deletion records, and per-exercise weight target rules) in your own Google Drive. Tokens stay in memory only and are never saved to browser storage.
+              <span className="text-ink">KineticLog/kinetic-log-vault.json</span> (workouts, deletion records, and per-exercise weight target rules) in your own Google Drive. Short-lived sign-in tokens (about 1 hour) are cached locally so mobile reloads stay connected.{" "}
+              <a
+                href={isNative ? "https://lksmxer.github.io/kinetic-gain-log/privacy.html" : "./privacy.html"}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-accent-text underline underline-offset-4 hover:text-ink"
+              >
+                Privacy Policy
+              </a>
             </p>
 
             {errorMessage ? (
@@ -844,7 +852,7 @@ export default function SettingsPage() {
                   )}
                 </div>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
                     disabled={status === "syncing"}
@@ -856,84 +864,118 @@ export default function SettingsPage() {
                       className={status === "syncing" ? "animate-spin" : ""}
                       aria-hidden="true"
                     />
-                    Sync now (merge)
+                    Sync now
                   </button>
 
-                  <button
-                    type="button"
-                    disabled={status === "syncing"}
-                    onClick={() => saveWorkoutToDrive(activeDraft)}
-                    className={rowBtn}
-                  >
-                    <Save size={15} strokeWidth={1.7} aria-hidden="true" />
-                    Save active workout
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setDriveBrowserOpen(true)}
-                    className={rowBtn}
-                  >
-                    <FolderOpen size={15} strokeWidth={1.7} aria-hidden="true" />
-                    Browse Drive files
-                  </button>
-                </div>
-
-                <div className="pt-1">
                   <button
                     type="button"
                     onClick={() => setShowAdvancedDrive((prev) => !prev)}
                     aria-expanded={showAdvancedDrive}
-                    className="min-h-[44px] inline-flex items-center gap-1.5 type-mono text-ink-muted hover:text-ink transition-colors"
+                    className="min-h-[44px] px-3 inline-flex items-center gap-1.5 type-button-link text-ink-muted hover:text-ink transition-colors"
                   >
-                    <span>Manual override</span>
-                    {showAdvancedDrive ? <ChevronUp size={13} aria-hidden="true" /> : <ChevronDown size={13} aria-hidden="true" />}
+                    <span>Advanced</span>
+                    {showAdvancedDrive ? <ChevronUp size={15} aria-hidden="true" /> : <ChevronDown size={15} aria-hidden="true" />}
                   </button>
-                  {showAdvancedDrive ? (
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        disabled={status === "syncing"}
-                        onClick={pushLocalToDrive}
-                        className={rowBtn}
-                      >
-                        <Upload size={14} strokeWidth={1.7} aria-hidden="true" />
-                        Push local to Drive
-                      </button>
-                      <button
-                        type="button"
-                        disabled={status === "syncing"}
-                        onClick={() => {
-                          if (!confirmPull) {
-                            setConfirmPull(true);
-                            return;
-                          }
-                          setConfirmPull(false);
-                          pullReplaceFromDrive();
-                        }}
-                        className={`h-[44px] px-4 rounded-full type-button-link inline-flex items-center gap-2 transition active:brightness-95 ${
-                          confirmPull
-                            ? "bg-primary text-on-primary"
-                            : "bg-secondary-container text-on-secondary-container hover:brightness-110"
-                        }`}
-                      >
-                        <Download size={14} strokeWidth={1.7} aria-hidden="true" />
-                        {confirmPull ? "Click again to replace local" : "Pull Drive to local (replace)"}
-                      </button>
-                    </div>
-                  ) : null}
                 </div>
+
+                {showAdvancedDrive ? (
+                  <div className="rounded-[18px] bg-surface-low p-4 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={status === "syncing"}
+                      onClick={() => saveWorkoutToDrive(activeDraft)}
+                      className={rowBtn}
+                    >
+                      <Save size={15} strokeWidth={1.7} aria-hidden="true" />
+                      Save active workout
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setDriveBrowserOpen(true)}
+                      className={rowBtn}
+                    >
+                      <FolderOpen size={15} strokeWidth={1.7} aria-hidden="true" />
+                      Browse Drive files
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={status === "syncing"}
+                      onClick={pushLocalToDrive}
+                      className={rowBtn}
+                    >
+                      <Upload size={14} strokeWidth={1.7} aria-hidden="true" />
+                      Push local to Drive
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={status === "syncing"}
+                      onClick={() => {
+                        if (!confirmPull) {
+                          setConfirmPull(true);
+                          return;
+                        }
+                        setConfirmPull(false);
+                        pullReplaceFromDrive();
+                      }}
+                      className={`h-[44px] px-4 rounded-full type-button-link inline-flex items-center gap-2 transition active:brightness-95 ${
+                        confirmPull
+                          ? "bg-primary text-on-primary"
+                          : "bg-secondary-container text-on-secondary-container hover:brightness-110"
+                      }`}
+                    >
+                      <Download size={14} strokeWidth={1.7} aria-hidden="true" />
+                      {confirmPull ? "Click again to replace local" : "Pull Drive to local (replace)"}
+                    </button>
+                  </div>
+                ) : null}
               </div>
             ) : (
               <div className="mt-5 space-y-4">
+                {status === "expired" && account?.emailAddress ? (
+                  <p className="type-body-sm text-ink-muted">
+                    Previously connected as <span className="text-ink font-medium">{account.emailAddress}</span>.
+                  </p>
+                ) : null}
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    disabled={status === "connecting" || !hasClientId}
+                    onClick={connect}
+                    className="h-[44px] px-6 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition disabled:opacity-40"
+                  >
+                    <Cloud size={16} strokeWidth={1.8} aria-hidden="true" />
+                    {status === "connecting"
+                      ? "Connecting..."
+                      : status === "expired"
+                      ? "Reconnect Google Drive"
+                      : "Continue with Google"}
+                  </button>
+
+                  {isBuiltInClientId ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowSetupGuide((prev) => !prev)}
+                      aria-expanded={showSetupGuide}
+                      className="min-h-[44px] px-3 inline-flex items-center gap-1.5 type-button-link text-ink-muted hover:text-ink transition-colors"
+                    >
+                      <span>{showSetupGuide ? "Hide advanced setup" : "Advanced setup"}</span>
+                      {showSetupGuide ? <ChevronUp size={15} aria-hidden="true" /> : <ChevronDown size={15} aria-hidden="true" />}
+                    </button>
+                  ) : null}
+                </div>
+
                 {!isBuiltInClientId || showSetupGuide ? (
-                  <div className="rounded-[18px] border border-hairline bg-surface-low p-4 space-y-3">
+                  <div className="rounded-[18px] bg-surface-low p-4 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <label htmlFor="google-client-id" className="type-mono text-ink-eyebrow">
-                        Google OAuth Web Client ID
+                        Custom Google OAuth Web Client ID
                       </label>
                       {isBuiltInClientId ? (
-                        <span className="type-key text-accent-text">Build default available</span>
+                        <span className="type-key text-accent-text">Built-in ID active</span>
                       ) : null}
                     </div>
 
@@ -943,7 +985,7 @@ export default function SettingsPage() {
                         type="text"
                         value={clientIdDraft}
                         onChange={(e) => setClientIdDraft(e.target.value)}
-                        placeholder="123456789-abc.apps.googleusercontent.com"
+                        placeholder="Your OAuth Web Client ID"
                         className="w-full sm:flex-1 h-[44px] shrink-0 px-4 rounded-[14px] border border-key-border bg-track type-body-sm font-medium text-ink placeholder:text-ink-muted focus:border-primary"
                       />
                       <button
@@ -956,7 +998,7 @@ export default function SettingsPage() {
                     </div>
 
                     <div className="text-ink-muted type-body-sm space-y-2 pt-1">
-                      <p className="type-mono text-ink-eyebrow">Quick setup (3 steps)</p>
+                      <p className="type-mono text-ink-eyebrow">Self-hosting setup</p>
                       <ol className="list-decimal list-inside space-y-1.5">
                         <li>Enable the Google Drive API in Google Cloud Console.</li>
                         <li>Create an OAuth 2.0 Client ID (Web application).</li>
@@ -976,42 +1018,18 @@ export default function SettingsPage() {
                               {copiedOrigin ? "Copied" : "Copy"}
                             </button>
                           </div>
-                          {isNative ? (
-                            <p className="type-key text-ink-subtle mt-2">
-                              Android APK sign-in opens in your system browser on this hosted origin and returns to the app via a deep link. Do not add https://localhost in Google Cloud Console.
-                            </p>
-                          ) : null}
+                        </li>
+                        <li>
+                          For mobile browser and Android APK redirect sign-in, also add authorized redirect URI{" "}
+                          <code className="font-medium text-xs text-ink break-all">
+                            https://lksmxer.github.io/kinetic-gain-log/auth-callback.html
+                          </code>
+                          .
                         </li>
                       </ol>
                     </div>
                   </div>
                 ) : null}
-
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <button
-                    type="button"
-                    disabled={status === "connecting" || !hasClientId}
-                    onClick={connect}
-                    className="h-[44px] px-6 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition disabled:opacity-40"
-                  >
-                    <Cloud size={16} strokeWidth={1.8} aria-hidden="true" />
-                    {status === "connecting"
-                      ? "Connecting..."
-                      : status === "expired"
-                      ? "Reconnect Google Drive"
-                      : "Connect Google Drive"}
-                  </button>
-
-                  {isBuiltInClientId ? (
-                    <button
-                      type="button"
-                      onClick={() => setShowSetupGuide((prev) => !prev)}
-                      className={rowBtn}
-                    >
-                      {showSetupGuide ? "Hide Client ID" : "Custom Client ID"}
-                    </button>
-                  ) : null}
-                </div>
               </div>
             )}
           </section>
