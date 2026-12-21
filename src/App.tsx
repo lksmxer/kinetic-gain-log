@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef } from "react";
+import { Component, lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
 import { MemoryRouter, Routes, Route, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "@/hooks/use-theme";
@@ -16,6 +16,30 @@ import SettingsPage from "@/pages/SettingsPage";
 import AuthCallbackPage from "@/pages/AuthCallbackPage";
 
 const ProgressPage = lazy(() => import("@/pages/ProgressPage"));
+
+class ProgressErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+  state = { hasError: false };
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (!this.state.hasError) return this.props.children;
+    return (
+      <div className="max-w-[960px] mx-auto px-4 sm:px-8 pt-10 space-y-3">
+        <p className="type-body-sm text-ink-muted">
+          Could not load the Progress view. A newer version may have been deployed.
+        </p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button hover:brightness-110 transition"
+        >
+          Reload app
+        </button>
+      </div>
+    );
+  }
+}
 
 function getInitialEntry(): string {
   if (typeof window === "undefined") return "/";
@@ -99,15 +123,17 @@ function ShellRoutes() {
         <Route
           path="/progress"
           element={
-            <Suspense
-              fallback={
-                <div className="max-w-[960px] mx-auto px-4 sm:px-8 pt-10 type-body-sm text-ink-muted">
-                  Loading progress...
-                </div>
-              }
-            >
-              <ProgressPage />
-            </Suspense>
+            <ProgressErrorBoundary>
+              <Suspense
+                fallback={
+                  <div className="max-w-[960px] mx-auto px-4 sm:px-8 pt-10 type-body-sm text-ink-muted">
+                    Loading progress...
+                  </div>
+                }
+              >
+                <ProgressPage />
+              </Suspense>
+            </ProgressErrorBoundary>
           }
         />
         <Route path="/settings" element={<SettingsPage />} />

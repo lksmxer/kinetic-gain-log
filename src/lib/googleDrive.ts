@@ -434,10 +434,22 @@ export async function findVaultFile(
   return data.files?.[0] ?? null;
 }
 
+function mergeSettingsByTimestamp(
+  localSettings: KineticVault["settings"] | undefined,
+  remoteSettings: KineticVault["settings"] | undefined
+): KineticVault["settings"] | undefined {
+  if (!localSettings) return remoteSettings;
+  if (!remoteSettings) return localSettings;
+  const localTs = localSettings.settingsUpdatedAt ?? "";
+  const remoteTs = remoteSettings.settingsUpdatedAt ?? "";
+  return remoteTs > localTs ? remoteSettings : localSettings;
+}
+
 export async function syncVaultWithDrive(
   accessToken: string,
   localPayload: SyncPayload,
-  fetchImpl: FetchLike = fetch
+  fetchImpl: FetchLike = fetch,
+  localSettings?: KineticVault["settings"]
 ): Promise<SyncVaultResult> {
   const folderId = await ensureAppFolder(accessToken, DRIVE_APP_FOLDER_NAME, fetchImpl);
   const existing = await findVaultFile(accessToken, folderId, fetchImpl);
@@ -466,7 +478,7 @@ export async function syncVaultWithDrive(
     workouts: mergeResult.workouts,
     deleted: mergeResult.deleted,
     exerciseTargets: mergeResult.exerciseTargets,
-    settings: remoteSettings,
+    settings: mergeSettingsByTimestamp(localSettings, remoteSettings),
   };
 
   const saved = await upsertDriveJsonFile(

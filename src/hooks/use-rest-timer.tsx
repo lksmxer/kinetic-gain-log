@@ -48,6 +48,7 @@ function playCompletionChime(): void {
       osc.start(now + idx * 0.16);
       osc.stop(now + idx * 0.16 + 0.3);
     });
+    window.setTimeout(() => void ctx.close().catch(() => {}), 600);
   } catch {
     // Ignore Web Audio errors when autoplay is blocked
   }
@@ -71,6 +72,10 @@ export const RestTimerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [isRunning, setIsRunning] = useState(false);
   const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
   const prevDefaultRef = useRef(defaultRest);
+  const endsAtRef = useRef<number | null>(null);
+  const completedFiredRef = useRef(false);
+  const secondsLeftRef = useRef(secondsLeft);
+  secondsLeftRef.current = secondsLeft;
 
   // Sync timer preset when user updates default rest duration in Settings while idle
   useEffect(() => {
@@ -92,9 +97,15 @@ export const RestTimerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   useEffect(() => {
     if (!isRunning) {
+      endsAtRef.current = null;
       releaseWakeLock();
       return;
     }
+
+    if (endsAtRef.current === null) {
+      endsAtRef.current = Date.now() + Math.max(1, secondsLeftRef.current) * 1000;
+    }
+    completedFiredRef.current = false;
 
     if (typeof navigator !== "undefined" && "wakeLock" in navigator) {
       (
@@ -109,32 +120,36 @@ export const RestTimerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         .catch(() => {});
     }
 
-    const interval = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(interval);
-          setIsRunning(false);
-          if (soundEnabled) playCompletionChime();
-          if (hapticsEnabled && typeof navigator !== "undefined" && "vibrate" in navigator) {
-            navigator.vibrate?.([180, 90, 180]);
-          }
-          if (
-            typeof window !== "undefined" &&
-            "Notification" in window &&
-            Notification.permission === "granted"
-          ) {
-            new Notification("Rest Timer Complete", {
-              body: "Ready for your next set.",
-            });
-          }
-          return 0;
+    const syncRemaining = () => {
+      if (endsAtRef.current === null) return;
+      const next = Math.max(0, Math.ceil((endsAtRef.current - Date.now()) / 1000));
+      setSecondsLeft(next);
+      if (next === 0 && !completedFiredRef.current) {
+        completedFiredRef.current = true;
+        endsAtRef.current = null;
+        setIsRunning(false);
+        if (soundEnabled) playCompletionChime();
+        if (hapticsEnabled && typeof navigator !== "undefined" && "vibrate" in navigator) {
+          navigator.vibrate?.([180, 90, 180]);
         }
-        return prev - 1;
-      });
-    }, 1000);
+        if (
+          typeof window !== "undefined" &&
+          "Notification" in window &&
+          Notification.permission === "granted"
+        ) {
+          new Notification("Rest Timer Complete", {
+            body: "Ready for your next set.",
+          });
+        }
+      }
+    };
+
+    const interval = window.setInterval(syncRemaining, 500);
+    document.addEventListener("visibilitychange", syncRemaining);
 
     return () => {
       window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", syncRemaining);
       releaseWakeLock();
     };
   }, [isRunning, soundEnabled, hapticsEnabled, releaseWakeLock]);
@@ -165,41 +180,56 @@ export const RestTimerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   );
 
   const start = useCallback(() => {
-    setSecondsLeft((prev) => (prev === 0 ? duration : prev));
+    const target = secondsLeftRef.current === 0 ? duration : secondsLeftRef.current;
+    endsAtRef.current = Date.now() + target * 1000;
+    setSecondsLeft(target);
     setIsRunning(true);
   }, [duration]);
 
   const startDefault = useCallback(() => {
     const target = settings.defaultRestSeconds ?? 90;
+    endsAtRef.current = Date.now() + target * 1000;
     setDurationState(target);
     setSecondsLeft(target);
     setIsRunning(true);
   }, [settings.defaultRestSeconds]);
 
   const pause = useCallback(() => {
+    endsAtRef.current = null;
     setIsRunning(false);
   }, []);
 
   const toggle = useCallback(() => {
     if (isRunning) {
+      endsAtRef.current = null;
       setIsRunning(false);
     } else {
-      setSecondsLeft((prev) => (prev === 0 ? duration : prev));
+      const target = secondsLeftRef.current === 0 ? duration : secondsLeftRef.current;
+      endsAtRef.current = Date.now() + target * 1000;
+      setSecondsLeft(target);
       setIsRunning(true);
     }
   }, [isRunning, duration]);
 
   const reset = useCallback(() => {
+    endsAtRef.current = null;
     setIsRunning(false);
     setSecondsLeft(duration);
   }, [duration]);
 
   const adjustSeconds = useCallback((delta: number) => {
-    setSecondsLeft((prev) => Math.max(0, Math.min(900, prev + delta)));
+    setSecondsLeft((prev) => {
+      const next = Math.max(0, Math.min(900, prev + delta));
+      if (endsAtRef.current !== null) {
+        endsAtRef.current = Date.now() + next * 1000;
+      }
+      return next;
+    });
   }, []);
 
   const selectPreset = useCallback((seconds: number) => {
     const clamped = Math.max(5, Math.min(600, Math.round(seconds)));
+    endsAtRef.current = null;
     setIsRunning(false);
     setDurationState(clamped);
     setSecondsLeft(clamped);

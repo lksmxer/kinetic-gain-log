@@ -15,7 +15,7 @@ import {
   Upload,
 } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
-import type { Exercise } from "@/models/workout";
+import type { Exercise, Workout } from "@/models/workout";
 import { useWorkoutStore } from "@/lib/store";
 import { useDriveSync } from "@/hooks/use-drive-sync";
 import { formatTimerSeconds, useRestTimer } from "@/hooks/use-rest-timer";
@@ -51,6 +51,7 @@ export default function LogPage() {
     saveActiveWorkout,
     startNewWorkout,
     repeatLastWorkout,
+    repeatWorkout,
     importSingleWorkout,
     applyVaultImport,
     upsertExerciseTarget,
@@ -74,6 +75,20 @@ export default function LogPage() {
   const summary = useMemo(() => calculateWorkoutSummary(activeDraft), [activeDraft]);
   const exerciseSuggestions = useMemo(() => getUniqueExerciseNames(workouts), [workouts]);
   const targetMap = useMemo(() => buildTargetMap(exerciseTargets), [exerciseTargets]);
+  const pinnedTemplates = useMemo(() => workouts.filter((w) => w.isTemplate), [workouts]);
+  const previousSetsByKey = useMemo(() => {
+    const map = new Map<string, Workout["exercises"][number]["sets"]>();
+    for (const w of workouts) {
+      if (w.id === activeDraft.id) continue;
+      for (const ex of w.exercises) {
+        const key = normalizeExerciseKey(ex.name);
+        if (!key || map.has(key)) continue;
+        const working = ex.sets.filter((s) => !s.isWarmup && ((s.weight ?? 0) > 0 || s.reps > 0));
+        if (working.length > 0) map.set(key, working);
+      }
+    }
+    return map;
+  }, [workouts, activeDraft.id]);
 
   const exerciseRecommendations = useMemo(() => {
     const map = new Map<
@@ -424,15 +439,39 @@ export default function LogPage() {
                 </button>
               ) : null}
             </div>
+            {pinnedTemplates.length > 0 ? (
+              <div className="mt-6 pt-5 border-t border-hairline flex flex-col items-center gap-2.5">
+                <p className="type-key text-ink-muted">Start from template</p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {pinnedTemplates.map((tpl) => (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => {
+                        repeatWorkout(tpl);
+                        toast({
+                          title: "Template loaded",
+                          description: `Started ${tpl.name}.`,
+                        });
+                      }}
+                      className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-1.5 transition"
+                    >
+                      <Copy size={14} strokeWidth={1.8} aria-hidden="true" />
+                      {tpl.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
         ) : (
           <>
             {activeDraft.exercises.map((exercise) => {
               const trimmed = exercise.name.trim();
               const recBundle = exerciseRecommendations.get(exercise.id);
-              const savedTarget = trimmed
-                ? targetMap.get(normalizeExerciseKey(trimmed))
-                : undefined;
+              const exerciseKey = trimmed ? normalizeExerciseKey(trimmed) : "";
+              const savedTarget = exerciseKey ? targetMap.get(exerciseKey) : undefined;
+              const previousSets = exerciseKey ? previousSetsByKey.get(exerciseKey) : undefined;
 
               return (
                 <ExerciseItem
@@ -444,6 +483,7 @@ export default function LogPage() {
                   recommendation={recBundle?.recommendation ?? null}
                   nextSessionPreview={recBundle?.preview ?? null}
                   savedTarget={savedTarget}
+                  previousSets={previousSets}
                   onRequestPicker={openEditExercisePicker}
                   onSaveTarget={upsertExerciseTarget}
                   onResetTarget={removeExerciseTarget}

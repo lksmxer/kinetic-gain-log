@@ -284,4 +284,48 @@ describe("googleDrive REST client", () => {
     ).rejects.toThrow(/could not be parsed/i);
     expect(wroteRemote).toBe(false);
   });
+
+  test("syncVaultWithDrive merges settings by settingsUpdatedAt timestamp", async () => {
+    const remoteVault: KineticVault = {
+      schemaVersion: 1,
+      exportedAt: "2026-12-20T10:00:00.000Z",
+      workouts: [],
+      deleted: [],
+      settings: {
+        unit: "lb",
+        settingsUpdatedAt: "2026-12-20T12:00:00.000Z",
+      },
+    };
+    const mockFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("mimeType%3D%27application%2Fvnd.google-apps.folder%27")) {
+        return jsonResponse({ files: [{ id: "folder-settings", name: "KineticLog" }] });
+      }
+      if (url.includes("alt=media")) {
+        return new Response(JSON.stringify(remoteVault), { status: 200 });
+      }
+      if (init?.method === "PATCH") {
+        return jsonResponse({ id: "vault-settings", modifiedTime: "2026-12-20T12:01:00Z" });
+      }
+      return jsonResponse({
+        files: [{ id: "vault-settings", name: DRIVE_VAULT_FILE_NAME }],
+      });
+    };
+
+    const olderLocal = await syncVaultWithDrive(
+      "tok-settings",
+      { workouts: [], deleted: [], exerciseTargets: [] },
+      mockFetch,
+      { unit: "kg", settingsUpdatedAt: "2026-12-20T11:00:00.000Z" }
+    );
+    expect(olderLocal.merged.settings?.unit).toBe("lb");
+
+    const newerLocal = await syncVaultWithDrive(
+      "tok-settings",
+      { workouts: [], deleted: [], exerciseTargets: [] },
+      mockFetch,
+      { unit: "kg", settingsUpdatedAt: "2026-12-20T13:00:00.000Z" }
+    );
+    expect(newerLocal.merged.settings?.unit).toBe("kg");
+  });
 });

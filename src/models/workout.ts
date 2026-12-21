@@ -44,6 +44,7 @@ export const workoutSchema = z.object({
   notes: z.string().optional(),
   updatedAt: z.string().optional(),
   unit: weightUnitSchema.optional(),
+  isTemplate: z.boolean().optional(),
 });
 
 export type Workout = z.infer<typeof workoutSchema>;
@@ -87,6 +88,7 @@ export const appSettingsSchema = z.object({
   effortScale: effortScaleSchema.optional(),
   accentTheme: accentThemeSchema.optional(),
   useSmartLiftPresets: z.boolean().optional(),
+  settingsUpdatedAt: z.string().optional(),
 });
 
 export type AppSettings = z.infer<typeof appSettingsSchema>;

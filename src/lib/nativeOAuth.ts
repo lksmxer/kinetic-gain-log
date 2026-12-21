@@ -165,14 +165,18 @@ export async function requestDriveTokenNative(
 
   return new Promise((resolve, reject) => {
     let done = false;
-    let removeListener: (() => void) | null = null;
+    let removeUrlListener: (() => void) | null = null;
+    let removeBrowserListener: (() => void) | null = null;
+    let cancelTimer: number | null = null;
     const timer = window.setTimeout(() => finish(new Error("Google sign-in timed out.")), timeoutMs);
 
     const finish = (result: { accessToken: string; expiresAt: number } | Error) => {
       if (done) return;
       done = true;
       window.clearTimeout(timer);
-      removeListener?.();
+      if (cancelTimer !== null) window.clearTimeout(cancelTimer);
+      removeUrlListener?.();
+      removeBrowserListener?.();
       takePendingNativeState();
       void Browser.close().catch(() => undefined);
       if (result instanceof Error) reject(result);
@@ -185,8 +189,17 @@ export async function requestDriveTokenNative(
       if (parsed.ok) finish({ accessToken: parsed.accessToken, expiresAt: parsed.expiresAt });
       else finish(new Error(parsed.error));
     }).then((handle) => {
-      removeListener = () => void handle.remove();
-      if (done) removeListener();
+      removeUrlListener = () => void handle.remove();
+      if (done) removeUrlListener();
+    });
+
+    void Browser.addListener("browserFinished", () => {
+      if (done || cancelTimer !== null) return;
+      // Short grace delay lets a legitimate appUrlOpen deep link win the race.
+      cancelTimer = window.setTimeout(() => finish(new Error("Sign-in cancelled.")), 1000);
+    }).then((handle) => {
+      removeBrowserListener = () => void handle.remove();
+      if (done) removeBrowserListener();
     });
 
     const url = buildGoogleOAuthUrl({

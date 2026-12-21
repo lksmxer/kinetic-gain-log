@@ -12,6 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import {
   ArrowDownRight,
   ArrowUpRight,
+  Calculator,
   ChevronDown,
   ChevronUp,
   Equal,
@@ -25,7 +26,11 @@ import {
 } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
 import { cn } from "@/lib/utils";
-import { calculateOneRepMax, generateWarmupSets } from "@/utils/workoutCalculations";
+import {
+  calculateOneRepMax,
+  calculatePlatesPerSide,
+  generateWarmupSets,
+} from "@/utils/workoutCalculations";
 import {
   formatProgressionModelLabel,
   type NextWeightRecommendation,
@@ -86,6 +91,7 @@ interface ExerciseItemProps {
   recommendation?: NextWeightRecommendation | null;
   nextSessionPreview?: NextWeightRecommendation | null;
   savedTarget?: ExerciseTarget;
+  previousSets?: WorkoutSet[];
   onRequestPicker: (exerciseId: string, currentName: string) => void;
   onSaveTarget?: (target: Omit<ExerciseTarget, "updatedAt">) => void;
   onResetTarget?: (exerciseName: string) => void;
@@ -103,6 +109,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
     recommendation = null,
     nextSessionPreview = null,
     savedTarget,
+    previousSets,
     onRequestPicker,
     onSaveTarget,
     onResetTarget,
@@ -112,6 +119,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
   }) => {
     const [expanded, setExpanded] = useState(true);
     const [showWarmupSets, setShowWarmupSets] = useState(false);
+    const [showPlates, setShowPlates] = useState(false);
     const [showRuleEditor, setShowRuleEditor] = useState(false);
 
     const activeIncrement =
@@ -324,6 +332,10 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
       () => (warmupBaseWeight > 0 ? generateWarmupSets(warmupBaseWeight, warmupRounding) : []),
       [warmupBaseWeight, warmupRounding]
     );
+    const plateLoadout = useMemo(
+      () => (warmupBaseWeight > 0 ? calculatePlatesPerSide(warmupBaseWeight, unit) : null),
+      [warmupBaseWeight, unit]
+    );
 
     const actionMeta = recommendation
       ? getActionMeta(recommendation.action, recommendation.deltaWeight, unit)
@@ -354,20 +366,36 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
 
             <div className="flex items-center gap-1.5 shrink-0">
               {warmupBaseWeight > 0 ? (
-                <button
-                  type="button"
-                  onClick={() => setShowWarmupSets((v) => !v)}
-                  aria-label={showWarmupSets ? "Hide warm-up sets" : "Show warm-up sets"}
-                  aria-pressed={showWarmupSets}
-                  className={cn(
-                    "h-[44px] w-[44px] rounded-full inline-flex items-center justify-center transition-colors",
-                    showWarmupSets
-                      ? "bg-primary text-on-primary"
-                      : "bg-surface-low text-ink-inactive hover:text-ink hover:bg-toggle"
-                  )}
-                >
-                  <Flame size={17} strokeWidth={1.8} aria-hidden="true" />
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setShowPlates((v) => !v)}
+                    aria-label={showPlates ? "Hide plate calculator" : "Show plate calculator"}
+                    aria-pressed={showPlates}
+                    className={cn(
+                      "h-[44px] w-[44px] rounded-full inline-flex items-center justify-center transition-colors",
+                      showPlates
+                        ? "bg-primary text-on-primary"
+                        : "bg-surface-low text-ink-inactive hover:text-ink hover:bg-toggle"
+                    )}
+                  >
+                    <Calculator size={17} strokeWidth={1.8} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowWarmupSets((v) => !v)}
+                    aria-label={showWarmupSets ? "Hide warm-up sets" : "Show warm-up sets"}
+                    aria-pressed={showWarmupSets}
+                    className={cn(
+                      "h-[44px] w-[44px] rounded-full inline-flex items-center justify-center transition-colors",
+                      showWarmupSets
+                        ? "bg-primary text-on-primary"
+                        : "bg-surface-low text-ink-inactive hover:text-ink hover:bg-toggle"
+                    )}
+                  >
+                    <Flame size={17} strokeWidth={1.8} aria-hidden="true" />
+                  </button>
+                </>
               ) : null}
 
               <button
@@ -638,6 +666,38 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
               </div>
             ) : null}
 
+            {showPlates && plateLoadout ? (
+              <div className="rounded-[20px] bg-surface-low p-4 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="type-mono text-accent-text">
+                    Plates per side ({plateLoadout.barWeight} {unit} bar)
+                  </span>
+                  <span className="type-key text-ink-muted tabular-nums">
+                    Total: {formatCompact(warmupBaseWeight)} {unit}
+                  </span>
+                </div>
+                {plateLoadout.platesPerSide.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {plateLoadout.platesPerSide.map((p) => (
+                      <span
+                        key={p.weight}
+                        className="inline-flex items-center h-[28px] px-2.5 rounded-[10px] bg-track type-key text-ink tabular-nums"
+                      >
+                        {p.count} x {formatCompact(p.weight)} {unit}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="type-key text-ink-muted">Bar only (no plates needed).</p>
+                )}
+                {plateLoadout.remainder > 0 ? (
+                  <p className="type-key text-warning tabular-nums">
+                    Remainder: {formatCompact(plateLoadout.remainder)} {unit} total
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+
             {showWarmupSets && warmupBaseWeight > 0 ? (
               <div className="rounded-[20px] bg-surface-low p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -672,6 +732,8 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
               <div className="space-y-2">
                 {exercise.sets.map((set, index) => {
                   const workingNum = set.isWarmup ? null : ++workingIndexCounter;
+                  const previousSet =
+                    workingNum !== null && previousSets ? previousSets[workingNum - 1] : undefined;
                   return (
                     <SetRow
                       key={set.id}
@@ -681,6 +743,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
                       unit={unit}
                       weightStep={activeIncrement}
                       effortScale={effortScale}
+                      previousSet={previousSet}
                       onChange={updateSet}
                       onDelete={deleteSet}
                       onCompleted={onSetCompleted}
@@ -738,13 +801,25 @@ interface SetRowProps {
   unit: WeightUnit;
   weightStep: number;
   effortScale: EffortScale;
+  previousSet?: WorkoutSet;
   onChange: (set: WorkoutSet) => void;
   onDelete: (id: string) => void;
   onCompleted?: () => void;
 }
 
 const SetRow: React.FC<SetRowProps> = memo(
-  ({ set, index, workingNum, unit, weightStep, effortScale, onChange, onDelete, onCompleted }) => {
+  ({
+    set,
+    index,
+    workingNum,
+    unit,
+    weightStep,
+    effortScale,
+    previousSet,
+    onChange,
+    onDelete,
+    onCompleted,
+  }) => {
     const handleNumberChange = (
       e: React.ChangeEvent<HTMLInputElement>,
       field: "weight" | "reps"
@@ -935,6 +1010,15 @@ const SetRow: React.FC<SetRowProps> = memo(
             {effortSecondary}
           </span>
         </div>
+
+        {previousSet ? (
+          <p className="type-key text-ink-muted tabular-nums px-1">
+            Prev: {formatCompact(previousSet.weight ?? 0)} x {previousSet.reps}
+            {previousSet.rir !== undefined
+              ? ` · ${effortScale === "rpe" ? `RPE ${previousSet.rpe ?? Math.max(5, Math.min(10, 10 - previousSet.rir))}` : `RIR ${previousSet.rir}`}`
+              : ""}
+          </p>
+        ) : null}
       </div>
     );
   }

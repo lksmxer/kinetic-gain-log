@@ -1,6 +1,11 @@
 
 import { expect, test, describe } from "bun:test";
-import { calculateOneRepMax, calculateVolumeByExercise, generateWarmupSets } from "./workoutCalculations";
+import {
+  calculateOneRepMax,
+  calculatePlatesPerSide,
+  calculateVolumeByExercise,
+  generateWarmupSets,
+} from "./workoutCalculations";
 import { Exercise } from "@/models/workout";
 
 describe("calculateOneRepMax", () => {
@@ -234,5 +239,29 @@ describe("generateWarmupSets", () => {
     expect(warmupSets[1].weight).toBe(5);
     expect(warmupSets[2].weight).toBe(5);
     expect(warmupSets[3].weight).toBe(5);
+  });
+});
+
+describe("calculatePlatesPerSide", () => {
+  test("computes standard kg and lb plates, bar-only, and remainder", () => {
+    expect(calculatePlatesPerSide(100, "kg")).toEqual({
+      barWeight: 20,
+      platesPerSide: [
+        { weight: 25, count: 1 },
+        { weight: 15, count: 1 },
+      ],
+      remainder: 0,
+    });
+    expect(calculatePlatesPerSide(225, "lb")).toEqual({
+      barWeight: 45,
+      platesPerSide: [{ weight: 45, count: 2 }],
+      remainder: 0,
+    });
+    expect(calculatePlatesPerSide(20, "kg")).toEqual({
+      barWeight: 20,
+      platesPerSide: [],
+      remainder: 0,
+    });
+    expect(calculatePlatesPerSide(101, "kg").remainder).toBe(1);
   });
 });
