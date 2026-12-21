@@ -21,7 +21,7 @@ import {
   upsertDriveJsonFile,
   waitForGis,
 } from "@/lib/googleDrive";
-import { MergeStats } from "@/lib/syncMerge";
+import { mergeVaults, MergeStats } from "@/lib/syncMerge";
 import { useWorkoutStore } from "@/lib/store";
 import {
   canUseHostedOAuthRedirect,
@@ -107,13 +107,15 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const deletedRef = useRef(deleted);
   const exerciseTargetsRef = useRef(exerciseTargets);
   const autoSyncRef = useRef(settings.autoSync);
+  const syncRevisionRef = useRef(syncRevision);
 
   useEffect(() => {
     workoutsRef.current = workouts;
     deletedRef.current = deleted;
     exerciseTargetsRef.current = exerciseTargets;
     autoSyncRef.current = settings.autoSync;
-  }, [workouts, deleted, exerciseTargets, settings.autoSync]);
+    syncRevisionRef.current = syncRevision;
+  }, [workouts, deleted, exerciseTargets, settings.autoSync, syncRevision]);
 
   useEffect(() => {
     let active = true;
@@ -181,6 +183,7 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         return null;
       }
 
+      const startRev = syncRevisionRef.current;
       setStatus("syncing");
       setErrorMessage(null);
       try {
@@ -189,17 +192,36 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           deleted: deletedRef.current,
           exerciseTargets: exerciseTargetsRef.current,
         });
-        applySyncedVault(result.merged);
-        lastHandledRevisionRef.current = syncRevision;
+        // Re-merge with latest local state if user logged or deleted something while sync was in flight.
+        const mergedToApply =
+          syncRevisionRef.current !== startRev
+            ? {
+                ...result.merged,
+                ...mergeVaults(
+                  {
+                    workouts: workoutsRef.current,
+                    deleted: deletedRef.current,
+                    exerciseTargets: exerciseTargetsRef.current,
+                  },
+                  {
+                    workouts: result.merged.workouts,
+                    deleted: result.merged.deleted,
+                    exerciseTargets: result.merged.exerciseTargets ?? [],
+                  }
+                ),
+              }
+            : result.merged;
+        applySyncedVault(mergedToApply);
+        lastHandledRevisionRef.current = startRev;
         persistLastSync(result.syncedAt);
         setStatus("connected");
         if (!silent) {
           toast({
             title: "Google Drive synced",
-            description: `${result.merged.workouts.length} workout${
-              result.merged.workouts.length === 1 ? "" : "s"
-            } and ${(result.merged.exerciseTargets ?? []).length} target rule${
-              (result.merged.exerciseTargets ?? []).length === 1 ? "" : "s"
+            description: `${mergedToApply.workouts.length} workout${
+              mergedToApply.workouts.length === 1 ? "" : "s"
+            } and ${(mergedToApply.exerciseTargets ?? []).length} target rule${
+              (mergedToApply.exerciseTargets ?? []).length === 1 ? "" : "s"
             } up to date.`,
           });
         }
@@ -209,7 +231,7 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         return null;
       }
     },
-    [ensureValidToken, applySyncedVault, syncRevision, persistLastSync, toast, handleApiError]
+    [ensureValidToken, applySyncedVault, persistLastSync, toast, handleApiError]
   );
 
   const completeSignIn = useCallback(

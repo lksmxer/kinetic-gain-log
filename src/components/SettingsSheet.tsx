@@ -148,7 +148,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange
                     type="button"
                     onClick={() => updateSettings({ unit: unitOpt })}
                     aria-pressed={settings.unit === unitOpt}
-                    className={`h-[40px] rounded-full type-tab transition-colors ${
+                    className={`h-[44px] rounded-full type-tab transition-colors ${
                       settings.unit === unitOpt
                         ? "bg-primary text-on-primary font-semibold"
                         : "text-ink-inactive hover:text-ink"
@@ -169,7 +169,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange
                     type="button"
                     onClick={() => updateSettings({ effortScale: scale })}
                     aria-pressed={effortScale === scale}
-                    className={`h-[40px] rounded-full type-tab uppercase transition-colors ${
+                    className={`h-[44px] rounded-full type-tab uppercase transition-colors ${
                       effortScale === scale
                         ? "bg-primary text-on-primary font-semibold"
                         : "text-ink-inactive hover:text-ink"

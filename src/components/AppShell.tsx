@@ -103,7 +103,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             aria-label="KineticLog home"
           >
             <BrandMark size={28} />
-            <span className="type-subtitle font-semibold text-ink tracking-[-0.015em]">
+            <span
+              className={`type-subtitle font-semibold text-ink tracking-[-0.015em] ${
+                isRunning ? "hidden sm:inline" : ""
+              }`}
+            >
               KineticLog
             </span>
           </button>

@@ -413,8 +413,25 @@ export async function findVaultFile(
   folderId: string,
   fetchImpl: FetchLike = fetch
 ): Promise<DriveFileSummary | null> {
-  const files = await listDriveJsonFiles(accessToken, folderId, fetchImpl);
-  return files.find((f) => f.name === DRIVE_VAULT_FILE_NAME) ?? null;
+  const q = [
+    `name='${escapeDriveQueryValue(DRIVE_VAULT_FILE_NAME)}'`,
+    `'${escapeDriveQueryValue(folderId)}' in parents`,
+    "trashed=false",
+  ].join(" and ");
+  const params = new URLSearchParams({
+    q,
+    spaces: "drive",
+    fields: "files(id,name,modifiedTime,size)",
+    pageSize: "1",
+  });
+  const res = await driveFetch(
+    `${DRIVE_API_BASE}/files?${params.toString()}`,
+    accessToken,
+    { method: "GET" },
+    fetchImpl
+  );
+  const data = (await res.json()) as { files?: DriveFileSummary[] };
+  return data.files?.[0] ?? null;
 }
 
 export async function syncVaultWithDrive(
@@ -430,14 +447,15 @@ export async function syncVaultWithDrive(
   if (existing?.id) {
     const text = await readDriveFileContent(accessToken, existing.id, fetchImpl);
     const parsed = safeParseVault(text);
-    if (parsed) {
-      remotePayload = {
-        workouts: parsed.workouts,
-        deleted: parsed.deleted,
-        exerciseTargets: parsed.exerciseTargets ?? [],
-      };
-      remoteSettings = parsed.settings;
+    if (!parsed) {
+      throw new Error("Remote Drive vault could not be parsed. Refusing to overwrite it.");
     }
+    remotePayload = {
+      workouts: parsed.workouts,
+      deleted: parsed.deleted,
+      exerciseTargets: parsed.exerciseTargets ?? [],
+    };
+    remoteSettings = parsed.settings;
   }
 
   const mergeResult = mergeVaults(localPayload, remotePayload);

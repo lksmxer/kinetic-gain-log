@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { MemoryRouter, Routes, Route, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "@/hooks/use-theme";
@@ -12,9 +12,10 @@ import LandingPage from "@/pages/LandingPage";
 import LogPage from "@/pages/LogPage";
 import HistoryPage from "@/pages/HistoryPage";
 import TimerPage from "@/pages/TimerPage";
-import ProgressPage from "@/pages/ProgressPage";
 import SettingsPage from "@/pages/SettingsPage";
 import AuthCallbackPage from "@/pages/AuthCallbackPage";
+
+const ProgressPage = lazy(() => import("@/pages/ProgressPage"));
 
 function getInitialEntry(): string {
   if (typeof window === "undefined") return "/";
@@ -95,7 +96,20 @@ function ShellRoutes() {
         <Route path="/log" element={<LogPage />} />
         <Route path="/history" element={<HistoryPage />} />
         <Route path="/timer" element={<TimerPage />} />
-        <Route path="/progress" element={<ProgressPage />} />
+        <Route
+          path="/progress"
+          element={
+            <Suspense
+              fallback={
+                <div className="max-w-[960px] mx-auto px-4 sm:px-8 pt-10 type-body-sm text-ink-muted">
+                  Loading progress...
+                </div>
+              }
+            >
+              <ProgressPage />
+            </Suspense>
+          }
+        />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/data" element={<SettingsPage />} />
         <Route path="*" element={<LogPage />} />
