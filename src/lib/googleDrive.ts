@@ -1,5 +1,5 @@
 // Optional Google Drive REST v3 + Google Identity Services (GIS) client.
-// Tokens live strictly in memory (never written to localStorage).
+// Short-lived access tokens (~1 hour) are cached locally via driveSession.ts for mobile reloads.
 // Scope is least-privilege `drive.file` so KineticLog can only access files it creates.
 
 import { vaultSchema } from "@/models/workout";
@@ -32,6 +32,8 @@ export interface DriveTokenResult {
   accessToken: string;
   expiresAt: number;
 }
+
+export type DriveAuthError = Error & { code?: string };
 
 export type FetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
@@ -84,9 +86,16 @@ export function waitForGis(timeoutMs: number = 6000): Promise<boolean> {
   });
 }
 
+function makeAuthError(message: string, code?: string): DriveAuthError {
+  const error = new Error(message) as DriveAuthError;
+  if (code) error.code = code;
+  return error;
+}
+
 export function requestDriveAccessToken(
   clientId: string,
-  prompt: "" | "consent" | "select_account" = "select_account"
+  prompt: "" | "consent" | "select_account" = "select_account",
+  loginHint?: string
 ): Promise<DriveTokenResult> {
   const trimmed = clientId.trim();
   if (!trimmed) {
@@ -103,10 +112,11 @@ export function requestDriveAccessToken(
       const client = google.accounts.oauth2.initTokenClient({
         client_id: trimmed,
         scope: DRIVE_SCOPE,
+        ...(loginHint ? { login_hint: loginHint } : {}),
         callback: (response) => {
           if (!response || response.error) {
             const errMsg = response?.error_description || response?.error || "Authorization cancelled.";
-            reject(new Error(errMsg));
+            reject(makeAuthError(errMsg, response?.error));
             return;
           }
           const expiresInSec = Number(response.expires_in) || 3600;
@@ -116,10 +126,18 @@ export function requestDriveAccessToken(
           });
         },
         error_callback: (err) => {
-          reject(new Error(err?.message || "Google sign-in popup was closed or blocked."));
+          reject(
+            makeAuthError(
+              err?.message || "Google sign-in popup was closed or blocked.",
+              err?.type
+            )
+          );
         },
       });
-      client.requestAccessToken({ prompt });
+      client.requestAccessToken({
+        prompt,
+        ...(loginHint ? { login_hint: loginHint } : {}),
+      });
     } catch (err) {
       reject(err instanceof Error ? err : new Error("Failed to start Google sign-in."));
     }

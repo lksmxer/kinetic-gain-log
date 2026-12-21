@@ -28,7 +28,7 @@ const NAV_ITEMS = [
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { theme, setTheme } = useTheme();
   const { isRunning, secondsLeft } = useRestTimer();
-  const { status } = useDriveSync();
+  const { status, account, hasClientId, connect } = useDriveSync();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -45,6 +45,47 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     el?.focus();
     el?.scrollIntoView();
   };
+
+  const handleCloudPillClick = () => {
+    if ((status === "disconnected" || status === "expired" || status === "error") && hasClientId) {
+      void connect();
+      return;
+    }
+    navigate("/settings");
+  };
+
+  const cloudPillLabel =
+    status === "connecting"
+      ? "Signing in"
+      : status === "syncing"
+      ? "Syncing"
+      : status === "connected"
+      ? "Synced"
+      : status === "expired" || status === "error"
+      ? "Reconnect"
+      : hasClientId
+      ? "Sign in"
+      : "Sync";
+
+  const cloudPillAria =
+    status === "connecting"
+      ? "Signing in to Google Drive"
+      : status === "syncing"
+      ? "Syncing Google Drive"
+      : status === "connected"
+      ? "Google Drive synced"
+      : status === "expired" || status === "error"
+      ? "Reconnect Google Drive"
+      : hasClientId
+      ? "Sign in with Google to sync Drive"
+      : "Open Google Drive sync settings";
+
+  const cloudPillClass =
+    status === "connected" || status === "syncing"
+      ? "bg-secondary-container text-on-secondary-container hover:brightness-110"
+      : status === "expired" || status === "error"
+      ? "bg-track border border-danger text-danger hover:brightness-110"
+      : "bg-primary-container text-on-primary-container hover:brightness-110";
 
   return (
     <div className="min-h-[100dvh] bg-canvas text-ink flex flex-col">
@@ -71,7 +112,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             {NAV_ITEMS.map((item) => {
               const isActive = isNavActive(item.to);
               const showTimerBadge = item.to === "/timer" && isRunning;
-              const showDriveIndicator = item.to === "/settings";
               return (
                 <button
                   key={item.to}
@@ -87,19 +127,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   <span>{item.label}</span>
                   {showTimerBadge ? (
                     <span className="type-key tabular-nums">{formatTimerSeconds(secondsLeft)}</span>
-                  ) : null}
-                  {showDriveIndicator && status === "syncing" ? (
-                    <Loader2 size={13} className="animate-spin opacity-80" aria-hidden="true" />
-                  ) : null}
-                  {showDriveIndicator && status === "connected" ? (
-                    <Cloud size={13} aria-label="Google Drive connected" />
-                  ) : null}
-                  {showDriveIndicator && (status === "expired" || status === "error") ? (
-                    <CloudOff
-                      size={13}
-                      className="text-danger"
-                      aria-label="Google Drive attention needed"
-                    />
                   ) : null}
                 </button>
               );
@@ -118,6 +145,28 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 {formatTimerSeconds(secondsLeft)}
               </button>
             ) : null}
+
+            <button
+              type="button"
+              disabled={status === "connecting"}
+              onClick={handleCloudPillClick}
+              aria-label={cloudPillAria}
+              title={
+                status === "connected"
+                  ? account?.emailAddress || "Google Drive connected"
+                  : cloudPillAria
+              }
+              className={`h-[44px] w-[44px] sm:w-auto px-0 sm:px-3.5 rounded-full type-tab inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap active:brightness-95 disabled:opacity-60 shrink-0 ${cloudPillClass}`}
+            >
+              {status === "connecting" || status === "syncing" ? (
+                <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+              ) : status === "expired" || status === "error" ? (
+                <CloudOff size={15} strokeWidth={1.8} aria-hidden="true" />
+              ) : (
+                <Cloud size={15} strokeWidth={1.8} aria-hidden="true" />
+              )}
+              <span className="hidden sm:inline">{cloudPillLabel}</span>
+            </button>
 
             <button
               type="button"
