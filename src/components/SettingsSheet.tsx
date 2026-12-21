@@ -42,7 +42,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange
   const navigate = useNavigate();
   const { theme, themePreference, setTheme } = useTheme();
   const { settings, updateSettings } = useWorkoutStore();
-  const { status } = useDriveSync();
+  const { status, account, hasClientId, connect } = useDriveSync();
 
   const defaultRest = settings.defaultRestSeconds ?? 90;
   const soundEnabled = settings.timerSound ?? true;
@@ -234,20 +234,35 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange
             </div>
           </div>
 
-          <div className="pt-3 border-t border-hairline flex flex-wrap items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-1.5 type-key text-ink-muted">
-              {status === "connected" ? (
-                <>
-                  <Cloud size={14} className="text-accent-text" aria-hidden="true" />
-                  Drive connected
-                </>
-              ) : (
-                <>
-                  <CloudOff size={14} aria-hidden="true" />
-                  Local-only mode
-                </>
-              )}
-            </span>
+          <div className="pt-3 border-t border-hairline flex flex-wrap items-center justify-between gap-2.5">
+            {status === "connected" || status === "syncing" ? (
+              <span className="inline-flex items-center gap-1.5 type-key text-ink-muted min-w-0 truncate">
+                <Cloud size={14} className="text-accent-text shrink-0" aria-hidden="true" />
+                <span className="truncate">{account?.emailAddress || "Drive connected"}</span>
+              </span>
+            ) : hasClientId ? (
+              <button
+                type="button"
+                disabled={status === "connecting"}
+                onClick={() => {
+                  onOpenChange(false);
+                  void connect();
+                }}
+                className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-tab inline-flex items-center gap-1.5 hover:brightness-110 active:brightness-95 transition whitespace-nowrap disabled:opacity-50"
+              >
+                <Cloud size={14} aria-hidden="true" />
+                {status === "connecting"
+                  ? "Connecting..."
+                  : status === "expired"
+                  ? "Reconnect Google"
+                  : "Continue with Google"}
+              </button>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 type-key text-ink-muted">
+                <CloudOff size={14} aria-hidden="true" />
+                Local-only mode
+              </span>
+            )}
 
             <button
               type="button"

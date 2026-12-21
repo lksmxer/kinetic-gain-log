@@ -1,11 +1,17 @@
 import { expect, test } from "bun:test";
 import {
+  clearDriveHint,
   clearDriveToken,
+  loadDriveHint,
   loadDriveToken,
   peekPendingNativeState,
+  peekPendingWebState,
+  saveDriveHint,
   saveDriveToken,
   savePendingNativeState,
+  savePendingWebState,
   takePendingNativeState,
+  takePendingWebState,
 } from "./driveSession";
 
 function memoryStorage() {
@@ -51,4 +57,20 @@ test("pending native state is consumed once", () => {
   expect(peekPendingNativeState(s)).toBe("deadbeefdeadbeef");
   expect(takePendingNativeState(s)).toBe("deadbeefdeadbeef");
   expect(takePendingNativeState(s)).toBeNull();
+});
+
+test("round-trips and clears drive account hint", () => {
+  const s = memoryStorage();
+  saveDriveHint({ emailAddress: "user@example.com", displayName: "Alex" }, s);
+  expect(loadDriveHint(s)).toEqual({ emailAddress: "user@example.com", displayName: "Alex" });
+  clearDriveHint(s);
+  expect(loadDriveHint(s)).toBeNull();
+});
+
+test("pending web state is consumed once", () => {
+  const s = memoryStorage();
+  savePendingWebState("web-0123456789abcdef", s);
+  expect(peekPendingWebState(s)).toBe("web-0123456789abcdef");
+  expect(takePendingWebState(s)).toBe("web-0123456789abcdef");
+  expect(takePendingWebState(s)).toBeNull();
 });

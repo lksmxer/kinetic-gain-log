@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Returning to KineticLog</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <style>
+      :root {
+        --canvas: #141218;
+        --track: #211f26;
+        --ink: #e6e0e9;
+        --ink-muted: #cac4d0;
+        --primary: #d0bcff;
+        --on-primary: #381e72;
+        --danger: #f2b8b5;
+        color-scheme: dark;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --canvas: #fef7ff;
+          --track: #f3edf7;
+          --ink: #1d1b20;
+          --ink-muted: #49454f;
+          --primary: #6750a4;
+          --on-primary: #ffffff;
+          --danger: #b3261e;
+          color-scheme: light;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        font-family: "Roboto Flex", system-ui, -apple-system, sans-serif;
+        background-color: var(--canvas);
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        width: 100%;
+        max-width: 384px;
+        background-color: var(--track);
+        border-radius: 24px;
+        padding: 24px;
+        text-align: center;
+      }
+      h1 {
+        font-size: 22px;
+        line-height: 1.25;
+        margin: 0 0 12px;
+        letter-spacing: -0.015em;
+      }
+      p {
+        margin: 0 0 16px;
+        font-size: 14px;
+        line-height: 1.5;
+        color: var(--ink-muted);
+      }
+      .error {
+        color: var(--danger);
+        margin-bottom: 16px;
+      }
+      .btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 44px;
+        padding: 0 20px;
+        border-radius: 9999px;
+        background-color: var(--primary);
+        color: var(--on-primary);
+        font-size: 14.5px;
+        font-weight: 500;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      .btn:hover {
+        filter: brightness(1.08);
+      }
+      :focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="title">Connecting Google Drive</h1>
+      <p id="message">Finishing sign-in and returning to KineticLog...</p>
+      <p id="error" class="error" role="alert" hidden></p>
+      <a id="action-link" class="btn" href="./">Back to KineticLog</a>
+    </main>
+    <script>
+      (function () {
+        var titleEl = document.getElementById("title");
+        var messageEl = document.getElementById("message");
+        var errorEl = document.getElementById("error");
+        var linkEl = document.getElementById("action-link");
+
+        var hashParams = new URLSearchParams(window.location.hash.slice(1));
+        var queryParams = new URLSearchParams(window.location.search.slice(1));
+
+        var state = hashParams.get("state") || queryParams.get("state") || "";
+        var accessToken = hashParams.get("access_token") || "";
+        var expiresIn = hashParams.get("expires_in") || "3600";
+        var error =
+          hashParams.get("error_description") ||
+          hashParams.get("error") ||
+          queryParams.get("error_description") ||
+          queryParams.get("error") ||
+          "";
+
+        if (!/^(apk|web)-[a-f0-9]{16,64}$/.test(state)) {
+          titleEl.textContent = "Invalid sign-in request";
+          messageEl.textContent =
+            "Invalid sign-in request. Return to KineticLog and try again.";
+          linkEl.setAttribute("href", "./");
+          linkEl.textContent = "Back to KineticLog";
+          return;
+        }
+
+        // Scrub the token fragment from this page's address bar immediately.
+        window.history.replaceState(null, "", window.location.pathname);
+
+        var frag = new URLSearchParams();
+        if (error) {
+          frag.set("error", error);
+          frag.set("state", state);
+        } else if (accessToken) {
+          frag.set("access_token", accessToken);
+          frag.set("expires_in", String(Number(expiresIn) || 3600));
+          frag.set("state", state);
+        } else {
+          error = "No access token returned by Google.";
+          frag.set("error", error);
+          frag.set("state", state);
+        }
+
+        var isApk = state.indexOf("apk-") === 0;
+        var dest;
+        if (isApk) {
+          dest = "com.lksmxer.kineticlog://oauth#" + frag.toString();
+        } else {
+          frag.set("oauth_return", "1");
+          dest = "./#" + frag.toString();
+        }
+
+        linkEl.setAttribute("href", dest);
+
+        if (error) {
+          titleEl.textContent = "Google sign-in failed";
+          messageEl.textContent = "Return to KineticLog and try again.";
+          errorEl.textContent = error;
+          errorEl.hidden = false;
+          linkEl.textContent = "Back to KineticLog";
+        } else if (isApk) {
+          titleEl.textContent = "Signed in";
+          messageEl.textContent =
+            "If KineticLog does not open by itself, tap below.";
+          linkEl.textContent = "Return to KineticLog";
+        } else {
+          titleEl.textContent = "Signed in";
+          messageEl.textContent = "Opening KineticLog...";
+          linkEl.textContent = "Continue to KineticLog";
+        }
+
+        window.location.replace(dest);
+      })();
+    </script>
+  </body>
+</html>

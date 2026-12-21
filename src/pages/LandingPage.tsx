@@ -26,7 +26,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "How does optional Google Drive sync work on web and Android?",
-    a: "In Settings > Cloud Sync, you can connect your own Google account with least-privilege drive.file access. KineticLog stores KineticLog/kinetic-log-vault.json in your Drive and merges workouts, tombstones, and target rules using last-write-wins timestamps. On the Android APK, sign-in opens in your system browser on the hosted origin and returns to the app via a deep link. OAuth tokens remain in memory only.",
+    a: "Sign in with Google from the top bar, Quick Settings, or Settings > Cloud Sync using least-privilege drive.file access. KineticLog stores KineticLog/kinetic-log-vault.json in your Drive and merges workouts, tombstones, and target rules using last-write-wins timestamps. On mobile browsers and the Android APK, sign-in opens Google directly and returns through auth-callback.html (and the com.lksmxer.kineticlog://oauth deep link on APK). Short-lived access tokens (about 1 hour) are cached locally so mobile reloads keep your session.",
   },
   {
     q: "What can I change in Settings?",
@@ -739,6 +739,12 @@ export default function LandingPage() {
             >
               Settings
             </button>
+            <a
+              href="./privacy.html"
+              className="min-h-[44px] inline-flex items-center hover:text-ink transition-colors"
+            >
+              Privacy
+            </a>
             <a
               href={RELEASES_URL}
               target="_blank"
