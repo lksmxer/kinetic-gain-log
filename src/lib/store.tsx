@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { v4 as uuidv4 } from "uuid";
 import { format } from "date-fns";
 import {
@@ -16,6 +16,7 @@ import { buildDemoWorkouts } from "@/lib/demoData";
 import { syncAppFavicon } from "@/lib/favicon";
 import { mergeVaults } from "@/lib/syncMerge";
 import { normalizeExerciseKey } from "@/utils/progressionEngine";
+import { toast } from "@/hooks/use-toast";
 import { z } from "zod";
 
 const STORAGE_KEY = "kinetic-gain-log-v2";
@@ -148,6 +149,7 @@ function loadInitialState(): PersistedState {
       accentTheme: result.data.settings?.accentTheme ?? DEFAULT_SETTINGS.accentTheme,
       useSmartLiftPresets:
         result.data.settings?.useSmartLiftPresets ?? DEFAULT_SETTINGS.useSmartLiftPresets,
+      settingsUpdatedAt: result.data.settings?.settingsUpdatedAt,
     };
     return {
       workouts: sortWorkouts(result.data.workouts),
@@ -189,6 +191,7 @@ interface WorkoutStoreContextValue {
   loadWorkoutIntoDraft: (workout: Workout) => void;
   duplicateWorkout: (workout: Workout) => Workout;
   deleteWorkout: (id: string) => void;
+  toggleWorkoutTemplate: (id: string) => void;
   importSingleWorkout: (workout: Workout, mode: "open" | "save") => void;
   applyVaultImport: (vault: KineticVault, mode: "merge" | "replace") => void;
   applySyncedVault: (vault: KineticVault) => void;
@@ -207,13 +210,21 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [state, setState] = useState<PersistedState>(() => loadInitialState());
   // Incremented only on mutations that should trigger optional Drive auto-sync.
   const [syncRevision, setSyncRevision] = useState(0);
+  const storageWarnedRef = useRef(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
-      // Ignore quota / private browsing errors
+      if (!storageWarnedRef.current) {
+        storageWarnedRef.current = true;
+        toast({
+          title: "Could not save locally",
+          description: "Device storage is full or blocked. Export a JSON backup to avoid losing sets.",
+          variant: "destructive",
+        });
+      }
     }
   }, [state]);
 
@@ -357,6 +368,20 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
     [bumpSync]
   );
 
+  const toggleWorkoutTemplate = useCallback(
+    (id: string) => {
+      const updatedAt = new Date().toISOString();
+      setState((prev) => ({
+        ...prev,
+        workouts: prev.workouts.map((w) =>
+          w.id === id ? { ...w, isTemplate: !w.isTemplate, updatedAt } : w
+        ),
+      }));
+      bumpSync();
+    },
+    [bumpSync]
+  );
+
   const importSingleWorkout = useCallback(
     (workout: Workout, mode: "open" | "save") => {
       const stamped: Workout = {
@@ -446,12 +471,23 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
   );
 
   const applySyncedVault = useCallback((vault: KineticVault) => {
-    setState((prev) => ({
-      ...prev,
-      workouts: sortWorkouts(vault.workouts),
-      deleted: vault.deleted ?? [],
-      exerciseTargets: vault.exerciseTargets ?? prev.exerciseTargets,
-    }));
+    setState((prev) => {
+      const remoteSettings = vault.settings;
+      const remoteTs = remoteSettings?.settingsUpdatedAt ?? "";
+      const localTs = prev.settings.settingsUpdatedAt ?? "";
+      let nextSettings = prev.settings;
+      if (remoteSettings && remoteTs > localTs) {
+        const { driveClientId: _cid, autoSync: _auto, ...safeRemote } = remoteSettings;
+        nextSettings = { ...prev.settings, ...safeRemote };
+      }
+      return {
+        ...prev,
+        workouts: sortWorkouts(vault.workouts),
+        deleted: vault.deleted ?? [],
+        exerciseTargets: vault.exerciseTargets ?? prev.exerciseTargets,
+        settings: nextSettings,
+      };
+    });
   }, []);
 
   const upsertExerciseTarget = useCallback(
@@ -539,8 +575,7 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
       deleted: [],
       exerciseTargets: [],
     }));
-    bumpSync();
-  }, [bumpSync]);
+  }, []);
 
   const clearAllData = useCallback(() => {
     setState((prev) => ({
@@ -550,15 +585,27 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
       exerciseTargets: [],
       activeDraft: createBlankWorkout(prev.settings.unit),
     }));
-    bumpSync();
-  }, [bumpSync]);
-
-  const updateSettings = useCallback((partial: Partial<AppSettings>) => {
-    setState((prev) => ({
-      ...prev,
-      settings: { ...prev.settings, ...partial },
-    }));
   }, []);
+
+  const updateSettings = useCallback(
+    (partial: Partial<AppSettings>) => {
+      const hasSyncableChange = Object.keys(partial).some(
+        (key) => key !== "driveClientId" && key !== "autoSync" && key !== "settingsUpdatedAt"
+      );
+      setState((prev) => ({
+        ...prev,
+        settings: {
+          ...prev.settings,
+          ...partial,
+          ...(hasSyncableChange ? { settingsUpdatedAt: new Date().toISOString() } : {}),
+        },
+      }));
+      if (hasSyncableChange) {
+        bumpSync();
+      }
+    },
+    [bumpSync]
+  );
 
   const exportVault = useCallback((): KineticVault => {
     return {
@@ -582,6 +629,7 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
         effortScale: state.settings.effortScale,
         accentTheme: state.settings.accentTheme,
         useSmartLiftPresets: state.settings.useSmartLiftPresets,
+        settingsUpdatedAt: state.settings.settingsUpdatedAt,
       },
     };
   }, [
@@ -602,6 +650,7 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
     state.settings.effortScale,
     state.settings.accentTheme,
     state.settings.useSmartLiftPresets,
+    state.settings.settingsUpdatedAt,
   ]);
 
   const value = useMemo<WorkoutStoreContextValue>(
@@ -620,6 +669,7 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
       loadWorkoutIntoDraft,
       duplicateWorkout,
       deleteWorkout,
+      toggleWorkoutTemplate,
       importSingleWorkout,
       applyVaultImport,
       applySyncedVault,
@@ -642,6 +692,7 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
       loadWorkoutIntoDraft,
       duplicateWorkout,
       deleteWorkout,
+      toggleWorkoutTemplate,
       importSingleWorkout,
       applyVaultImport,
       applySyncedVault,

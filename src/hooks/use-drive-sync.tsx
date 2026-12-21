@@ -107,6 +107,7 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const deletedRef = useRef(deleted);
   const exerciseTargetsRef = useRef(exerciseTargets);
   const autoSyncRef = useRef(settings.autoSync);
+  const settingsRef = useRef(settings);
   const syncRevisionRef = useRef(syncRevision);
 
   useEffect(() => {
@@ -114,8 +115,9 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     deletedRef.current = deleted;
     exerciseTargetsRef.current = exerciseTargets;
     autoSyncRef.current = settings.autoSync;
+    settingsRef.current = settings;
     syncRevisionRef.current = syncRevision;
-  }, [workouts, deleted, exerciseTargets, settings.autoSync, syncRevision]);
+  }, [workouts, deleted, exerciseTargets, settings, syncRevision]);
 
   useEffect(() => {
     let active = true;
@@ -184,14 +186,20 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
 
       const startRev = syncRevisionRef.current;
+      const { driveClientId: _cid, autoSync: _auto, ...syncableSettings } = settingsRef.current;
       setStatus("syncing");
       setErrorMessage(null);
       try {
-        const result = await syncVaultWithDrive(accessToken, {
-          workouts: workoutsRef.current,
-          deleted: deletedRef.current,
-          exerciseTargets: exerciseTargetsRef.current,
-        });
+        const result = await syncVaultWithDrive(
+          accessToken,
+          {
+            workouts: workoutsRef.current,
+            deleted: deletedRef.current,
+            exerciseTargets: exerciseTargetsRef.current,
+          },
+          fetch,
+          syncableSettings
+        );
         // Re-merge with latest local state if user logged or deleted something while sync was in flight.
         const mergedToApply =
           syncRevisionRef.current !== startRev
@@ -227,6 +235,12 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         }
         return result.stats;
       } catch (err) {
+        const isAuthError = err instanceof DriveApiError && err.isAuthError;
+        if (silent && !isAuthError) {
+          console.warn("Silent Drive sync failed:", err);
+          setStatus("connected");
+          return null;
+        }
         handleApiError(err, "Drive sync failed");
         return null;
       }

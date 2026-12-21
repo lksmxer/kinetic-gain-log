@@ -418,3 +418,37 @@ export const workoutsToCsv = (workouts: Workout[], defaultUnit: WeightUnit = "kg
 
   return lines.join("\n");
 };
+
+export interface PlateLoadout {
+  barWeight: number;
+  platesPerSide: { weight: number; count: number }[];
+  remainder: number;
+}
+
+export function calculatePlatesPerSide(
+  totalWeight: number,
+  unit: WeightUnit,
+  barWeight: number = unit === "lb" ? 45 : 20
+): PlateLoadout {
+  const sizes =
+    unit === "lb"
+      ? [45, 35, 25, 10, 5, 2.5]
+      : [25, 20, 15, 10, 5, 2.5, 1.25];
+  if (!Number.isFinite(totalWeight) || totalWeight <= barWeight) {
+    return { barWeight, platesPerSide: [], remainder: 0 };
+  }
+  let perSide = (totalWeight - barWeight) / 2;
+  const platesPerSide: { weight: number; count: number }[] = [];
+  for (const plate of sizes) {
+    const count = Math.floor((perSide + 1e-6) / plate);
+    if (count > 0) {
+      platesPerSide.push({ weight: plate, count });
+      perSide = Math.max(0, perSide - count * plate);
+    }
+  }
+  return {
+    barWeight,
+    platesPerSide,
+    remainder: Math.round(perSide * 2 * 100) / 100,
+  };
+}

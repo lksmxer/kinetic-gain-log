@@ -2,7 +2,7 @@ apply plugin: 'com.android.application'
 
 def envVersionName = System.getenv("VERSION_NAME")
 def envVersionCode = System.getenv("VERSION_CODE")
-def parsedVersionCode = envVersionCode ? envVersionCode.toInteger() : 30006
+def parsedVersionCode = envVersionCode ? envVersionCode.toInteger() : 30007
 def releaseKeystore = file("release-key.jks")
 def hasReleaseSigning = releaseKeystore.exists() && System.getenv("KEYSTORE_PASSWORD") && System.getenv("KEY_ALIAS") && System.getenv("KEY_PASSWORD")
 
@@ -14,7 +14,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode parsedVersionCode
-        versionName envVersionName ?: "3.0.6"
+        versionName envVersionName ?: "3.0.7"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

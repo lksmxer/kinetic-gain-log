@@ -465,10 +465,18 @@ export function calculateNextWeightRecommendation({
     for (const workout of sortedWorkouts) {
       const matching = workout.exercises.filter((ex) => normalizeExerciseKey(ex.name) === key);
       if (matching.length === 0) continue;
+      const fromUnit = workout.unit ?? unit;
+      const factor = fromUnit === unit ? 1 : unit === "lb" ? 2.20462 : 1 / 2.20462;
       const combined: Exercise = {
         id: matching[0].id,
         name: trimmedName,
-        sets: matching.flatMap((ex) => ex.sets ?? []),
+        sets: matching.flatMap((ex) =>
+          (ex.sets ?? []).map((s) =>
+            factor === 1 || typeof s.weight !== "number"
+              ? s
+              : { ...s, weight: Math.round(s.weight * factor * 4) / 4 }
+          )
+        ),
       };
       const snap = summarizeExercise(combined, workout.date, workout.updatedAt ?? "", workout.name);
       if (snap) history.push(snap);

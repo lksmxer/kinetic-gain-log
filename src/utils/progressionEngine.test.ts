@@ -390,4 +390,18 @@ describe("progressionEngine v3", () => {
     expect(res.workout.exercises[0].sets[2].weight).toBe(82.5);
     expect(res.workout.exercises[0].sets[2].reps).toBe(5);
   });
+
+  test("converts workout weights when history unit differs from target unit", () => {
+    const kgHistory = [
+      makeWorkout("u1", "2026-12-18", "Bench Press", [{ weight: 100, reps: 5, rir: 1 }]),
+    ];
+    const rec = calculateNextWeightRecommendation({
+      exerciseName: "Bench Press",
+      workouts: kgHistory,
+      unit: "lb",
+      referenceDate: REF_DATE,
+    });
+    expect(rec.lastWeight).toBe(220.5);
+    expect(rec.recommendedWeight).toBeGreaterThanOrEqual(220);
+  });
 });

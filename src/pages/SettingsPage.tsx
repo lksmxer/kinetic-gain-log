@@ -222,12 +222,17 @@ export default function SettingsPage() {
       loadDemoData();
       setConfirmDemo(false);
       setConfirmClear(false);
+      const driveNote =
+        status === "connected" || status === "syncing" ? " Google Drive was not modified." : "";
       setMessage(
-        workouts.length > 0
-          ? "Demo workouts loaded. Previous history was replaced."
-          : "Demo workouts loaded."
+        (workouts.length > 0
+          ? "Demo workouts loaded. Previous local history was replaced."
+          : "Demo workouts loaded.") + driveNote
       );
-      toast({ title: "Demo workouts loaded", description: "6 sample sessions added." });
+      toast({
+        title: "Demo workouts loaded",
+        description: `6 sample sessions added.${driveNote}`,
+      });
     } else {
       setConfirmClear(false);
       setConfirmDemo(true);
@@ -243,8 +248,13 @@ export default function SettingsPage() {
     clearAllData();
     setConfirmClear(false);
     setConfirmDemo(false);
-    setMessage("All local workout data cleared.");
-    toast({ title: "Local data cleared" });
+    const driveNote =
+      status === "connected" || status === "syncing" ? " Google Drive was not modified." : "";
+    setMessage(`All local workout data cleared.${driveNote}`);
+    toast({
+      title: "Local data cleared",
+      description: driveNote ? "Google Drive was not modified." : undefined,
+    });
   };
 
   const rowBtn =

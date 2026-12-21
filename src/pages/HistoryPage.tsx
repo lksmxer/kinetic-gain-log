@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Copy, Download, FolderOpen, Plus, Search, Trash2 } from "lucide-react";
+import { Copy, Download, FolderOpen, Pin, PinOff, Plus, Search, Trash2 } from "lucide-react";
 import { useWorkoutStore } from "@/lib/store";
 import {
   calculateStreak,
@@ -20,6 +20,7 @@ export default function HistoryPage() {
     loadWorkoutIntoDraft,
     repeatWorkout,
     deleteWorkout,
+    toggleWorkoutTemplate,
   } = useWorkoutStore();
 
   const [query, setQuery] = useState("");
@@ -158,6 +159,12 @@ export default function HistoryPage() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="type-key text-ink-eyebrow tabular-nums">{workout.date}</span>
+                      {workout.isTemplate ? (
+                        <span className="inline-flex items-center gap-1 h-[24px] px-2 rounded-[8px] bg-secondary-container text-on-secondary-container type-key">
+                          <Pin size={11} aria-hidden="true" />
+                          Template
+                        </span>
+                      ) : null}
                       <span className="type-key text-ink-muted tabular-nums">
                         {summary.exerciseCount} exercises · {summary.totalSets} working sets
                       </span>
@@ -197,6 +204,35 @@ export default function HistoryPage() {
                     >
                       <Copy size={14} strokeWidth={1.8} aria-hidden="true" />
                       Repeat
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        toggleWorkoutTemplate(workout.id);
+                        toast({
+                          title: workout.isTemplate ? "Removed template pin" : "Pinned as template",
+                          description: workout.isTemplate
+                            ? `${workout.name} unpinned from Log quick-start.`
+                            : `${workout.name} added to Log quick-start.`,
+                        });
+                      }}
+                      aria-label={
+                        workout.isTemplate
+                          ? `Unpin template ${workout.name}`
+                          : `Pin ${workout.name} as template`
+                      }
+                      aria-pressed={Boolean(workout.isTemplate)}
+                      className={`h-[44px] w-[44px] sm:h-[40px] sm:w-[40px] rounded-full inline-flex items-center justify-center transition-colors active:brightness-95 ${
+                        workout.isTemplate
+                          ? "bg-primary text-on-primary"
+                          : "bg-surface-low hover:bg-surface-highest text-ink-inactive hover:text-ink"
+                      }`}
+                    >
+                      {workout.isTemplate ? (
+                        <PinOff size={15} strokeWidth={1.8} aria-hidden="true" />
+                      ) : (
+                        <Pin size={15} strokeWidth={1.8} aria-hidden="true" />
+                      )}
                     </button>
                     <button
                       type="button"
