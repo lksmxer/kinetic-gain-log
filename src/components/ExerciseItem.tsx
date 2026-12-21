@@ -527,7 +527,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
                               onClick={() => setModelDraft(opt.id)}
                               aria-pressed={active}
                               className={cn(
-                                "h-[40px] px-3.5 rounded-full type-tab transition-colors",
+                                "h-[44px] px-3.5 rounded-full type-tab transition-colors",
                                 active
                                   ? "bg-primary text-on-primary"
                                   : "bg-track text-ink-inactive hover:text-ink hover:bg-toggle"
@@ -847,12 +847,12 @@ const SetRow: React.FC<SetRowProps> = memo(
           </div>
 
           {/* Weight input with +/- plate-step nudges */}
-          <div className="flex items-center gap-1 flex-1 min-w-[148px] max-w-[230px]">
+          <div className="flex items-center gap-1 flex-1 min-w-[140px] max-w-[230px]">
             <button
               type="button"
               onClick={() => nudgeWeight(-1)}
               aria-label={`Decrease weight for set ${index + 1} by ${weightStep} ${unit}`}
-              className="h-[44px] w-[38px] shrink-0 rounded-[12px] bg-track hover:bg-toggle text-ink-soft inline-flex items-center justify-center transition-colors"
+              className="h-[44px] w-[44px] shrink-0 rounded-[12px] bg-track hover:bg-toggle text-ink-soft inline-flex items-center justify-center transition-colors"
             >
               <Minus size={14} strokeWidth={2} aria-hidden="true" />
             </button>
@@ -871,19 +871,19 @@ const SetRow: React.FC<SetRowProps> = memo(
               type="button"
               onClick={() => nudgeWeight(1)}
               aria-label={`Increase weight for set ${index + 1} by ${weightStep} ${unit}`}
-              className="h-[44px] w-[38px] shrink-0 rounded-[12px] bg-track hover:bg-toggle text-ink-soft inline-flex items-center justify-center transition-colors"
+              className="h-[44px] w-[44px] shrink-0 rounded-[12px] bg-track hover:bg-toggle text-ink-soft inline-flex items-center justify-center transition-colors"
             >
               <Plus size={14} strokeWidth={2} aria-hidden="true" />
             </button>
           </div>
 
           {/* Reps input with +/- 1 nudges */}
-          <div className="flex items-center gap-1 flex-1 min-w-[132px] max-w-[190px]">
+          <div className="flex items-center gap-1 flex-1 min-w-[140px] max-w-[200px]">
             <button
               type="button"
               onClick={() => nudgeReps(-1)}
               aria-label={`Decrease reps for set ${index + 1}`}
-              className="h-[44px] w-[38px] shrink-0 rounded-[12px] bg-track hover:bg-toggle text-ink-soft inline-flex items-center justify-center transition-colors"
+              className="h-[44px] w-[44px] shrink-0 rounded-[12px] bg-track hover:bg-toggle text-ink-soft inline-flex items-center justify-center transition-colors"
             >
               <Minus size={14} strokeWidth={2} aria-hidden="true" />
             </button>
@@ -901,7 +901,7 @@ const SetRow: React.FC<SetRowProps> = memo(
               type="button"
               onClick={() => nudgeReps(1)}
               aria-label={`Increase reps for set ${index + 1}`}
-              className="h-[44px] w-[38px] shrink-0 rounded-[12px] bg-track hover:bg-toggle text-ink-soft inline-flex items-center justify-center transition-colors"
+              className="h-[44px] w-[44px] shrink-0 rounded-[12px] bg-track hover:bg-toggle text-ink-soft inline-flex items-center justify-center transition-colors"
             >
               <Plus size={14} strokeWidth={2} aria-hidden="true" />
             </button>

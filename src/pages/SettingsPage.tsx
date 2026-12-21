@@ -46,14 +46,15 @@ import { SectionHeader } from "@/components/SectionHeader";
 import { DriveBrowserDialog } from "@/components/DriveBrowserDialog";
 import { BrandMark } from "@/components/BrandMark";
 import { useToast } from "@/hooks/use-toast";
+import { HOSTED_AUTH_CALLBACK_URL, HOSTED_ORIGIN } from "@/lib/nativeOAuth";
 import type { AccentTheme, KineticVault, Workout } from "@/models/workout";
 
 type SettingsSection = "all" | "appearance" | "training" | "sync" | "data" | "about";
 
 const RELEASES_URL = "https://github.com/lksmxer/kinetic-gain-log/releases";
 const REPO_URL = "https://github.com/lksmxer/kinetic-gain-log";
-const APP_VERSION = "3.0.5";
-const HOSTED_OAUTH_ORIGIN = "https://lksmxer.github.io";
+const APP_VERSION = __APP_VERSION__;
+const HOSTED_OAUTH_ORIGIN = HOSTED_ORIGIN;
 
 const ACCENT_PRESETS: {
   id: AccentTheme;
@@ -372,7 +373,7 @@ export default function SettingsPage() {
 
       <nav
         aria-label="Settings categories"
-        className="mt-7 flex items-center sm:flex-wrap gap-2 overflow-x-auto sm:overflow-visible no-scrollbar pb-1"
+        className="mt-7 flex flex-wrap items-center gap-2 pb-1"
       >
         {SECTION_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -819,7 +820,7 @@ export default function SettingsPage() {
 
             {isConnected && account ? (
               <div className="mt-5 space-y-4">
-                <div className="rounded-[16px] border border-hairline bg-surface-low px-4 py-3 flex items-center justify-between gap-3">
+                <div className="rounded-[16px] bg-surface-low px-4 py-3 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="type-subtitle text-ink truncate">{account.displayName}</p>
                     <p className="type-body-sm text-ink-muted truncate">{account.emailAddress}</p>
@@ -1022,7 +1023,7 @@ export default function SettingsPage() {
                         <li>
                           For mobile browser and Android APK redirect sign-in, also add authorized redirect URI{" "}
                           <code className="font-medium text-xs text-ink break-all">
-                            https://lksmxer.github.io/kinetic-gain-log/auth-callback.html
+                            {HOSTED_AUTH_CALLBACK_URL}
                           </code>
                           .
                         </li>

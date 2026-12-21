@@ -533,7 +533,7 @@ export default function LandingPage() {
                 </ul>
               </div>
 
-              <div className="grid grid-cols-3 gap-3 pt-4 border-t border-hairline">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-hairline">
                 <div>
                   <p className="type-key text-ink-muted">Sample peak e1RM</p>
                   <p className="type-title text-ink tabular-nums mt-0.5">143.4 kg</p>
@@ -635,8 +635,7 @@ export default function LandingPage() {
                   className="text-accent-text underline"
                 >
                   Settings
-                </button>
-                , KineticLog merges workouts and target rules in drive.file scope and keeps OAuth tokens in memory only.
+                </button>, KineticLog merges workouts and target rules in drive.file scope and caches the ~1-hour token locally so mobile reloads stay connected.
               </p>
             </div>
           </div>

@@ -241,4 +241,47 @@ describe("googleDrive REST client", () => {
       "Overhead Press",
     ]);
   });
+
+  test("findVaultFile queries Drive directly by exact vault name", async () => {
+    let requestedUrl = "";
+    const mockFetch = async (input: RequestInfo | URL) => {
+      requestedUrl = String(input);
+      return jsonResponse({
+        files: [{ id: "vault-exact", name: DRIVE_VAULT_FILE_NAME }],
+      });
+    };
+
+    const { findVaultFile } = await import("./googleDrive");
+    const found = await findVaultFile("tok-exact", "folder-1", mockFetch);
+    expect(found?.id).toBe("vault-exact");
+    expect(decodeURIComponent(requestedUrl.replace(/\+/g, " "))).toContain(
+      `name='${DRIVE_VAULT_FILE_NAME}'`
+    );
+    expect(requestedUrl).toContain("pageSize=1");
+  });
+
+  test("syncVaultWithDrive throws instead of overwriting corrupted remote vault", async () => {
+    let wroteRemote = false;
+    const mockFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("mimeType%3D%27application%2Fvnd.google-apps.folder%27")) {
+        return jsonResponse({ files: [{ id: "folder-corrupt", name: "KineticLog" }] });
+      }
+      if (url.includes("alt=media")) {
+        return new Response("{not valid json", { status: 200 });
+      }
+      if (init?.method === "PATCH" || init?.method === "POST") {
+        wroteRemote = true;
+        return jsonResponse({ id: "should-not-write" });
+      }
+      return jsonResponse({
+        files: [{ id: "vault-corrupt", name: DRIVE_VAULT_FILE_NAME }],
+      });
+    };
+
+    await expect(
+      syncVaultWithDrive("tok-corrupt", { workouts: [], deleted: [], exerciseTargets: [] }, mockFetch)
+    ).rejects.toThrow(/could not be parsed/i);
+    expect(wroteRemote).toBe(false);
+  });
 });

@@ -124,7 +124,7 @@ export const ExercisePickerSheet: React.FC<ExercisePickerSheetProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-surface-low border-0 rounded-t-[28px] rounded-b-none sm:rounded-[28px] top-auto bottom-0 translate-y-0 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2 max-w-[520px] max-h-[85dvh] flex flex-col gap-4 p-5 sm:p-6 text-ink">
+      <DialogContent className="bg-surface-low border-0 w-full rounded-t-[28px] rounded-b-none sm:rounded-[28px] top-auto bottom-0 translate-y-0 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2 max-w-[520px] max-h-[85dvh] flex flex-col gap-4 p-5 sm:p-6 text-ink">
         <DialogHeader className="text-left space-y-1">
           <DialogTitle className="type-title text-ink">{title}</DialogTitle>
           <DialogDescription className="type-body-sm text-ink-muted">
@@ -149,7 +149,7 @@ export const ExercisePickerSheet: React.FC<ExercisePickerSheetProps> = ({
           />
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:overflow-x-auto no-scrollbar pb-0.5">
           {CATEGORY_CHIPS.map((chip) => {
             const active = category === chip.id;
             return (
@@ -158,7 +158,7 @@ export const ExercisePickerSheet: React.FC<ExercisePickerSheetProps> = ({
                 type="button"
                 onClick={() => setCategory(chip.id)}
                 aria-pressed={active}
-                className={`shrink-0 h-[40px] px-3.5 rounded-full type-tab inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                className={`shrink-0 h-[44px] px-3.5 rounded-full type-tab inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                   active
                     ? "bg-secondary-container text-on-secondary-container font-semibold"
                     : "bg-track text-ink-inactive hover:text-ink hover:bg-toggle"

@@ -108,7 +108,7 @@ export const DriveBrowserDialog: React.FC<DriveBrowserDialogProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-surface-low border border-hairline rounded-[28px] sm:rounded-[28px] max-w-[560px] text-ink p-6">
+      <DialogContent className="bg-surface-low border-0 rounded-[28px] max-w-[560px] text-ink p-6">
         <DialogHeader>
           <DialogTitle className="type-title text-ink flex items-center gap-2">
             <Cloud size={18} strokeWidth={1.7} className="text-accent-text" aria-hidden="true" />
@@ -120,7 +120,7 @@ export const DriveBrowserDialog: React.FC<DriveBrowserDialogProps> = ({
         </DialogHeader>
 
         <div className="flex items-center gap-2 mt-2">
-          <div className="relative flex-1">
+          <div className="relative flex-1 min-w-0">
             <Search
               size={15}
               className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted"
@@ -146,14 +146,24 @@ export const DriveBrowserDialog: React.FC<DriveBrowserDialogProps> = ({
           </button>
         </div>
 
-        <div className="mt-3 max-h-[320px] overflow-y-auto border border-hairline rounded-[20px] divide-y divide-hairline bg-track">
+        <div className="mt-3 max-h-[320px] overflow-y-auto rounded-[20px] divide-y divide-hairline bg-track">
           {loading ? (
             <div className="py-12 flex flex-col items-center justify-center gap-2 text-ink-muted type-body-sm">
               <Loader2 size={20} className="animate-spin text-accent-text" aria-hidden="true" />
               <span>Loading files from Drive...</span>
             </div>
           ) : error ? (
-            <div className="p-6 text-center type-body-sm text-danger">{error}</div>
+            <div className="p-6 text-center space-y-3">
+              <p role="alert" className="type-body-sm text-danger">{error}</p>
+              <button
+                type="button"
+                onClick={fetchFiles}
+                className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container type-tab inline-flex items-center gap-1.5 hover:brightness-110 active:brightness-95 transition"
+              >
+                <RefreshCw size={14} aria-hidden="true" />
+                Retry
+              </button>
+            </div>
           ) : filtered.length === 0 ? (
             <div className="p-8 text-center type-body-sm text-ink-muted">
               No saved JSON files found in your KineticLog folder yet.

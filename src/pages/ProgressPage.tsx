@@ -380,7 +380,7 @@ export default function ProgressPage() {
         <div
           role="tablist"
           aria-label="Progress views"
-          className="inline-flex items-center gap-1 rounded-full bg-track p-1 max-w-full overflow-x-auto no-scrollbar"
+          className="inline-flex flex-wrap justify-center items-center gap-1 rounded-[20px] sm:rounded-full bg-track p-1 max-w-full"
         >
           {TAB_ORDER.map((item, idx) => {
             const active = tab === item.id;
@@ -589,7 +589,7 @@ export default function ProgressPage() {
                                 onClick={() => setRuleModel(opt.id)}
                                 aria-pressed={active}
                                 className={cn(
-                                  "h-[40px] px-3.5 rounded-full type-tab transition-colors",
+                                  "h-[44px] px-3.5 rounded-full type-tab transition-colors",
                                   active
                                     ? "bg-primary text-on-primary font-semibold"
                                     : "bg-surface-low text-ink-inactive hover:text-ink hover:bg-surface-highest"

@@ -14,7 +14,7 @@ KineticLog is a local-first strength and workout tracker for the browser, instal
 
 Live web app: [lksmxer.github.io/kinetic-gain-log](https://lksmxer.github.io/kinetic-gain-log/)
 
-![KineticLog v3.0.0 dark Material You landing page showing interactive session preview and auto-selected model](./docs/screenshots/landing.png)
+![KineticLog dark Material You landing page showing interactive session preview and auto-selected model](./docs/screenshots/landing.png)
 
 ## Screenshots
 
@@ -34,7 +34,7 @@ Every app screenshot below shows the built-in 6-session sample block loaded from
 
 ## Algorithmic next-workout weight progression
 
-In `/#/log` and `/#/progress` (Next Targets), KineticLog inspects your working-set history from local storage, imported JSON files, or Google Drive and selects the progression model that fits each lift. You can override the model (`Auto`, `Double`, `Top-Set RIR`, or `Linear`), step size, rep range, target RIR, or pinned load per exercise using the `Rule` button.
+In **Log** and **Progress** (Next Targets), KineticLog inspects your working-set history from local storage, imported JSON files, or Google Drive and selects the progression model that fits each lift. You can override the model (`Auto`, `Double`, `Top-Set RIR`, or `Linear`), step size, rep range, target RIR, or pinned load per exercise using the `Rule` button.
 
 | Model | When Auto picks it | How it chooses the next weight |
 | --- | --- | --- |
@@ -51,12 +51,12 @@ Built-in safeguards keep recommendations realistic:
 
 ## Features
 
-- Log workouts in `/#/log` with a searchable Material 3 exercise picker sheet, autosaved drafts, `W` warm-up set toggles, inline `+/-` plate-step and rep nudge buttons, direct decimal/numeric inputs, a single draggable RIR or RPE effort slider (chosen in Settings, paired inverse shown quietly), compact collapsed summaries for finished lifts, warm-up ramp preview (40/60/80/90%), one-tap `Use target` and `Apply next targets`, and an inline rest timer bar when counting down.
-- Review past sessions in `/#/history` with a local-calendar training streak, 7-day activity row, pill search across names/dates/lifts, reopen and repeat actions (preserving warm-up tags), and 2-click delete confirmation.
-- Time rests in `/#/timer` with a Google Clock-inspired display that keeps ticking across tabs, `-15s` and `+15s` controls, presets from 30s to 5 minutes, 5s to 600s slider, completion chime, haptic vibration, notifications, and best-effort wake lock.
-- Track progress in `/#/progress` across Next Targets (default), Strength Progress (estimated 1RM and top weight), Volume Analysis (working tonnage), and One-Rep Max (expandable 95% to 70% load tables).
-- Customize in Quick Settings on the landing page or in `/#/settings`: Dark/Light/System modes, 4 Material You color themes (`Purple`, `Pixel Blue`, `Sage Green`, `Terracotta`), kg or lb units, `RIR` or `RPE` slider scale, warm-up rounding (2.5 or 5), smart lift-type presets, fallback progression rules, JSON/CSV export and import, demo data, and optional Google Drive sync.
-- Run as a website, installable PWA, or Android APK; installed PWAs and APKs open directly into `/#/log`.
+- **Log:** searchable Material 3 exercise picker sheet, autosaved drafts, `W` warm-up set toggles, inline `+/-` plate-step and rep nudge buttons, direct decimal/numeric inputs, a single draggable RIR or RPE effort slider (chosen in Settings, paired inverse shown quietly), compact collapsed summaries for finished lifts, warm-up ramp preview (40/60/80/90%), one-tap `Use target` and `Apply next targets`, and an inline rest timer bar when counting down.
+- **History:** local-calendar training streak, 7-day activity row, pill search across names/dates/lifts, reopen and repeat actions (preserving warm-up tags), and 2-click delete confirmation.
+- **Timer:** Google Clock-inspired display that keeps ticking across tabs, `-15s` and `+15s` controls, presets from 30s to 5 minutes, 5s to 600s slider, completion chime, haptic vibration, notifications, and best-effort wake lock.
+- **Progress:** Next Targets (default), Strength Progress (estimated 1RM and top weight), Volume Analysis (working tonnage), and One-Rep Max (expandable 95% to 70% load tables).
+- **Settings** (and Quick Settings on the landing page): Dark/Light/System modes, 4 Material You color themes (`Purple`, `Pixel Blue`, `Sage Green`, `Terracotta`), kg or lb units, `RIR` or `RPE` slider scale, warm-up rounding (2.5 or 5), smart lift-type presets, fallback progression rules, JSON/CSV export and import, demo data, and optional Google Drive sync.
+- Run as a website, installable PWA, or Android APK; installed PWAs and APKs open directly into **Log**. Navigation uses `MemoryRouter`, so switching tabs updates the view without changing the browser URL.
 
 ## Design direction
 
@@ -87,7 +87,7 @@ Add four repository secrets under Settings > Secrets and variables > Actions: `K
 Verify a downloaded APK's SLSA provenance:
 
 ```bash
-gh attestation verify kineticlog-v3.0.5.apk --repo lksmxer/kinetic-gain-log
+gh attestation verify kineticlog-v3.0.6.apk --repo lksmxer/kinetic-gain-log
 ```
 
 ### Building the APK locally
@@ -105,15 +105,16 @@ KineticLog works completely offline without an account. Hosted builds and offici
 If you self-host or want to use your own Google Cloud project:
 
 1. Open [Google Cloud Console](https://console.cloud.google.com/) and enable the Google Drive API.
-2. Create an OAuth 2.0 Client ID (type: Web application) and add your web origin (for example `https://lksmxer.github.io` or `http://localhost:8080`) under Authorized JavaScript origins.
-3. Add `https://lksmxer.github.io/kinetic-gain-log/auth-callback.html` (or your hosted equivalent) under Authorized redirect URIs for 1-step mobile browser and Android APK sign-in.
-4. Set `VITE_GOOGLE_CLIENT_ID` at build time (or paste it under Settings > Cloud Sync > Advanced setup).
+2. Under **Google Auth Platform**, set **Audience** to **In production** (otherwise only whitelisted test accounts can sign in) and link your Privacy Policy URL. If you upload an App logo, verify homepage ownership in Google Search Console.
+3. Create an OAuth 2.0 Client ID (type: Web application) and add your web origin (for example `https://lksmxer.github.io` or `http://localhost:8080`) under Authorized JavaScript origins.
+4. Add `https://lksmxer.github.io/kinetic-gain-log/auth-callback.html` (or your hosted equivalent) under Authorized redirect URIs for 1-step mobile browser and Android APK sign-in.
+5. Set `VITE_GOOGLE_CLIENT_ID` as a repository variable or build-time env var (or paste it under Settings > Cloud Sync > Advanced setup).
 
-Sync uses `https://www.googleapis.com/auth/drive.file`, so KineticLog only reads and writes files it creates inside the `KineticLog` folder. Short-lived access tokens (about 1 hour) and your account display name/email hint are cached locally in `localStorage` so mobile reloads do not drop your session, and disconnecting clears them. See the [Privacy Policy](./public/privacy.html) for details.
+Sync uses `https://www.googleapis.com/auth/drive.file`, so KineticLog only reads and writes files it creates inside the `KineticLog` folder. Short-lived access tokens (about 1 hour) and your account display name/email hint are cached locally in `localStorage` so mobile reloads do not drop your session, and disconnecting revokes and clears them. See the [Privacy Policy](./public/privacy.html) ([live page](https://lksmxer.github.io/kinetic-gain-log/privacy.html)).
 
 ## Local development
 
-Requires Node 22+ (or 20+) and Bun for unit tests.
+Requires Node 24 (matches CI workflows) and Bun for unit tests.
 
 ```bash
 git clone https://github.com/lksmxer/kinetic-gain-log.git
@@ -138,7 +139,7 @@ See [SECURITY.md](./SECURITY.md) for vulnerability reporting details.
 - Workouts, drafts, target rules, and settings live locally in `localStorage` (`kinetic-gain-log-v2`).
 - There is no KineticLog backend, cookie banner, or analytics script.
 - Imported JSON is parsed with `secure-json-parse` (stripping `__proto__` and `constructor`) and validated with Zod before updating state.
-- Google Drive sync is optional, scoped to `drive.file`, and keeps OAuth access tokens strictly in memory.
+- Google Drive sync is optional, scoped to `drive.file`, and caches the ~1-hour OAuth access token and email hint locally for mobile reload resilience until you disconnect or it expires.
 
 ## License
 

@@ -40,7 +40,7 @@ export function BottomActionBar({
             <button
               type="button"
               onClick={onGhost}
-              className="inline-flex items-center justify-center gap-2 flex-1 sm:flex-none h-[48px] px-4 sm:px-5 rounded-full bg-secondary-container text-on-secondary-container type-button-link hover:brightness-110 active:brightness-95 transition whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-2 flex-1 min-w-0 sm:flex-none h-[48px] px-4 sm:px-5 rounded-full bg-secondary-container text-on-secondary-container type-button-link hover:brightness-110 active:brightness-95 transition whitespace-nowrap"
             >
               {ghostIcon}
               <span className="truncate">{ghostLabel}</span>
@@ -51,10 +51,10 @@ export function BottomActionBar({
             <button
               type="button"
               onClick={onPrimary}
-              className="inline-flex items-center justify-center gap-2 flex-1 sm:flex-none h-[48px] px-5 sm:px-6 m3-fab type-button bg-primary text-on-primary hover:brightness-110 active:brightness-95 transition whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-2 flex-1 min-w-0 sm:flex-none h-[48px] px-5 sm:px-6 m3-fab type-button bg-primary text-on-primary hover:brightness-110 active:brightness-95 transition whitespace-nowrap"
             >
               {primaryIcon}
-              <span>{primaryLabel}</span>
+              <span className="truncate">{primaryLabel}</span>
             </button>
           ) : null}
         </div>
