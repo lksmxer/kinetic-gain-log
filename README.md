@@ -8,7 +8,7 @@
 [![Build Android APK](https://github.com/lksmxer/kinetic-gain-log/actions/workflows/android-build.yml/badge.svg)](https://github.com/lksmxer/kinetic-gain-log/actions/workflows/android-build.yml)
 [![Latest Release](https://img.shields.io/github/v/release/lksmxer/kinetic-gain-log?color=6750a4&labelColor=141218)](https://github.com/lksmxer/kinetic-gain-log/releases)
 [![Downloads](https://img.shields.io/github/downloads/lksmxer/kinetic-gain-log/total?color=4f378b&labelColor=141218)](https://github.com/lksmxer/kinetic-gain-log/releases)
-[![Platform](https://img.shields.io/badge/Platform-Web%20%7C%20PWA%20%7C%20Android-6750a4?labelColor=141218)](https://lksmxer.github.io/kinetic-gain-log/)
+[![Platform](https://img.shields.io/badge/Platform-Web%20%7C%20iOS%20PWA%20%7C%20Android-6750a4?labelColor=141218)](https://lksmxer.github.io/kinetic-gain-log/)
 
 KineticLog is a local-first strength and workout tracker for the browser, installed PWAs, and Android. Built with Google Material You tonal surfaces and clean humanist typography (`Plus Jakarta Sans` and `Roboto Flex`), it logs sets fast with one thumb, selects a progression model per lift to recommend next-workout weights, and optionally syncs workouts and target rules through your own Google Drive.
 
@@ -62,6 +62,16 @@ Built-in safeguards keep recommendations realistic:
 
 Tokens, verified WCAG AA contrast ratios across all 8 Material 3 theme variants, borderless tonal elevation rules, radius ladder, and mobile ergonomics details are recorded in [DESIGN.md](./DESIGN.md). `Plus Jakarta Sans` handles display, headings, and countdowns while `Roboto Flex` handles UI text and tabular numerals.
 
+## Install on iPhone (iOS PWA)
+
+iPhone installation requires no App Store download or Apple Developer account.
+
+1. Open [lksmxer.github.io/kinetic-gain-log](https://lksmxer.github.io/kinetic-gain-log/) in Safari on your iPhone.
+2. Tap Share, then Add to Home Screen, then Add.
+3. Open KineticLog from your Home Screen. It launches directly into **Log** in full-screen standalone mode and caches the app shell via `sw.js` so it opens offline.
+
+Safari may clear local web storage if an installed web app goes unopened for about 7 days. Turn on optional Google Drive sync or export a JSON backup from Settings > Data if you train less often.
+
 ## Android APK and automated releases
 
 Every version bump in `package.json` on `main` (or pushed `v*` tag) triggers [`.github/workflows/android-build.yml`](./.github/workflows/android-build.yml). The workflow compiles a versioned release APK (`kineticlog-v<version>.apk`) with `debuggable false`, `allowBackup="false"`, `usesCleartextTraffic="false"`, R8 shrinking (`minifyEnabled true` and `shrinkResources true` with `-dontobfuscate`), minimal `INTERNET` permission, SLSA build provenance attestation, and automatic GitHub Release publishing.
@@ -87,7 +97,7 @@ Add four repository secrets under Settings > Secrets and variables > Actions: `K
 Verify a downloaded APK's SLSA provenance:
 
 ```bash
-gh attestation verify kineticlog-v3.0.7.apk --repo lksmxer/kinetic-gain-log
+gh attestation verify kineticlog-v3.0.8.apk --repo lksmxer/kinetic-gain-log
 ```
 
 ### Building the APK locally
