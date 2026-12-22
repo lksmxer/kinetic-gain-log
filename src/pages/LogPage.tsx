@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowUpRight,
@@ -18,7 +18,7 @@ import { v4 as uuidv4 } from "uuid";
 import type { Exercise, Workout } from "@/models/workout";
 import { useWorkoutStore } from "@/lib/store";
 import { useDriveSync } from "@/hooks/use-drive-sync";
-import { formatTimerSeconds, useRestTimer } from "@/hooks/use-rest-timer";
+import { formatTimerSeconds, useRestTimer, useRestTimerActions } from "@/hooks/use-rest-timer";
 import {
   calculateWorkoutSummary,
   convertWeight,
@@ -31,18 +31,49 @@ import {
   normalizeExerciseKey,
 } from "@/utils/progressionEngine";
 import { downloadWorkout } from "@/utils/fileUtils";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/hooks/use-toast";
 import ExerciseItem from "@/components/ExerciseItem";
-import { ExercisePickerSheet } from "@/components/ExercisePickerSheet";
 import { InlineRestTimerBar } from "@/components/InlineRestTimerBar";
 import ImportDialog from "@/components/ImportDialog";
 import { DriveBrowserDialog } from "@/components/DriveBrowserDialog";
 import { MetricCard } from "@/components/MetricCard";
 import { BottomActionBar } from "@/components/BottomActionBar";
 
+const ExercisePickerSheet = lazy(() =>
+  import("@/components/ExercisePickerSheet").then((m) => ({ default: m.ExercisePickerSheet }))
+);
+
+function LogBottomBar({
+  title,
+  subline,
+  onSave,
+}: {
+  title: string;
+  subline: string;
+  onSave: () => void;
+}) {
+  const navigate = useNavigate();
+  const { isRunning, secondsLeft, startDefault } = useRestTimer();
+
+  return (
+    <BottomActionBar
+      title={title}
+      subline={subline}
+      ghostLabel={isRunning ? `Rest ${formatTimerSeconds(secondsLeft)}` : "Rest timer"}
+      ghostIcon={<TimerIcon size={15} strokeWidth={1.8} aria-hidden="true" />}
+      onGhost={() => {
+        if (!isRunning) startDefault();
+        navigate("/timer");
+      }}
+      primaryLabel="Save workout"
+      primaryIcon={<Save size={15} strokeWidth={1.8} aria-hidden="true" />}
+      onPrimary={onSave}
+    />
+  );
+}
+
 export default function LogPage() {
   const navigate = useNavigate();
-  const { toast } = useToast();
   const {
     workouts,
     activeDraft,
@@ -63,7 +94,7 @@ export default function LogPage() {
     loadDemoData,
   } = useWorkoutStore();
   const { status: driveStatus, saveWorkoutToDrive, syncNow } = useDriveSync();
-  const { isRunning: timerRunning, secondsLeft, startDefault } = useRestTimer();
+  const { startDefault } = useRestTimerActions();
 
   const [importOpen, setImportOpen] = useState(false);
   const [driveBrowserOpen, setDriveBrowserOpen] = useState(false);
@@ -101,48 +132,35 @@ export default function LogPage() {
     return map;
   }, [workouts, activeDraft.id, unit]);
 
+  const exerciseNamesSignature = activeDraft.exercises
+    .map((ex) => ex.name.trim())
+    .filter(Boolean)
+    .join("\0");
+
   const exerciseRecommendations = useMemo(() => {
-    const map = new Map<
-      string,
-      {
-        recommendation: ReturnType<typeof calculateNextWeightRecommendation>;
-        preview: ReturnType<typeof calculateNextWeightRecommendation> | null;
-      }
-    >();
-    for (const ex of activeDraft.exercises) {
-      const trimmed = ex.name.trim();
-      if (!trimmed) continue;
-      const savedTarget = targetMap.get(normalizeExerciseKey(trimmed));
-      const recommendation = calculateNextWeightRecommendation({
-        exerciseName: trimmed,
-        workouts,
-        unit,
-        settings,
-        target: savedTarget,
-        excludeWorkoutId: activeDraft.id,
-      });
-      const hasWorkingSets = ex.sets.some(
-        (s) => !s.isWarmup && (s.weight ?? 0) > 0 && s.reps > 0
+    const map = new Map<string, ReturnType<typeof calculateNextWeightRecommendation>>();
+    if (!exerciseNamesSignature) return map;
+    for (const trimmed of exerciseNamesSignature.split("\0")) {
+      const key = normalizeExerciseKey(trimmed);
+      if (!key || map.has(key)) continue;
+      map.set(
+        key,
+        calculateNextWeightRecommendation({
+          exerciseName: trimmed,
+          workouts,
+          unit,
+          settings,
+          target: targetMap.get(key),
+          excludeWorkoutId: activeDraft.id,
+        })
       );
-      const preview = hasWorkingSets
-        ? calculateNextWeightRecommendation({
-            exerciseName: trimmed,
-            workouts,
-            unit,
-            settings,
-            target: savedTarget,
-            excludeWorkoutId: activeDraft.id,
-            previewExercise: ex,
-          })
-        : null;
-      map.set(ex.id, { recommendation, preview });
     }
     return map;
-  }, [activeDraft.exercises, activeDraft.id, targetMap, workouts, unit, settings]);
+  }, [exerciseNamesSignature, activeDraft.id, targetMap, workouts, unit, settings]);
 
   const hasApplicableTargets = useMemo(() => {
-    for (const entry of exerciseRecommendations.values()) {
-      if (entry.recommendation.recommendedWeight !== null) return true;
+    for (const recommendation of exerciseRecommendations.values()) {
+      if (recommendation.recommendedWeight !== null) return true;
     }
     return false;
   }, [exerciseRecommendations]);
@@ -479,8 +497,10 @@ export default function LogPage() {
           <>
             {activeDraft.exercises.map((exercise) => {
               const trimmed = exercise.name.trim();
-              const recBundle = exerciseRecommendations.get(exercise.id);
               const exerciseKey = trimmed ? normalizeExerciseKey(trimmed) : "";
+              const recommendation = exerciseKey
+                ? exerciseRecommendations.get(exerciseKey) ?? null
+                : null;
               const savedTarget = exerciseKey ? targetMap.get(exerciseKey) : undefined;
               const previousSets = exerciseKey ? previousSetsByKey.get(exerciseKey) : undefined;
 
@@ -491,8 +511,10 @@ export default function LogPage() {
                   unit={unit}
                   effortScale={effortScale}
                   warmupRounding={warmupRounding}
-                  recommendation={recBundle?.recommendation ?? null}
-                  nextSessionPreview={recBundle?.preview ?? null}
+                  recommendation={recommendation}
+                  workouts={workouts}
+                  settings={settings}
+                  workoutId={activeDraft.id}
                   savedTarget={savedTarget}
                   previousSets={previousSets}
                   onRequestPicker={openEditExercisePicker}
@@ -519,31 +541,27 @@ export default function LogPage() {
         )}
       </div>
 
-      <BottomActionBar
+      <LogBottomBar
         title={activeDraft.name || "Active session"}
         subline={`${summary.exerciseCount} exercises · ${summary.completedSets}/${summary.totalSets} sets · ${summary.totalVolume.toLocaleString()} ${unit}`}
-        ghostLabel={timerRunning ? `Rest ${formatTimerSeconds(secondsLeft)}` : "Rest timer"}
-        ghostIcon={<TimerIcon size={15} strokeWidth={1.8} aria-hidden="true" />}
-        onGhost={() => {
-          if (!timerRunning) startDefault();
-          navigate("/timer");
-        }}
-        primaryLabel="Save workout"
-        primaryIcon={<Save size={15} strokeWidth={1.8} aria-hidden="true" />}
-        onPrimary={handleSave}
+        onSave={handleSave}
       />
 
-      <ExercisePickerSheet
-        open={pickerState.open}
-        onOpenChange={(open) => setPickerState((prev) => ({ ...prev, open }))}
-        recentExercises={exerciseSuggestions}
-        customExercises={customExercises}
-        currentName={pickerState.currentName}
-        title={pickerState.exerciseId === null ? "Add exercise" : "Change exercise"}
-        onSelect={handleSelectExerciseName}
-        onAddCustomExercise={addCustomExercise}
-        onRemoveCustomExercise={removeCustomExercise}
-      />
+      {pickerState.open ? (
+        <Suspense fallback={null}>
+          <ExercisePickerSheet
+            open={pickerState.open}
+            onOpenChange={(open) => setPickerState((prev) => ({ ...prev, open }))}
+            recentExercises={exerciseSuggestions}
+            customExercises={customExercises}
+            currentName={pickerState.currentName}
+            title={pickerState.exerciseId === null ? "Add exercise" : "Change exercise"}
+            onSelect={handleSelectExerciseName}
+            onAddCustomExercise={addCustomExercise}
+            onRemoveCustomExercise={removeCustomExercise}
+          />
+        </Suspense>
+      ) : null}
 
       <ImportDialog
         open={importOpen}

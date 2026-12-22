@@ -1,6 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Capacitor } from "@capacitor/core";
 import {
   ChevronDown,
   Download,
@@ -125,19 +124,6 @@ export default function LandingPage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [activeSessionId, setActiveSessionId] = useState<string>("push");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-
-  // Installed PWA / Capacitor Android APK launches directly into the workout logger
-  useEffect(() => {
-    const isNative = Capacitor.isNativePlatform();
-    const isStandalone =
-      typeof window !== "undefined" &&
-      (window.matchMedia?.("(display-mode: standalone)").matches ||
-        (window.navigator as unknown as { standalone?: boolean }).standalone === true);
-
-    if (isNative || isStandalone) {
-      navigate("/log", { replace: true });
-    }
-  }, [navigate]);
 
   const activePreview =
     SESSION_PREVIEWS.find((s) => s.id === activeSessionId) ?? SESSION_PREVIEWS[0];

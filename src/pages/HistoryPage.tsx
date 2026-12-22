@@ -8,12 +8,11 @@ import {
   getLast7DaysActivity,
 } from "@/utils/workoutCalculations";
 import { downloadWorkout } from "@/utils/fileUtils";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/hooks/use-toast";
 import { SectionHeader } from "@/components/SectionHeader";
 
 export default function HistoryPage() {
   const navigate = useNavigate();
-  const { toast } = useToast();
   const {
     workouts,
     settings,

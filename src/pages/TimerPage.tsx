@@ -8,11 +8,10 @@ import {
   TIMER_PRESETS,
   useRestTimer,
 } from "@/hooks/use-rest-timer";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/hooks/use-toast";
 
 export default function TimerPage() {
   const navigate = useNavigate();
-  const { toast } = useToast();
   const {
     duration,
     secondsLeft,

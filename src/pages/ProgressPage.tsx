@@ -48,7 +48,7 @@ import { downloadBlob, exportVaultToText } from "@/utils/fileUtils";
 import { SectionHeader } from "@/components/SectionHeader";
 import { MetricCard } from "@/components/MetricCard";
 import { BottomActionBar } from "@/components/BottomActionBar";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import type { ProgressionModel, WeightUnit } from "@/models/workout";
 
@@ -106,7 +106,6 @@ function targetBadge(action: ProgressionAction, deltaWeight: number, unit: Weigh
 
 export default function ProgressPage() {
   const navigate = useNavigate();
-  const { toast } = useToast();
   const { theme } = useTheme();
   const { status: driveStatus } = useDriveSync();
   const {

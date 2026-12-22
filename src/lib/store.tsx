@@ -236,11 +236,20 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
   // Incremented only on mutations that should trigger optional Drive auto-sync.
   const [syncRevision, setSyncRevision] = useState(0);
   const storageWarnedRef = useRef(false);
+  const latestStateRef = useRef(state);
+  latestStateRef.current = state;
+  const dirtyStorageRef = useRef(false);
+  const persistTimerRef = useRef<number | null>(null);
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
+  const flushPersist = useCallback(() => {
+    if (typeof window === "undefined" || !dirtyStorageRef.current) return;
+    if (persistTimerRef.current !== null) {
+      window.clearTimeout(persistTimerRef.current);
+      persistTimerRef.current = null;
+    }
+    dirtyStorageRef.current = false;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(latestStateRef.current));
     } catch {
       if (!storageWarnedRef.current) {
         storageWarnedRef.current = true;
@@ -251,7 +260,30 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
         });
       }
     }
-  }, [state]);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    dirtyStorageRef.current = true;
+    if (persistTimerRef.current !== null) {
+      window.clearTimeout(persistTimerRef.current);
+    }
+    persistTimerRef.current = window.setTimeout(flushPersist, 250);
+  }, [state, flushPersist]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") flushPersist();
+    };
+    window.addEventListener("pagehide", flushPersist);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      window.removeEventListener("pagehide", flushPersist);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      flushPersist();
+    };
+  }, [flushPersist]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;

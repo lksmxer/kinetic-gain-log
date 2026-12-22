@@ -5,7 +5,7 @@ import type { DriveFileSummary } from "@/lib/googleDrive";
 import { useDriveSync } from "@/hooks/use-drive-sync";
 import { useWorkoutStore } from "@/lib/store";
 import { importAnyWorkoutData } from "@/utils/fileUtils";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 
 interface DriveBrowserDialogProps {
@@ -21,7 +21,6 @@ export const DriveBrowserDialog: React.FC<DriveBrowserDialogProps> = ({
 }) => {
   const { listFiles, loadFile } = useDriveSync();
   const { importSingleWorkout, applyVaultImport } = useWorkoutStore();
-  const { toast } = useToast();
 
   const [files, setFiles] = useState<DriveFileSummary[]>([]);
   const [query, setQuery] = useState("");

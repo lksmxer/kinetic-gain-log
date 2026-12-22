@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Upload, CheckCircle2, AlertCircle } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/hooks/use-toast";
 import { importAnyWorkoutData } from "@/utils/fileUtils";
 import type { KineticVault, Workout } from "@/models/workout";
 
@@ -18,7 +18,6 @@ const ImportDialog: React.FC<ImportDialogProps> = ({
   onImportWorkout,
   onImportVault,
 }) => {
-  const { toast } = useToast();
   const [text, setText] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
