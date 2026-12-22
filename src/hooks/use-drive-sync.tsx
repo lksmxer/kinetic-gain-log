@@ -40,7 +40,7 @@ import {
   saveDriveHint,
   saveDriveToken,
 } from "@/lib/driveSession";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/hooks/use-toast";
 
 export type DriveSyncStatus =
   | "disconnected"
@@ -93,7 +93,6 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     applyVaultImport,
     updateSettings,
   } = useWorkoutStore();
-  const { toast } = useToast();
 
   const [status, setStatus] = useState<DriveSyncStatus>("disconnected");
   const [account, setAccount] = useState<DriveUserProfile | null>(null);
@@ -173,7 +172,7 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         variant: "destructive",
       });
     },
-    [toast]
+    []
   );
 
   const syncNow = useCallback(
@@ -247,7 +246,7 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         return null;
       }
     },
-    [ensureValidToken, applySyncedVault, persistLastSync, toast, handleApiError]
+    [ensureValidToken, applySyncedVault, persistLastSync, handleApiError]
   );
 
   const completeSignIn = useCallback(
@@ -278,7 +277,7 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       // Perform an immediate merge sync so both devices stay in step
       await syncNow(true);
     },
-    [updateSettings, toast, syncNow]
+    [updateSettings, syncNow]
   );
 
   const connect = useCallback(async () => {
@@ -350,7 +349,7 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         variant: "destructive",
       });
     }
-  }, [effectiveClientId, status, toast, completeSignIn]);
+  }, [effectiveClientId, status, completeSignIn]);
 
   // Restore session after reload, tab discard, web OAuth redirect, or Android cold-start deep link.
   const restoredRef = useRef(false);
@@ -441,7 +440,7 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setStatus("expired");
       }
     })();
-  }, [completeSignIn, syncNow, toast]);
+  }, [completeSignIn, syncNow]);
 
   const disconnect = useCallback(async () => {
     const token = tokenRef.current;
@@ -459,7 +458,7 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       title: "Google Drive disconnected",
       description: "All workouts remain safely stored on this device.",
     });
-  }, [toast]);
+  }, []);
 
   const pushLocalToDrive = useCallback(async (): Promise<boolean> => {
     let accessToken: string;
@@ -492,7 +491,7 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       handleApiError(err, "Push to Drive failed");
       return false;
     }
-  }, [ensureValidToken, persistLastSync, toast, handleApiError]);
+  }, [ensureValidToken, persistLastSync, handleApiError]);
 
   const pullReplaceFromDrive = useCallback(async (): Promise<boolean> => {
     let accessToken: string;
@@ -525,7 +524,7 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       handleApiError(err, "Pull from Drive failed");
       return false;
     }
-  }, [ensureValidToken, applyVaultImport, persistLastSync, toast, handleApiError]);
+  }, [ensureValidToken, applyVaultImport, persistLastSync, handleApiError]);
 
   const saveWorkoutToDrive = useCallback(
     async (workout: Workout): Promise<boolean> => {
@@ -554,7 +553,7 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         return false;
       }
     },
-    [ensureValidToken, toast, handleApiError]
+    [ensureValidToken, handleApiError]
   );
 
   const listFiles = useCallback(async (): Promise<DriveFileSummary[]> => {

@@ -21,7 +21,8 @@ export interface InitialRouteResolution {
 
 export function resolveInitialRoute(
   hash: string,
-  storedView: string | null
+  storedView: string | null,
+  isStandaloneOrNative: boolean = false
 ): InitialRouteResolution {
   if (hash.startsWith("#/")) {
     const route = hash.slice(1);
@@ -33,7 +34,7 @@ export function resolveInitialRoute(
   if (storedView && isValidAppRoute(storedView)) {
     return { initialEntry: storedView, shouldClearHash: false };
   }
-  return { initialEntry: "/", shouldClearHash: false };
+  return { initialEntry: isStandaloneOrNative ? "/log" : "/", shouldClearHash: false };
 }
 
 export function readStoredActiveView(): string | null {

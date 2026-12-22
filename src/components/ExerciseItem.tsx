@@ -1,11 +1,13 @@
-import React, { useEffect, useMemo, useState, memo } from "react";
+import React, { useMemo, useState, memo } from "react";
 import type {
+  AppSettings,
   EffortScale,
   Exercise,
   ExerciseTarget,
   ProgressionModel,
   Set as WorkoutSet,
   WeightUnit,
+  Workout,
 } from "@/models/workout";
 import { Slider } from "@/components/ui/slider";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -32,6 +34,7 @@ import {
   generateWarmupSets,
 } from "@/utils/workoutCalculations";
 import {
+  calculateNextWeightRecommendation,
   formatProgressionModelLabel,
   type NextWeightRecommendation,
   type ProgressionAction,
@@ -89,7 +92,9 @@ interface ExerciseItemProps {
   effortScale?: EffortScale;
   warmupRounding?: number;
   recommendation?: NextWeightRecommendation | null;
-  nextSessionPreview?: NextWeightRecommendation | null;
+  workouts?: Workout[];
+  settings?: AppSettings;
+  workoutId?: string;
   savedTarget?: ExerciseTarget;
   previousSets?: WorkoutSet[];
   onRequestPicker: (exerciseId: string, currentName: string) => void;
@@ -107,7 +112,9 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
     effortScale = "rir",
     warmupRounding = 5,
     recommendation = null,
-    nextSessionPreview = null,
+    workouts,
+    settings,
+    workoutId,
     savedTarget,
     previousSets,
     onRequestPicker,
@@ -142,7 +149,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
       savedTarget?.progressionModel ?? "auto"
     );
 
-    useEffect(() => {
+    const handleToggleRuleEditor = () => {
       if (!showRuleEditor) {
         setStepDraft(String(activeIncrement));
         setMinRepsDraft(String(savedTarget?.repRangeMin ?? recommendation?.targetRepsMin ?? 5));
@@ -152,8 +159,11 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
           savedTarget?.manualTargetWeight ? String(savedTarget.manualTargetWeight) : ""
         );
         setModelDraft(savedTarget?.progressionModel ?? "auto");
+        setShowRuleEditor(true);
+      } else {
+        setShowRuleEditor(false);
       }
-    }, [showRuleEditor, savedTarget, recommendation, activeIncrement]);
+    };
 
     const handleNotesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       onUpdate({ ...exercise, notes: e.target.value });
@@ -337,6 +347,24 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
       [warmupBaseWeight, unit]
     );
 
+    const nextSessionPreview = useMemo(() => {
+      const trimmed = exercise.name.trim();
+      if (!trimmed || !workouts || !settings) return null;
+      const hasWorkingSets = exercise.sets.some(
+        (s) => !s.isWarmup && (s.weight ?? 0) > 0 && s.reps > 0
+      );
+      if (!hasWorkingSets) return null;
+      return calculateNextWeightRecommendation({
+        exerciseName: trimmed,
+        workouts,
+        unit,
+        settings,
+        target: savedTarget,
+        excludeWorkoutId: workoutId,
+        previewExercise: exercise,
+      });
+    }, [exercise, workouts, unit, settings, savedTarget, workoutId]);
+
     const actionMeta = recommendation
       ? getActionMeta(recommendation.action, recommendation.deltaWeight, unit)
       : null;
@@ -512,7 +540,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
                     {onSaveTarget ? (
                       <button
                         type="button"
-                        onClick={() => setShowRuleEditor((v) => !v)}
+                        onClick={handleToggleRuleEditor}
                         aria-expanded={showRuleEditor}
                         className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-1.5 transition whitespace-nowrap"
                       >

@@ -32,7 +32,7 @@ import { format } from "date-fns";
 import { useWorkoutStore } from "@/lib/store";
 import { useDriveSync } from "@/hooks/use-drive-sync";
 import { useTheme, type ThemePreference } from "@/hooks/use-theme";
-import { formatTimerSeconds, TIMER_PRESETS, useRestTimer } from "@/hooks/use-rest-timer";
+import { formatTimerSeconds, TIMER_PRESETS, useRestTimerActions } from "@/hooks/use-rest-timer";
 import {
   downloadBlob,
   downloadWorkout,
@@ -45,7 +45,7 @@ import { Slider } from "@/components/ui/slider";
 import { SectionHeader } from "@/components/SectionHeader";
 import { DriveBrowserDialog } from "@/components/DriveBrowserDialog";
 import { BrandMark } from "@/components/BrandMark";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/hooks/use-toast";
 import { HOSTED_AUTH_CALLBACK_URL, HOSTED_ORIGIN } from "@/lib/nativeOAuth";
 import type { AccentTheme, KineticVault, Workout } from "@/models/workout";
 
@@ -81,9 +81,8 @@ const SECTION_ITEMS: { id: SettingsSection; label: string; icon: typeof Palette 
 
 export default function SettingsPage() {
   const navigate = useNavigate();
-  const { toast } = useToast();
   const { themePreference, setTheme } = useTheme();
-  const { requestNotifications } = useRestTimer();
+  const { requestNotifications } = useRestTimerActions();
   const {
     workouts,
     activeDraft,

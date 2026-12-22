@@ -3,13 +3,7 @@ import { useWorkoutStore } from "@/lib/store";
 
 export const TIMER_PRESETS = [30, 60, 90, 120, 180, 300] as const;
 
-interface RestTimerContextValue {
-  duration: number;
-  secondsLeft: number;
-  isRunning: boolean;
-  soundEnabled: boolean;
-  hapticsEnabled: boolean;
-  progress: number;
+export interface RestTimerActionsValue {
   setDuration: (seconds: number) => void;
   setSoundEnabled: (enabled: boolean) => void;
   setHapticsEnabled: (enabled: boolean) => void;
@@ -23,7 +17,17 @@ interface RestTimerContextValue {
   requestNotifications: () => Promise<NotificationPermission | "unsupported">;
 }
 
+interface RestTimerContextValue extends RestTimerActionsValue {
+  duration: number;
+  secondsLeft: number;
+  isRunning: boolean;
+  soundEnabled: boolean;
+  hapticsEnabled: boolean;
+  progress: number;
+}
+
 const RestTimerContext = createContext<RestTimerContextValue | undefined>(undefined);
+const RestTimerActionsContext = createContext<RestTimerActionsValue | undefined>(undefined);
 
 function playCompletionChime(): void {
   if (typeof window === "undefined") return;
@@ -72,10 +76,16 @@ export const RestTimerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [isRunning, setIsRunning] = useState(false);
   const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
   const prevDefaultRef = useRef(defaultRest);
+  const defaultRestRef = useRef(defaultRest);
+  defaultRestRef.current = defaultRest;
   const endsAtRef = useRef<number | null>(null);
   const completedFiredRef = useRef(false);
   const secondsLeftRef = useRef(secondsLeft);
   secondsLeftRef.current = secondsLeft;
+  const durationRef = useRef(duration);
+  durationRef.current = duration;
+  const isRunningRef = useRef(isRunning);
+  isRunningRef.current = isRunning;
 
   // Sync timer preset when user updates default rest duration in Settings while idle
   useEffect(() => {
@@ -154,16 +164,13 @@ export const RestTimerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     };
   }, [isRunning, soundEnabled, hapticsEnabled, releaseWakeLock]);
 
-  const setDuration = useCallback(
-    (seconds: number) => {
-      const clamped = Math.max(5, Math.min(600, Math.round(seconds)));
-      setDurationState(clamped);
-      if (!isRunning) {
-        setSecondsLeft(clamped);
-      }
-    },
-    [isRunning]
-  );
+  const setDuration = useCallback((seconds: number) => {
+    const clamped = Math.max(5, Math.min(600, Math.round(seconds)));
+    setDurationState(clamped);
+    if (!isRunningRef.current) {
+      setSecondsLeft(clamped);
+    }
+  }, []);
 
   const setSoundEnabled = useCallback(
     (enabled: boolean) => {
@@ -180,19 +187,19 @@ export const RestTimerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   );
 
   const start = useCallback(() => {
-    const target = secondsLeftRef.current === 0 ? duration : secondsLeftRef.current;
+    const target = secondsLeftRef.current === 0 ? durationRef.current : secondsLeftRef.current;
     endsAtRef.current = Date.now() + target * 1000;
     setSecondsLeft(target);
     setIsRunning(true);
-  }, [duration]);
+  }, []);
 
   const startDefault = useCallback(() => {
-    const target = settings.defaultRestSeconds ?? 90;
+    const target = defaultRestRef.current;
     endsAtRef.current = Date.now() + target * 1000;
     setDurationState(target);
     setSecondsLeft(target);
     setIsRunning(true);
-  }, [settings.defaultRestSeconds]);
+  }, []);
 
   const pause = useCallback(() => {
     endsAtRef.current = null;
@@ -200,22 +207,22 @@ export const RestTimerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, []);
 
   const toggle = useCallback(() => {
-    if (isRunning) {
+    if (isRunningRef.current) {
       endsAtRef.current = null;
       setIsRunning(false);
     } else {
-      const target = secondsLeftRef.current === 0 ? duration : secondsLeftRef.current;
+      const target = secondsLeftRef.current === 0 ? durationRef.current : secondsLeftRef.current;
       endsAtRef.current = Date.now() + target * 1000;
       setSecondsLeft(target);
       setIsRunning(true);
     }
-  }, [isRunning, duration]);
+  }, []);
 
   const reset = useCallback(() => {
     endsAtRef.current = null;
     setIsRunning(false);
-    setSecondsLeft(duration);
-  }, [duration]);
+    setSecondsLeft(durationRef.current);
+  }, []);
 
   const adjustSeconds = useCallback((delta: number) => {
     setSecondsLeft((prev) => {
@@ -246,14 +253,8 @@ export const RestTimerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const progress = duration > 0 ? Math.max(0, Math.min(1, 1 - secondsLeft / duration)) : 0;
 
-  const value = useMemo<RestTimerContextValue>(
+  const actionsValue = useMemo<RestTimerActionsValue>(
     () => ({
-      duration,
-      secondsLeft,
-      isRunning,
-      soundEnabled,
-      hapticsEnabled,
-      progress,
       setDuration,
       setSoundEnabled,
       setHapticsEnabled,
@@ -267,12 +268,6 @@ export const RestTimerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       requestNotifications,
     }),
     [
-      duration,
-      secondsLeft,
-      isRunning,
-      soundEnabled,
-      hapticsEnabled,
-      progress,
       setDuration,
       setSoundEnabled,
       setHapticsEnabled,
@@ -287,13 +282,38 @@ export const RestTimerProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     ]
   );
 
-  return <RestTimerContext.Provider value={value}>{children}</RestTimerContext.Provider>;
+  const value = useMemo<RestTimerContextValue>(
+    () => ({
+      duration,
+      secondsLeft,
+      isRunning,
+      soundEnabled,
+      hapticsEnabled,
+      progress,
+      ...actionsValue,
+    }),
+    [duration, secondsLeft, isRunning, soundEnabled, hapticsEnabled, progress, actionsValue]
+  );
+
+  return (
+    <RestTimerActionsContext.Provider value={actionsValue}>
+      <RestTimerContext.Provider value={value}>{children}</RestTimerContext.Provider>
+    </RestTimerActionsContext.Provider>
+  );
 };
 
 export function useRestTimer(): RestTimerContextValue {
   const ctx = useContext(RestTimerContext);
   if (!ctx) {
     throw new Error("useRestTimer must be used within a RestTimerProvider");
+  }
+  return ctx;
+}
+
+export function useRestTimerActions(): RestTimerActionsValue {
+  const ctx = useContext(RestTimerActionsContext);
+  if (!ctx) {
+    throw new Error("useRestTimerActions must be used within a RestTimerProvider");
   }
   return ctx;
 }

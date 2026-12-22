@@ -10,14 +10,14 @@ import { persistActiveView, readStoredActiveView, resolveInitialRoute } from "@/
 import { isNativeApp } from "@/lib/nativeOAuth";
 import LandingPage from "@/pages/LandingPage";
 import LogPage from "@/pages/LogPage";
-import HistoryPage from "@/pages/HistoryPage";
-import TimerPage from "@/pages/TimerPage";
-import SettingsPage from "@/pages/SettingsPage";
 import AuthCallbackPage from "@/pages/AuthCallbackPage";
 
+const HistoryPage = lazy(() => import("@/pages/HistoryPage"));
+const TimerPage = lazy(() => import("@/pages/TimerPage"));
 const ProgressPage = lazy(() => import("@/pages/ProgressPage"));
+const SettingsPage = lazy(() => import("@/pages/SettingsPage"));
 
-class ProgressErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+class RouteErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
   state = { hasError: false };
   static getDerivedStateFromError() {
     return { hasError: true };
@@ -27,7 +27,7 @@ class ProgressErrorBoundary extends Component<{ children: ReactNode }, { hasErro
     return (
       <div className="max-w-[960px] mx-auto px-4 sm:px-8 pt-10 space-y-3">
         <p className="type-body-sm text-ink-muted">
-          Could not load the Progress view. A newer version may have been deployed.
+          Could not load this view. A newer version may have been deployed.
         </p>
         <button
           type="button"
@@ -41,11 +41,21 @@ class ProgressErrorBoundary extends Component<{ children: ReactNode }, { hasErro
   }
 }
 
+function isStandaloneOrNative(): boolean {
+  if (isNativeApp()) return true;
+  if (typeof window === "undefined") return false;
+  return (
+    Boolean(window.matchMedia?.("(display-mode: standalone)")?.matches) ||
+    (window.navigator as unknown as { standalone?: boolean }).standalone === true
+  );
+}
+
 function getInitialEntry(): string {
   if (typeof window === "undefined") return "/";
   const { initialEntry, shouldClearHash } = resolveInitialRoute(
     window.location.hash,
-    readStoredActiveView()
+    readStoredActiveView(),
+    isStandaloneOrNative()
   );
   if (shouldClearHash) {
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
@@ -116,30 +126,25 @@ function ShellRoutes() {
 
   return (
     <AppShell>
-      <Routes>
-        <Route path="/log" element={<LogPage />} />
-        <Route path="/history" element={<HistoryPage />} />
-        <Route path="/timer" element={<TimerPage />} />
-        <Route
-          path="/progress"
-          element={
-            <ProgressErrorBoundary>
-              <Suspense
-                fallback={
-                  <div className="max-w-[960px] mx-auto px-4 sm:px-8 pt-10 type-body-sm text-ink-muted">
-                    Loading progress...
-                  </div>
-                }
-              >
-                <ProgressPage />
-              </Suspense>
-            </ProgressErrorBoundary>
+      <RouteErrorBoundary>
+        <Suspense
+          fallback={
+            <div className="max-w-[960px] mx-auto px-4 sm:px-8 pt-10 type-body-sm text-ink-muted">
+              Loading view...
+            </div>
           }
-        />
-        <Route path="/settings" element={<SettingsPage />} />
-        <Route path="/data" element={<SettingsPage />} />
-        <Route path="*" element={<LogPage />} />
-      </Routes>
+        >
+          <Routes>
+            <Route path="/log" element={<LogPage />} />
+            <Route path="/history" element={<HistoryPage />} />
+            <Route path="/timer" element={<TimerPage />} />
+            <Route path="/progress" element={<ProgressPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/data" element={<SettingsPage />} />
+            <Route path="*" element={<LogPage />} />
+          </Routes>
+        </Suspense>
+      </RouteErrorBoundary>
     </AppShell>
   );
 }

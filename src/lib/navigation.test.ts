@@ -7,6 +7,10 @@ describe("navigation helpers", () => {
       initialEntry: "/",
       shouldClearHash: false,
     });
+    expect(resolveInitialRoute("", null, true)).toEqual({
+      initialEntry: "/log",
+      shouldClearHash: false,
+    });
   });
 
   test("restores a valid stored view on same-tab reload", () => {

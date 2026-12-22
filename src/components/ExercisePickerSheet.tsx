@@ -55,8 +55,9 @@ export const ExercisePickerSheet: React.FC<ExercisePickerSheetProps> = ({
   const deferredQuery = useDeferredValue(query);
 
   const items = useMemo(
-    () => filterExercisePickerItems(recentExercises, customExercises, deferredQuery, category),
-    [recentExercises, customExercises, deferredQuery, category]
+    () =>
+      open ? filterExercisePickerItems(recentExercises, customExercises, deferredQuery, category) : [],
+    [open, recentExercises, customExercises, deferredQuery, category]
   );
 
   const trimmedQuery = query.trim();
