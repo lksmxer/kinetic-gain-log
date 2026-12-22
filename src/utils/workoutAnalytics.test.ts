@@ -1,8 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import {
+  aggregateVolumeAcrossWorkouts,
+  calculateOneRepMax,
   calculatePersonalRecords,
   calculateStrengthProgress,
   calculateStreak,
+  calculateVolumeByExercise,
   calculateWorkoutSummary,
   generateWarmupSets,
   getLast7DaysActivity,
@@ -102,6 +105,51 @@ describe("workout analytics helpers", () => {
 
     const finer = generateWarmupSets(87.5, 2.5);
     expect(finer.map((s) => s.weight)).toEqual([35, 52.5, 70, 80]);
+  });
+
+  test("converts mixed kg and lb workouts into targetUnit for charts, PRs, volume, and 1RM", () => {
+    const mixed: Workout[] = [
+      {
+        id: "kg-day",
+        date: "2026-12-10",
+        name: "Push kg",
+        unit: "kg",
+        exercises: [
+          {
+            id: "ex1",
+            name: "Bench Press",
+            sets: [{ id: "s1", weight: 100, reps: 5, completed: true }],
+          },
+        ],
+      },
+      {
+        id: "lb-day",
+        date: "2026-12-12",
+        name: "Push lb",
+        unit: "lb",
+        exercises: [
+          {
+            id: "ex2",
+            name: "Bench Press",
+            sets: [{ id: "s2", weight: 225, reps: 5, completed: true }],
+          },
+        ],
+      },
+    ];
+
+    const pointsLb = calculateStrengthProgress(mixed, "bench press", "lb");
+    expect(pointsLb.map((p) => p.topWeight)).toEqual([220.5, 225]);
+    expect(pointsLb[0].totalVolume).toBe(1102.5);
+
+    const prsLb = calculatePersonalRecords(mixed, "lb");
+    expect(prsLb.heaviestWeight).toBe(225);
+    expect(prsLb.totalVolume).toBe(2228);
+
+    const volKg = aggregateVolumeAcrossWorkouts(mixed, "kg");
+    expect(volKg[0].totalVolume).toBe(1010);
+
+    expect(calculateVolumeByExercise(mixed[0], "lb")[0].totalVolume).toBe(1102.5);
+    expect(calculateOneRepMax(mixed[0].exercises[0], "kg", "lb")).toBeCloseTo(248.0625, 4);
   });
 });
 
