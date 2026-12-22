@@ -452,3 +452,9 @@ export function calculatePlatesPerSide(
     remainder: Math.round(perSide * 2 * 100) / 100,
   };
 }
+
+export function convertWeight(weight: number, fromUnit: WeightUnit, toUnit: WeightUnit): number {
+  if (fromUnit === toUnit) return weight;
+  const factor = toUnit === "lb" ? 2.20462 : 1 / 2.20462;
+  return Math.round(weight * factor * 4) / 4;
+}

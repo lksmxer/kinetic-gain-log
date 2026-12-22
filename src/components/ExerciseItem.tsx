@@ -346,12 +346,12 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
     return (
       <article className="m3-card overflow-hidden">
         <div className="p-4 sm:p-5 flex flex-col gap-3">
-          <div className="flex items-start sm:items-center gap-2.5">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
             <button
               type="button"
               onClick={() => onRequestPicker(exercise.id, exercise.name)}
               aria-label={exercise.name ? `Change exercise ${exercise.name}` : "Choose exercise"}
-              className="flex-1 min-w-0 h-[48px] px-4 rounded-[16px] bg-surface-low hover:bg-toggle text-left flex items-center justify-between gap-2 transition-colors"
+              className="w-full sm:flex-1 min-w-0 h-[48px] px-4 rounded-[16px] bg-surface-low hover:bg-toggle text-left flex items-center justify-between gap-2 transition-colors"
             >
               <span
                 className={cn(
@@ -364,7 +364,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
               <Search size={16} className="text-ink-muted shrink-0" aria-hidden="true" />
             </button>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center justify-end gap-1.5 shrink-0">
               {warmupBaseWeight > 0 ? (
                 <>
                   <button

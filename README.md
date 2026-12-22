@@ -51,7 +51,7 @@ Built-in safeguards keep recommendations realistic:
 
 ## Features
 
-- **Log:** searchable Material 3 exercise picker sheet, autosaved drafts, `W` warm-up set toggles, inline `+/-` plate-step and rep nudge buttons, direct decimal/numeric inputs, a single draggable RIR or RPE effort slider (chosen in Settings, paired inverse shown quietly), compact collapsed summaries for finished lifts, warm-up ramp preview (40/60/80/90%), one-tap `Use target` and `Apply next targets`, and an inline rest timer bar when counting down.
+- **Log:** searchable Material 3 exercise picker sheet (400+ built-in exercises across 12 muscle groups plus saved custom exercises), autosaved drafts, `W` warm-up set toggles, inline `+/-` plate-step and rep nudge buttons, direct decimal/numeric inputs, a single draggable RIR or RPE effort slider (chosen in Settings, paired inverse shown quietly), compact collapsed summaries for finished lifts, warm-up ramp preview (40/60/80/90%), one-tap `Use target` and `Apply next targets`, and an inline rest timer bar when counting down.
 - **History:** local-calendar training streak, 7-day activity row, pill search across names/dates/lifts, reopen and repeat actions (preserving warm-up tags), and 2-click delete confirmation.
 - **Timer:** Google Clock-inspired display that keeps ticking across tabs, `-15s` and `+15s` controls, presets from 30s to 5 minutes, 5s to 600s slider, completion chime, haptic vibration, notifications, and best-effort wake lock.
 - **Progress:** Next Targets (default), Strength Progress (estimated 1RM and top weight), Volume Analysis (working tonnage), and One-Rep Max (expandable 95% to 70% load tables).
@@ -97,7 +97,7 @@ Add four repository secrets under Settings > Secrets and variables > Actions: `K
 Verify a downloaded APK's SLSA provenance:
 
 ```bash
-gh attestation verify kineticlog-v3.0.8.apk --repo lksmxer/kinetic-gain-log
+gh attestation verify kineticlog-v3.0.9.apk --repo lksmxer/kinetic-gain-log
 ```
 
 ### Building the APK locally

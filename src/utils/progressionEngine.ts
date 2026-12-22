@@ -11,6 +11,7 @@ import type {
   WeightUnit,
   Workout,
 } from "@/models/workout";
+import { convertWeight } from "@/utils/workoutCalculations";
 
 export type ProgressionAction = "increase" | "hold" | "deload" | "custom" | "start";
 export type ResolvedProgressionModel = Exclude<ProgressionModel, "auto">;
@@ -466,15 +467,14 @@ export function calculateNextWeightRecommendation({
       const matching = workout.exercises.filter((ex) => normalizeExerciseKey(ex.name) === key);
       if (matching.length === 0) continue;
       const fromUnit = workout.unit ?? unit;
-      const factor = fromUnit === unit ? 1 : unit === "lb" ? 2.20462 : 1 / 2.20462;
       const combined: Exercise = {
         id: matching[0].id,
         name: trimmedName,
         sets: matching.flatMap((ex) =>
           (ex.sets ?? []).map((s) =>
-            factor === 1 || typeof s.weight !== "number"
+            fromUnit === unit || typeof s.weight !== "number"
               ? s
-              : { ...s, weight: Math.round(s.weight * factor * 4) / 4 }
+              : { ...s, weight: convertWeight(s.weight, fromUnit, unit) }
           )
         ),
       };

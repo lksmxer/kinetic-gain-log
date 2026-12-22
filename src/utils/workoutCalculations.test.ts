@@ -4,6 +4,7 @@ import {
   calculateOneRepMax,
   calculatePlatesPerSide,
   calculateVolumeByExercise,
+  convertWeight,
   generateWarmupSets,
 } from "./workoutCalculations";
 import { Exercise } from "@/models/workout";
@@ -263,5 +264,13 @@ describe("calculatePlatesPerSide", () => {
       remainder: 0,
     });
     expect(calculatePlatesPerSide(101, "kg").remainder).toBe(1);
+  });
+});
+
+describe("convertWeight", () => {
+  test("converts between kg and lb rounded to 0.25 and preserves same unit", () => {
+    expect(convertWeight(100, "kg", "lb")).toBe(220.5);
+    expect(convertWeight(225, "lb", "kg")).toBe(102);
+    expect(convertWeight(82.5, "kg", "kg")).toBe(82.5);
   });
 });

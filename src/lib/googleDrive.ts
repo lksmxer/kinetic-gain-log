@@ -503,7 +503,8 @@ export async function syncVaultWithDrive(
 export async function pushVaultToDrive(
   accessToken: string,
   localPayload: SyncPayload,
-  fetchImpl: FetchLike = fetch
+  fetchImpl: FetchLike = fetch,
+  localSettings?: KineticVault["settings"]
 ): Promise<{ fileId: string; syncedAt: string }> {
   const folderId = await ensureAppFolder(accessToken, DRIVE_APP_FOLDER_NAME, fetchImpl);
   const existing = await findVaultFile(accessToken, folderId, fetchImpl);
@@ -514,6 +515,7 @@ export async function pushVaultToDrive(
     workouts: localPayload.workouts,
     deleted: localPayload.deleted,
     exerciseTargets: localPayload.exerciseTargets ?? [],
+    ...(localSettings ? { settings: localSettings } : {}),
   };
   const saved = await upsertDriveJsonFile(
     accessToken,

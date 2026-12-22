@@ -103,3 +103,10 @@ export const vaultSchema = z.object({
 });
 
 export type KineticVault = z.infer<typeof vaultSchema>;
+
+export function pickSyncableSettings(
+  settings: Partial<AppSettings>
+): Partial<AppSettings> {
+  const { driveClientId: _cid, autoSync: _auto, ...syncable } = settings;
+  return syncable;
+}
