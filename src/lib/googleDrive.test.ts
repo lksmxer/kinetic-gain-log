@@ -5,6 +5,7 @@ import {
   DRIVE_VAULT_FILE_NAME,
   ensureAppFolder,
   fetchDriveUserProfile,
+  pushVaultToDrive,
   syncVaultWithDrive,
   upsertDriveJsonFile,
 } from "./googleDrive";
@@ -327,5 +328,32 @@ describe("googleDrive REST client", () => {
       { unit: "kg", settingsUpdatedAt: "2026-12-20T13:00:00.000Z" }
     );
     expect(newerLocal.merged.settings?.unit).toBe("kg");
+  });
+
+  test("pushVaultToDrive preserves settings in uploaded vault", async () => {
+    let patchedBody = "";
+    const mockFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("mimeType%3D%27application%2Fvnd.google-apps.folder%27")) {
+        return jsonResponse({ files: [{ id: "folder-push", name: "KineticLog" }] });
+      }
+      if (init?.method === "PATCH") {
+        patchedBody = String(init.body ?? "");
+        return jsonResponse({ id: "vault-push", modifiedTime: "2026-12-22T12:00:00Z" });
+      }
+      return jsonResponse({
+        files: [{ id: "vault-push", name: DRIVE_VAULT_FILE_NAME }],
+      });
+    };
+
+    await pushVaultToDrive(
+      "tok-push",
+      { workouts: [], deleted: [], exerciseTargets: [] },
+      mockFetch,
+      { unit: "lb", settingsUpdatedAt: "2026-12-22T11:59:00.000Z" }
+    );
+    const saved = JSON.parse(patchedBody) as KineticVault;
+    expect(saved.settings?.unit).toBe("lb");
+    expect(saved.settings?.settingsUpdatedAt).toBe("2026-12-22T11:59:00.000Z");
   });
 });

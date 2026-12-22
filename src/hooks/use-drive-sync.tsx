@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Workout } from "@/models/workout";
+import { pickSyncableSettings, Workout } from "@/models/workout";
 import {
   clearDriveCache,
   DriveApiError,
@@ -186,7 +186,7 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
 
       const startRev = syncRevisionRef.current;
-      const { driveClientId: _cid, autoSync: _auto, ...syncableSettings } = settingsRef.current;
+      const syncableSettings = pickSyncableSettings(settingsRef.current);
       setStatus("syncing");
       setErrorMessage(null);
       try {
@@ -217,6 +217,8 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                     exerciseTargets: result.merged.exerciseTargets ?? [],
                   }
                 ),
+                // Avoid overwriting settings edited locally mid-sync; debounced auto-sync re-merges.
+                settings: undefined,
               }
             : result.merged;
         applySyncedVault(mergedToApply);
@@ -469,11 +471,16 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setStatus("syncing");
     setErrorMessage(null);
     try {
-      const saved = await pushVaultToDrive(accessToken, {
-        workouts: workoutsRef.current,
-        deleted: deletedRef.current,
-        exerciseTargets: exerciseTargetsRef.current,
-      });
+      const saved = await pushVaultToDrive(
+        accessToken,
+        {
+          workouts: workoutsRef.current,
+          deleted: deletedRef.current,
+          exerciseTargets: exerciseTargetsRef.current,
+        },
+        fetch,
+        pickSyncableSettings(settingsRef.current)
+      );
       persistLastSync(saved.syncedAt);
       setStatus("connected");
       toast({

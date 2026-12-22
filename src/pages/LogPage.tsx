@@ -21,6 +21,7 @@ import { useDriveSync } from "@/hooks/use-drive-sync";
 import { formatTimerSeconds, useRestTimer } from "@/hooks/use-rest-timer";
 import {
   calculateWorkoutSummary,
+  convertWeight,
   getUniqueExerciseNames,
 } from "@/utils/workoutCalculations";
 import {
@@ -46,6 +47,7 @@ export default function LogPage() {
     workouts,
     activeDraft,
     exerciseTargets,
+    customExercises,
     settings,
     setActiveDraft,
     saveActiveWorkout,
@@ -56,6 +58,8 @@ export default function LogPage() {
     applyVaultImport,
     upsertExerciseTarget,
     removeExerciseTarget,
+    addCustomExercise,
+    removeCustomExercise,
     loadDemoData,
   } = useWorkoutStore();
   const { status: driveStatus, saveWorkoutToDrive, syncNow } = useDriveSync();
@@ -80,15 +84,22 @@ export default function LogPage() {
     const map = new Map<string, Workout["exercises"][number]["sets"]>();
     for (const w of workouts) {
       if (w.id === activeDraft.id) continue;
+      const fromUnit = w.unit ?? unit;
       for (const ex of w.exercises) {
         const key = normalizeExerciseKey(ex.name);
         if (!key || map.has(key)) continue;
-        const working = ex.sets.filter((s) => !s.isWarmup && ((s.weight ?? 0) > 0 || s.reps > 0));
+        const working = ex.sets
+          .filter((s) => !s.isWarmup && ((s.weight ?? 0) > 0 || s.reps > 0))
+          .map((s) =>
+            fromUnit === unit || typeof s.weight !== "number"
+              ? s
+              : { ...s, weight: convertWeight(s.weight, fromUnit, unit) }
+          );
         if (working.length > 0) map.set(key, working);
       }
     }
     return map;
-  }, [workouts, activeDraft.id]);
+  }, [workouts, activeDraft.id, unit]);
 
   const exerciseRecommendations = useMemo(() => {
     const map = new Map<
@@ -526,9 +537,12 @@ export default function LogPage() {
         open={pickerState.open}
         onOpenChange={(open) => setPickerState((prev) => ({ ...prev, open }))}
         recentExercises={exerciseSuggestions}
+        customExercises={customExercises}
         currentName={pickerState.currentName}
         title={pickerState.exerciseId === null ? "Add exercise" : "Change exercise"}
         onSelect={handleSelectExerciseName}
+        onAddCustomExercise={addCustomExercise}
+        onRemoveCustomExercise={removeCustomExercise}
       />
 
       <ImportDialog

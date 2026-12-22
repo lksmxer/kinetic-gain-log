@@ -9,6 +9,7 @@ import {
   ExerciseTarget,
   exerciseTargetSchema,
   KineticVault,
+  pickSyncableSettings,
   Workout,
   workoutSchema,
 } from "@/models/workout";
@@ -17,15 +18,30 @@ import { syncAppFavicon } from "@/lib/favicon";
 import { mergeVaults } from "@/lib/syncMerge";
 import { normalizeExerciseKey } from "@/utils/progressionEngine";
 import { toast } from "@/hooks/use-toast";
+import {
+  EXERCISE_CATEGORY_LABELS,
+  type ExerciseCategory,
+  type ExerciseLibraryEntry,
+} from "@/data/exercises";
 import { z } from "zod";
 
 const STORAGE_KEY = "kinetic-gain-log-v2";
+
+const exerciseCategorySchema = z.enum(
+  Object.keys(EXERCISE_CATEGORY_LABELS) as [ExerciseCategory, ...ExerciseCategory[]]
+);
+
+const customExerciseSchema = z.object({
+  name: z.string(),
+  category: exerciseCategorySchema,
+});
 
 interface PersistedState {
   workouts: Workout[];
   activeDraft: Workout;
   deleted: DeletedRecord[];
   exerciseTargets: ExerciseTarget[];
+  customExercises: ExerciseLibraryEntry[];
   settings: AppSettings;
 }
 
@@ -34,6 +50,7 @@ const persistedSchema = z.object({
   activeDraft: workoutSchema.optional(),
   deleted: z.array(deletedRecordSchema).default([]),
   exerciseTargets: z.array(exerciseTargetSchema).default([]),
+  customExercises: z.array(customExerciseSchema).default([]),
   settings: appSettingsSchema.partial().optional(),
 });
 
@@ -107,6 +124,7 @@ function loadInitialState(): PersistedState {
       activeDraft: createBlankWorkout("kg"),
       deleted: [],
       exerciseTargets: [],
+      customExercises: [],
       settings: DEFAULT_SETTINGS,
     };
   }
@@ -118,6 +136,7 @@ function loadInitialState(): PersistedState {
         activeDraft: createBlankWorkout("kg"),
         deleted: [],
         exerciseTargets: [],
+        customExercises: [],
         settings: DEFAULT_SETTINGS,
       };
     }
@@ -129,6 +148,7 @@ function loadInitialState(): PersistedState {
         activeDraft: createBlankWorkout("kg"),
         deleted: [],
         exerciseTargets: [],
+        customExercises: [],
         settings: DEFAULT_SETTINGS,
       };
     }
@@ -156,6 +176,7 @@ function loadInitialState(): PersistedState {
       activeDraft: result.data.activeDraft ?? createBlankWorkout(settings.unit),
       deleted: result.data.deleted,
       exerciseTargets: result.data.exerciseTargets ?? [],
+      customExercises: result.data.customExercises ?? [],
       settings,
     };
   } catch {
@@ -164,6 +185,7 @@ function loadInitialState(): PersistedState {
       activeDraft: createBlankWorkout("kg"),
       deleted: [],
       exerciseTargets: [],
+      customExercises: [],
       settings: DEFAULT_SETTINGS,
     };
   }
@@ -181,6 +203,7 @@ interface WorkoutStoreContextValue {
   activeDraft: Workout;
   deleted: DeletedRecord[];
   exerciseTargets: ExerciseTarget[];
+  customExercises: ExerciseLibraryEntry[];
   settings: AppSettings;
   syncRevision: number;
   setActiveDraft: React.Dispatch<React.SetStateAction<Workout>>;
@@ -197,6 +220,8 @@ interface WorkoutStoreContextValue {
   applySyncedVault: (vault: KineticVault) => void;
   upsertExerciseTarget: (target: Omit<ExerciseTarget, "updatedAt">) => void;
   removeExerciseTarget: (exerciseName: string) => void;
+  addCustomExercise: (name: string, category?: ExerciseCategory) => void;
+  removeCustomExercise: (name: string) => void;
   startWorkoutFromTargets: (items: TargetSessionSeed[], title?: string) => void;
   loadDemoData: () => void;
   clearAllData: () => void;
@@ -477,12 +502,16 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
       const localTs = prev.settings.settingsUpdatedAt ?? "";
       let nextSettings = prev.settings;
       if (remoteSettings && remoteTs > localTs) {
-        const { driveClientId: _cid, autoSync: _auto, ...safeRemote } = remoteSettings;
-        nextSettings = { ...prev.settings, ...safeRemote };
+        nextSettings = { ...prev.settings, ...pickSyncableSettings(remoteSettings) };
       }
+      const nextDraft =
+        nextSettings.unit !== prev.settings.unit && prev.activeDraft.exercises.length === 0
+          ? { ...prev.activeDraft, unit: nextSettings.unit }
+          : prev.activeDraft;
       return {
         ...prev,
         workouts: sortWorkouts(vault.workouts),
+        activeDraft: nextDraft,
         deleted: vault.deleted ?? [],
         exerciseTargets: vault.exerciseTargets ?? prev.exerciseTargets,
         settings: nextSettings,
@@ -530,6 +559,37 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
     },
     [bumpSync]
   );
+
+  // shortcut: customExercises stay device-local (used names still sync inside saved workouts).
+  const addCustomExercise = useCallback(
+    (name: string, category: ExerciseCategory = "custom") => {
+      const trimmed = name.trim();
+      if (!trimmed) return;
+      const key = normalizeExerciseKey(trimmed);
+      setState((prev) => {
+        const filtered = prev.customExercises.filter(
+          (item) => normalizeExerciseKey(item.name) !== key
+        );
+        return {
+          ...prev,
+          customExercises: [...filtered, { name: trimmed, category }].sort((a, b) =>
+            a.name.localeCompare(b.name)
+          ),
+        };
+      });
+    },
+    []
+  );
+
+  const removeCustomExercise = useCallback((name: string) => {
+    const key = normalizeExerciseKey(name);
+    setState((prev) => ({
+      ...prev,
+      customExercises: prev.customExercises.filter(
+        (item) => normalizeExerciseKey(item.name) !== key
+      ),
+    }));
+  }, []);
 
   const startWorkoutFromTargets = useCallback(
     (items: TargetSessionSeed[], title: string = "Planned Session") => {
@@ -583,6 +643,7 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
       workouts: [],
       deleted: [],
       exerciseTargets: [],
+      customExercises: [],
       activeDraft: createBlankWorkout(prev.settings.unit),
     }));
   }, []);
@@ -659,6 +720,7 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
       activeDraft: state.activeDraft,
       deleted: state.deleted,
       exerciseTargets: state.exerciseTargets,
+      customExercises: state.customExercises,
       settings: state.settings,
       syncRevision,
       setActiveDraft,
@@ -675,6 +737,8 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
       applySyncedVault,
       upsertExerciseTarget,
       removeExerciseTarget,
+      addCustomExercise,
+      removeCustomExercise,
       startWorkoutFromTargets,
       loadDemoData,
       clearAllData,
@@ -698,6 +762,8 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
       applySyncedVault,
       upsertExerciseTarget,
       removeExerciseTarget,
+      addCustomExercise,
+      removeCustomExercise,
       startWorkoutFromTargets,
       loadDemoData,
       clearAllData,
