@@ -177,19 +177,19 @@ export default function ProgressPage() {
       ? selectedExercise
       : allExercises[0] ?? "";
 
-  const prs = useMemo(() => calculatePersonalRecords(workouts), [workouts]);
+  const prs = useMemo(() => calculatePersonalRecords(workouts, unit), [workouts, unit]);
 
   const progressPoints = useMemo(
-    () => (activeExerciseName ? calculateStrengthProgress(workouts, activeExerciseName) : []),
-    [workouts, activeExerciseName]
+    () => (activeExerciseName ? calculateStrengthProgress(workouts, activeExerciseName, unit) : []),
+    [workouts, activeExerciseName, unit]
   );
 
   const volumeData = useMemo(() => {
     if (volumeScope === "active") {
-      return calculateVolumeByExercise(activeDraft).filter((v) => v.totalVolume > 0);
+      return calculateVolumeByExercise(activeDraft, unit).filter((v) => v.totalVolume > 0);
     }
-    return aggregateVolumeAcrossWorkouts(workouts).filter((v) => v.totalVolume > 0);
-  }, [volumeScope, activeDraft, workouts]);
+    return aggregateVolumeAcrossWorkouts(workouts, unit).filter((v) => v.totalVolume > 0);
+  }, [volumeScope, activeDraft, workouts, unit]);
 
   const oneRmRows = useMemo(() => {
     const byName = new Map<string, { name: string; e1rm: number; source: string }>();
@@ -197,7 +197,7 @@ export default function ProgressPage() {
       for (const ex of workout.exercises) {
         const name = ex.name.trim();
         if (!name) continue;
-        const val = calculateOneRepMax(ex);
+        const val = calculateOneRepMax(ex, workout.unit, unit);
         if (!val) continue;
         const key = name.toLowerCase();
         const existing = byName.get(key);
@@ -209,7 +209,7 @@ export default function ProgressPage() {
     for (const ex of activeDraft.exercises) {
       const name = ex.name.trim();
       if (!name) continue;
-      const val = calculateOneRepMax(ex);
+      const val = calculateOneRepMax(ex, activeDraft.unit, unit);
       if (!val) continue;
       const key = name.toLowerCase();
       const existing = byName.get(key);
@@ -218,7 +218,7 @@ export default function ProgressPage() {
       }
     }
     return Array.from(byName.values()).sort((a, b) => b.e1rm - a.e1rm);
-  }, [workouts, activeDraft]);
+  }, [workouts, activeDraft, unit]);
 
   const handleLoadDemo = () => {
     loadDemoData();

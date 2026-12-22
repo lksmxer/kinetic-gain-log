@@ -102,6 +102,7 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const tokenRef = useRef<{ accessToken: string; expiresAt: number } | null>(null);
   const lastHandledRevisionRef = useRef(syncRevision);
+  const syncPromiseRef = useRef<Promise<MergeStats | null> | null>(null);
   const workoutsRef = useRef(workouts);
   const deletedRef = useRef(deleted);
   const exerciseTargetsRef = useRef(exerciseTargets);
@@ -177,6 +178,10 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const syncNow = useCallback(
     async (silent: boolean = false): Promise<MergeStats | null> => {
+      if (syncPromiseRef.current) {
+        return syncPromiseRef.current;
+      }
+
       let accessToken: string;
       try {
         accessToken = ensureValidToken();
@@ -184,67 +189,76 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         return null;
       }
 
-      const startRev = syncRevisionRef.current;
-      const syncableSettings = pickSyncableSettings(settingsRef.current);
-      setStatus("syncing");
-      setErrorMessage(null);
-      try {
-        const result = await syncVaultWithDrive(
-          accessToken,
-          {
-            workouts: workoutsRef.current,
-            deleted: deletedRef.current,
-            exerciseTargets: exerciseTargetsRef.current,
-          },
-          fetch,
-          syncableSettings
-        );
-        // Re-merge with latest local state if user logged or deleted something while sync was in flight.
-        const mergedToApply =
-          syncRevisionRef.current !== startRev
-            ? {
-                ...result.merged,
-                ...mergeVaults(
-                  {
-                    workouts: workoutsRef.current,
-                    deleted: deletedRef.current,
-                    exerciseTargets: exerciseTargetsRef.current,
-                  },
-                  {
-                    workouts: result.merged.workouts,
-                    deleted: result.merged.deleted,
-                    exerciseTargets: result.merged.exerciseTargets ?? [],
-                  }
-                ),
-                // Avoid overwriting settings edited locally mid-sync; debounced auto-sync re-merges.
-                settings: undefined,
-              }
-            : result.merged;
-        applySyncedVault(mergedToApply);
-        lastHandledRevisionRef.current = startRev;
-        persistLastSync(result.syncedAt);
-        setStatus("connected");
-        if (!silent) {
-          toast({
-            title: "Google Drive synced",
-            description: `${mergedToApply.workouts.length} workout${
-              mergedToApply.workouts.length === 1 ? "" : "s"
-            } and ${(mergedToApply.exerciseTargets ?? []).length} target rule${
-              (mergedToApply.exerciseTargets ?? []).length === 1 ? "" : "s"
-            } up to date.`,
-          });
-        }
-        return result.stats;
-      } catch (err) {
-        const isAuthError = err instanceof DriveApiError && err.isAuthError;
-        if (silent && !isAuthError) {
-          console.warn("Silent Drive sync failed:", err);
+      const runSync = (async () => {
+        const startRev = syncRevisionRef.current;
+        const syncableSettings = pickSyncableSettings(settingsRef.current);
+        setStatus("syncing");
+        setErrorMessage(null);
+        try {
+          const result = await syncVaultWithDrive(
+            accessToken,
+            {
+              workouts: workoutsRef.current,
+              deleted: deletedRef.current,
+              exerciseTargets: exerciseTargetsRef.current,
+            },
+            fetch,
+            syncableSettings
+          );
+          // Re-merge with latest local state if user logged or deleted something while sync was in flight.
+          const mergedToApply =
+            syncRevisionRef.current !== startRev
+              ? {
+                  ...result.merged,
+                  ...mergeVaults(
+                    {
+                      workouts: workoutsRef.current,
+                      deleted: deletedRef.current,
+                      exerciseTargets: exerciseTargetsRef.current,
+                    },
+                    {
+                      workouts: result.merged.workouts,
+                      deleted: result.merged.deleted,
+                      exerciseTargets: result.merged.exerciseTargets ?? [],
+                    }
+                  ),
+                  // Avoid overwriting settings edited locally mid-sync; debounced auto-sync re-merges.
+                  settings: undefined,
+                }
+              : result.merged;
+          applySyncedVault(mergedToApply);
+          lastHandledRevisionRef.current = startRev;
+          persistLastSync(result.syncedAt);
           setStatus("connected");
+          if (!silent) {
+            toast({
+              title: "Google Drive synced",
+              description: `${mergedToApply.workouts.length} workout${
+                mergedToApply.workouts.length === 1 ? "" : "s"
+              } and ${(mergedToApply.exerciseTargets ?? []).length} target rule${
+                (mergedToApply.exerciseTargets ?? []).length === 1 ? "" : "s"
+              } up to date.`,
+            });
+          }
+          return result.stats;
+        } catch (err) {
+          const isAuthError = err instanceof DriveApiError && err.isAuthError;
+          if (silent && !isAuthError) {
+            console.warn("Silent Drive sync failed:", err);
+            setStatus("connected");
+            return null;
+          }
+          handleApiError(err, "Drive sync failed");
           return null;
         }
-        handleApiError(err, "Drive sync failed");
-        return null;
-      }
+      })().finally(() => {
+        if (syncPromiseRef.current === runSync) {
+          syncPromiseRef.current = null;
+        }
+      });
+
+      syncPromiseRef.current = runSync;
+      return runSync;
     },
     [ensureValidToken, applySyncedVault, persistLastSync, handleApiError]
   );
@@ -537,7 +551,8 @@ export const DriveSyncProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       try {
         const folderId = await ensureAppFolder(accessToken);
         const safeName = workout.name.replace(/[^a-zA-Z0-9_\- ]/g, "").trim() || "workout";
-        const fileName = `${safeName}.json`;
+        const safeDate = workout.date.replace(/[^a-zA-Z0-9_-]/g, "");
+        const fileName = safeDate ? `${safeName}-${safeDate}.json` : `${safeName}.json`;
         await upsertDriveJsonFile(accessToken, {
           fileName,
           content: JSON.stringify(workout, null, 2),
