@@ -20,6 +20,7 @@ import {
   Equal,
   Flame,
   Minus,
+  MoreVertical,
   Plus,
   Search,
   SlidersHorizontal,
@@ -128,6 +129,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
     const [showWarmupSets, setShowWarmupSets] = useState(false);
     const [showPlates, setShowPlates] = useState(false);
     const [showRuleEditor, setShowRuleEditor] = useState(false);
+    const [showMoreMenu, setShowMoreMenu] = useState(false);
 
     const activeIncrement =
       savedTarget?.increment ?? recommendation?.increment ?? (unit === "lb" ? 5 : 2.5);
@@ -372,14 +374,14 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
     let workingIndexCounter = 0;
 
     return (
-      <article className="m3-card overflow-hidden">
+      <article className="m3-card">
         <div className="p-4 sm:p-5 flex flex-col gap-3">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => onRequestPicker(exercise.id, exercise.name)}
               aria-label={exercise.name ? `Change exercise ${exercise.name}` : "Choose exercise"}
-              className="w-full sm:flex-1 min-w-0 h-[48px] px-4 rounded-[16px] bg-surface-low hover:bg-toggle text-left flex items-center justify-between gap-2 transition-colors"
+              className="flex-1 min-w-0 h-[48px] px-4 rounded-[16px] bg-surface-low hover:bg-toggle text-left flex items-center justify-between gap-2 transition-colors"
             >
               <span
                 className={cn(
@@ -401,7 +403,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
                     aria-label={showPlates ? "Hide plate calculator" : "Show plate calculator"}
                     aria-pressed={showPlates}
                     className={cn(
-                      "h-[44px] w-[44px] rounded-full inline-flex items-center justify-center transition-colors",
+                      "hidden sm:inline-flex h-[44px] w-[44px] rounded-full items-center justify-center transition-colors",
                       showPlates
                         ? "bg-primary text-on-primary"
                         : "bg-surface-low text-ink-inactive hover:text-ink hover:bg-toggle"
@@ -415,7 +417,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
                     aria-label={showWarmupSets ? "Hide warm-up sets" : "Show warm-up sets"}
                     aria-pressed={showWarmupSets}
                     className={cn(
-                      "h-[44px] w-[44px] rounded-full inline-flex items-center justify-center transition-colors",
+                      "hidden sm:inline-flex h-[44px] w-[44px] rounded-full items-center justify-center transition-colors",
                       showWarmupSets
                         ? "bg-primary text-on-primary"
                         : "bg-surface-low text-ink-inactive hover:text-ink hover:bg-toggle"
@@ -444,10 +446,76 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
                 type="button"
                 onClick={() => onDelete(exercise.id)}
                 aria-label="Delete exercise"
-                className="h-[44px] w-[44px] rounded-full bg-surface-low text-ink-inactive hover:text-danger hover:bg-toggle inline-flex items-center justify-center transition-colors"
+                className="hidden sm:inline-flex h-[44px] w-[44px] rounded-full bg-surface-low text-ink-inactive hover:text-danger hover:bg-toggle items-center justify-center transition-colors"
               >
                 <Trash2 size={17} strokeWidth={1.8} aria-hidden="true" />
               </button>
+
+              <div className="relative sm:hidden">
+                <button
+                  type="button"
+                  onClick={() => setShowMoreMenu((v) => !v)}
+                  aria-label="More exercise actions"
+                  aria-expanded={showMoreMenu}
+                  className="h-[44px] w-[44px] rounded-full bg-surface-low text-ink-inactive hover:text-ink hover:bg-toggle inline-flex items-center justify-center transition-colors"
+                >
+                  <MoreVertical size={17} strokeWidth={1.9} aria-hidden="true" />
+                </button>
+                {showMoreMenu ? (
+                  <>
+                    <div
+                      aria-hidden="true"
+                      className="fixed inset-0 z-20"
+                      onClick={() => setShowMoreMenu(false)}
+                    />
+                    <div
+                      role="menu"
+                      className="absolute right-0 top-[48px] z-30 min-w-[180px] rounded-[16px] bg-surface-highest border border-hairline shadow-stuck p-1.5 flex flex-col gap-0.5"
+                    >
+                      {warmupBaseWeight > 0 ? (
+                        <>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setShowPlates((v) => !v);
+                              setShowMoreMenu(false);
+                            }}
+                            className="h-[44px] px-3 rounded-[12px] text-left type-tab text-ink hover:bg-toggle inline-flex items-center gap-2.5"
+                          >
+                            <Calculator size={16} aria-hidden="true" />
+                            {showPlates ? "Hide plates" : "Plates"}
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setShowWarmupSets((v) => !v);
+                              setShowMoreMenu(false);
+                            }}
+                            className="h-[44px] px-3 rounded-[12px] text-left type-tab text-ink hover:bg-toggle inline-flex items-center gap-2.5"
+                          >
+                            <Flame size={16} aria-hidden="true" />
+                            {showWarmupSets ? "Hide warm-up" : "Warm-up"}
+                          </button>
+                        </>
+                      ) : null}
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setShowMoreMenu(false);
+                          onDelete(exercise.id);
+                        }}
+                        className="h-[44px] px-3 rounded-[12px] text-left type-tab text-danger hover:bg-toggle inline-flex items-center gap-2.5"
+                      >
+                        <Trash2 size={16} aria-hidden="true" />
+                        Delete
+                      </button>
+                    </div>
+                  </>
+                ) : null}
+              </div>
             </div>
           </div>
 
@@ -923,14 +991,14 @@ const SetRow: React.FC<SetRowProps> = memo(
         {/* Top line: check, warm-up toggle, delete */}
         <div className="flex flex-wrap lg:flex-nowrap items-center gap-2">
           <div className="flex items-center gap-1 shrink-0">
-            <div className="flex items-center justify-center h-[44px] w-[44px]">
+            <label className="flex items-center justify-center h-[44px] w-[44px] cursor-pointer">
               <Checkbox
                 checked={set.completed}
                 onCheckedChange={handleComplete}
                 aria-label={`Mark set ${index + 1} complete`}
                 className="h-5 w-5 rounded-[6px] border-key-border data-[state=checked]:bg-primary data-[state=checked]:border-primary data-[state=checked]:text-on-primary"
               />
-            </div>
+            </label>
 
             <button
               type="button"
@@ -968,7 +1036,7 @@ const SetRow: React.FC<SetRowProps> = memo(
               onChange={(e) => handleNumberChange(e, "weight")}
               placeholder={unit}
               aria-label={`Weight for set ${index + 1}`}
-              className="w-full min-w-0 h-[44px] px-1.5 text-center rounded-[12px] bg-track type-body-sm font-semibold text-ink tabular-nums placeholder:text-ink-muted focus:ring-2 focus:ring-primary"
+              className="w-full min-w-0 h-[44px] px-1.5 text-center rounded-[12px] bg-track type-body-sm font-semibold text-ink tabular-nums placeholder:text-ink-muted focus:ring-2 focus:ring-primary appearance-none [-moz-appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
             />
             <button
               type="button"
@@ -998,7 +1066,7 @@ const SetRow: React.FC<SetRowProps> = memo(
               onChange={(e) => handleNumberChange(e, "reps")}
               placeholder="Reps"
               aria-label={`Reps for set ${index + 1}`}
-              className="w-full min-w-0 h-[44px] px-1.5 text-center rounded-[12px] bg-track type-body-sm font-semibold text-ink tabular-nums placeholder:text-ink-muted focus:ring-2 focus:ring-primary"
+              className="w-full min-w-0 h-[44px] px-1.5 text-center rounded-[12px] bg-track type-body-sm font-semibold text-ink tabular-nums placeholder:text-ink-muted focus:ring-2 focus:ring-primary appearance-none [-moz-appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
             />
             <button
               type="button"

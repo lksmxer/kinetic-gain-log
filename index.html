@@ -9,6 +9,20 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#141218" />
+    <script>
+      try {
+        var r = document.documentElement, s = localStorage.getItem("kinetic-gain-log-theme");
+        var t = s === "light" || s === "dark" ? s : s === "system" && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : s === "system" ? "light" : "dark";
+        var v = JSON.parse(localStorage.getItem("kinetic-gain-log-v2") || "{}");
+        var a = v && v.settings && v.settings.accentTheme;
+        var dc = { purple: "#141218", blue: "#111318", sage: "#11140f", terracotta: "#1a110f" };
+        var lc = { purple: "#fef7ff", blue: "#f9f9ff", sage: "#f7fbf1", terracotta: "#fff8f6" };
+        if (!dc[a]) a = "purple";
+        r.classList.remove("light", "dark"); r.classList.add(t); r.dataset.accent = a;
+        var m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.setAttribute("content", t === "dark" ? dc[a] : lc[a]);
+      } catch (e) {}
+    </script>
     <meta name="format-detection" content="telephone=no" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />

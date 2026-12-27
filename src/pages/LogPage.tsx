@@ -8,6 +8,7 @@ import {
   Dumbbell,
   FilePlus2,
   ListPlus,
+  MoreHorizontal,
   Plus,
   RefreshCw,
   Save,
@@ -98,6 +99,7 @@ export default function LogPage() {
 
   const [importOpen, setImportOpen] = useState(false);
   const [driveBrowserOpen, setDriveBrowserOpen] = useState(false);
+  const [sessionMenuOpen, setSessionMenuOpen] = useState(false);
   const [pickerState, setPickerState] = useState<{
     open: boolean;
     exerciseId: string | null;
@@ -330,9 +332,14 @@ export default function LogPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={handleNewSession} className={actionChip}>
-            <FilePlus2 size={15} strokeWidth={1.8} aria-hidden="true" />
-            New
+          <button
+            type="button"
+            onClick={handleApplyTargets}
+            disabled={!hasApplicableTargets}
+            className="min-h-[44px] sm:h-[40px] px-4 rounded-full bg-primary-container text-on-primary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-1.5 transition whitespace-nowrap disabled:opacity-40"
+          >
+            <ArrowUpRight size={15} strokeWidth={1.9} aria-hidden="true" />
+            Apply next targets
           </button>
 
           <button
@@ -345,22 +352,136 @@ export default function LogPage() {
             Repeat last
           </button>
 
-          <button
-            type="button"
-            onClick={handleApplyTargets}
-            disabled={!hasApplicableTargets}
-            className="min-h-[44px] sm:h-[40px] px-4 rounded-full bg-primary-container text-on-primary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-1.5 transition whitespace-nowrap disabled:opacity-40"
-          >
-            <ArrowUpRight size={15} strokeWidth={1.9} aria-hidden="true" />
-            Apply next targets
+          <div className="relative sm:hidden">
+            <button
+              type="button"
+              onClick={() => setSessionMenuOpen((v) => !v)}
+              aria-expanded={sessionMenuOpen}
+              className={actionChip}
+            >
+              <MoreHorizontal size={15} strokeWidth={1.8} aria-hidden="true" />
+              Session
+            </button>
+            {sessionMenuOpen ? (
+              <>
+                <div
+                  aria-hidden="true"
+                  className="fixed inset-0 z-20"
+                  onClick={() => setSessionMenuOpen(false)}
+                />
+                <div
+                  role="menu"
+                  className="absolute left-0 top-[48px] z-30 min-w-[192px] rounded-[16px] bg-surface-highest border border-hairline shadow-stuck p-1.5 flex flex-col gap-0.5"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setSessionMenuOpen(false);
+                      handleNewSession();
+                    }}
+                    className="h-[44px] px-3 rounded-[12px] text-left type-tab text-ink hover:bg-toggle inline-flex items-center gap-2.5"
+                  >
+                    <FilePlus2 size={15} aria-hidden="true" />
+                    New
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setSessionMenuOpen(false);
+                      setImportOpen(true);
+                    }}
+                    className="h-[44px] px-3 rounded-[12px] text-left type-tab text-ink hover:bg-toggle inline-flex items-center gap-2.5"
+                  >
+                    <Upload size={15} aria-hidden="true" />
+                    Import
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setSessionMenuOpen(false);
+                      handleExport();
+                    }}
+                    className="h-[44px] px-3 rounded-[12px] text-left type-tab text-ink hover:bg-toggle inline-flex items-center gap-2.5"
+                  >
+                    <Download size={15} aria-hidden="true" />
+                    Export
+                  </button>
+                  {driveStatus === "connected" || driveStatus === "syncing" ? (
+                    <>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setSessionMenuOpen(false);
+                          void handleDriveSave();
+                        }}
+                        className="h-[44px] px-3 rounded-[12px] text-left type-tab text-ink hover:bg-toggle inline-flex items-center gap-2.5"
+                      >
+                        <Cloud size={15} aria-hidden="true" />
+                        Save to Drive
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setSessionMenuOpen(false);
+                          void syncNow();
+                        }}
+                        className="h-[44px] px-3 rounded-[12px] text-left type-tab text-ink hover:bg-toggle inline-flex items-center gap-2.5"
+                      >
+                        <RefreshCw
+                          size={14}
+                          className={driveStatus === "syncing" ? "animate-spin" : ""}
+                          aria-hidden="true"
+                        />
+                        Sync
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setSessionMenuOpen(false);
+                          setDriveBrowserOpen(true);
+                        }}
+                        className="h-[44px] px-3 rounded-[12px] text-left type-tab text-ink hover:bg-toggle inline-flex items-center gap-2.5"
+                      >
+                        <Cloud size={15} aria-hidden="true" />
+                        Drive files
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setSessionMenuOpen(false);
+                        navigate("/settings");
+                      }}
+                      className="h-[44px] px-3 rounded-[12px] text-left type-tab text-ink hover:bg-toggle inline-flex items-center gap-2.5"
+                    >
+                      <Cloud size={15} aria-hidden="true" />
+                      Drive sync
+                    </button>
+                  )}
+                </div>
+              </>
+            ) : null}
+          </div>
+
+          <button type="button" onClick={handleNewSession} className={`hidden sm:inline-flex ${actionChip.replace("inline-flex", "")}`}>
+            <FilePlus2 size={15} strokeWidth={1.8} aria-hidden="true" />
+            New
           </button>
 
-          <button type="button" onClick={() => setImportOpen(true)} className={actionChip}>
+          <button type="button" onClick={() => setImportOpen(true)} className={`hidden sm:inline-flex ${actionChip.replace("inline-flex", "")}`}>
             <Upload size={15} strokeWidth={1.8} aria-hidden="true" />
             Import
           </button>
 
-          <button type="button" onClick={handleExport} className={actionChip}>
+          <button type="button" onClick={handleExport} className={`hidden sm:inline-flex ${actionChip.replace("inline-flex", "")}`}>
             <Download size={15} strokeWidth={1.8} aria-hidden="true" />
             Export
           </button>
@@ -370,7 +491,7 @@ export default function LogPage() {
               <button
                 type="button"
                 onClick={handleDriveSave}
-                className="min-h-[44px] sm:h-[40px] px-4 rounded-full bg-primary-container text-on-primary-container hover:brightness-110 type-tab inline-flex items-center gap-1.5 transition whitespace-nowrap"
+                className="hidden sm:inline-flex min-h-[44px] sm:h-[40px] px-4 rounded-full bg-primary-container text-on-primary-container hover:brightness-110 type-tab items-center gap-1.5 transition whitespace-nowrap"
               >
                 <Cloud size={15} strokeWidth={1.8} aria-hidden="true" />
                 Save to Drive
@@ -379,7 +500,7 @@ export default function LogPage() {
                 type="button"
                 onClick={() => syncNow()}
                 aria-label="Sync with Google Drive"
-                className={actionChip}
+                className={`hidden sm:inline-flex ${actionChip.replace("inline-flex", "")}`}
               >
                 <RefreshCw
                   size={14}
@@ -389,12 +510,12 @@ export default function LogPage() {
                 />
                 Sync
               </button>
-              <button type="button" onClick={() => setDriveBrowserOpen(true)} className={actionChip}>
+              <button type="button" onClick={() => setDriveBrowserOpen(true)} className={`hidden sm:inline-flex ${actionChip.replace("inline-flex", "")}`}>
                 Drive files
               </button>
             </>
           ) : (
-            <button type="button" onClick={() => navigate("/settings")} className={actionChip}>
+            <button type="button" onClick={() => navigate("/settings")} className={`hidden sm:inline-flex ${actionChip.replace("inline-flex", "")}`}>
               <Cloud size={15} strokeWidth={1.8} aria-hidden="true" />
               Drive sync (optional)
             </button>

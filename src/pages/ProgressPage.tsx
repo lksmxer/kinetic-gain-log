@@ -379,7 +379,7 @@ export default function ProgressPage() {
         <div
           role="tablist"
           aria-label="Progress views"
-          className="inline-flex flex-wrap justify-center items-center gap-1 rounded-[20px] sm:rounded-full bg-track p-1 max-w-full"
+          className="grid grid-cols-4 w-full sm:inline-flex sm:w-auto items-center gap-1 rounded-full bg-track p-1"
         >
           {TAB_ORDER.map((item, idx) => {
             const active = tab === item.id;
@@ -395,7 +395,7 @@ export default function ProgressPage() {
                 tabIndex={active ? 0 : -1}
                 onClick={() => setTab(item.id)}
                 onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                className={`shrink-0 h-[44px] sm:h-[40px] px-4 rounded-full type-tab inline-flex items-center gap-1.5 transition-colors whitespace-nowrap active:brightness-95 ${
+                className={`min-w-0 h-[44px] sm:h-[40px] px-2 sm:px-4 rounded-full type-tab inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap active:brightness-95 ${
                   active
                     ? "bg-secondary-container text-on-secondary-container font-semibold"
                     : "text-ink-inactive hover:text-ink"
@@ -984,7 +984,7 @@ export default function ProgressPage() {
                         {pctTable.map((entry) => (
                           <div
                             key={entry.pct}
-                            className="rounded-[14px] border border-hairline bg-track px-3 py-2.5 text-center"
+                            className="rounded-[14px] bg-track px-3 py-2.5 text-center"
                           >
                             <p className="type-mono text-ink-muted">{entry.pct}%</p>
                             <p className="type-subtitle text-ink tabular-nums mt-0.5">

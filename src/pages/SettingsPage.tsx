@@ -343,7 +343,7 @@ export default function SettingsPage() {
       icon: Moon,
       bgClass: "bg-[#141218]",
       surfaceClass: "bg-[#211f26]",
-      barClass: "bg-[#d0bcff]",
+      barClass: "bg-primary",
       lineClass: "bg-[#cac4d0]",
     },
     {
@@ -353,7 +353,7 @@ export default function SettingsPage() {
       icon: Sun,
       bgClass: "bg-[#fef7ff]",
       surfaceClass: "bg-[#ece6f0]",
-      barClass: "bg-[#6750a4]",
+      barClass: "bg-primary",
       lineClass: "bg-[#49454f]",
     },
     {
@@ -362,9 +362,9 @@ export default function SettingsPage() {
       subtitle: "Matches device",
       icon: Monitor,
       bgClass: "bg-gradient-to-br from-[#141218] from-50% to-[#fef7ff] to-50%",
-      surfaceClass: "bg-[#4f378b]",
-      barClass: "bg-[#d0bcff]",
-      lineClass: "bg-[#eaddff]",
+      surfaceClass: "bg-primary-container",
+      barClass: "bg-primary",
+      lineClass: "bg-on-primary-container",
     },
   ];
 
@@ -534,7 +534,7 @@ export default function SettingsPage() {
                     type="button"
                     onClick={() => updateSettings({ unit: unitOpt })}
                     aria-pressed={settings.unit === unitOpt}
-                    className={`h-[44px] sm:h-[40px] px-4 rounded-full type-tab transition-colors active:brightness-95 ${
+                    className={`h-[44px] sm:h-[40px] min-w-[44px] px-4 rounded-full type-tab transition-colors active:brightness-95 ${
                       settings.unit === unitOpt
                         ? "bg-primary text-on-primary font-semibold"
                         : "text-ink-inactive hover:text-ink"
@@ -815,7 +815,7 @@ export default function SettingsPage() {
                 href={isNative ? "https://lksmxer.github.io/kinetic-gain-log/privacy.html" : "./privacy.html"}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-accent-text underline underline-offset-4 hover:text-ink"
+                className="min-h-[44px] inline-flex items-center text-accent-text underline underline-offset-4 hover:text-ink"
               >
                 Privacy Policy
               </a>
@@ -1015,7 +1015,7 @@ export default function SettingsPage() {
                         <li>
                           Add authorized JavaScript origin:
                           <div className="mt-2 flex flex-wrap items-center gap-2">
-                            <code className="font-medium text-xs text-ink bg-track border border-hairline px-3 py-2 rounded-[10px] break-all">
+                            <code className="font-medium text-xs text-ink bg-track px-3 py-2 rounded-[10px] break-all">
                               {origin}
                             </code>
                             <button

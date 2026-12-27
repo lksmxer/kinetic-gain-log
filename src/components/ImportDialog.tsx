@@ -82,11 +82,11 @@ const ImportDialog: React.FC<ImportDialogProps> = ({
             onChange={(e) => setText(e.target.value)}
             placeholder="Paste exported workout JSON here..."
             aria-label="Workout import JSON"
-            className="w-full min-h-[180px] p-4 rounded-[16px] bg-track type-body-sm text-ink placeholder:text-ink-muted focus:ring-2 focus:ring-primary resize-y"
+            className="w-full min-h-[180px] p-4 rounded-[16px] bg-track type-body-sm text-ink placeholder:text-ink-muted focus:ring-2 focus:ring-primary resize-none"
           />
 
           {preview?.kind === "workout" ? (
-            <div className="rounded-[16px] border bg-primary-container border-primary px-4 py-3 flex items-start gap-2.5 text-on-primary-container">
+            <div className="rounded-[16px] bg-primary-container px-4 py-3 flex items-start gap-2.5 text-on-primary-container">
               <CheckCircle2 size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
               <div className="type-body-sm min-w-0">
                 <p className="font-medium truncate">Workout: {preview.workout.name}</p>
@@ -99,7 +99,7 @@ const ImportDialog: React.FC<ImportDialogProps> = ({
           ) : null}
 
           {preview?.kind === "vault" ? (
-            <div className="rounded-[16px] border bg-primary-container border-primary px-4 py-3 flex items-start gap-2.5 text-on-primary-container">
+            <div className="rounded-[16px] bg-primary-container px-4 py-3 flex items-start gap-2.5 text-on-primary-container">
               <CheckCircle2 size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
               <div className="type-body-sm min-w-0">
                 <p className="font-medium">Full library backup (v{preview.vault.schemaVersion})</p>
@@ -117,7 +117,7 @@ const ImportDialog: React.FC<ImportDialogProps> = ({
           ) : null}
 
           {preview?.kind === "invalid" ? (
-            <div className="rounded-[16px] border border-danger bg-track px-4 py-3 flex items-start gap-2.5">
+            <div className="rounded-[16px] bg-track px-4 py-3 flex items-start gap-2.5">
               <AlertCircle size={16} className="text-danger shrink-0 mt-0.5" aria-hidden="true" />
               <p className="type-body-sm text-danger">{preview.reason}</p>
             </div>

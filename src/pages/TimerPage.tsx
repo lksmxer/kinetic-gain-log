@@ -198,7 +198,7 @@ export default function TimerPage() {
         <button
           type="button"
           onClick={() => navigate("/settings")}
-          className="text-accent-text hover:underline"
+          className="min-h-[44px] min-w-[44px] px-2 inline-flex items-center justify-center text-accent-text hover:underline"
         >
           Settings
         </button>

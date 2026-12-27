@@ -618,7 +618,7 @@ export default function LandingPage() {
                 <button
                   type="button"
                   onClick={() => navigate("/settings")}
-                  className="text-accent-text underline"
+                  className="min-h-[44px] min-w-[44px] px-2 inline-flex items-center justify-center text-accent-text underline"
                 >
                   Settings
                 </button>, KineticLog merges workouts and target rules in drive.file scope and caches the ~1-hour token locally so mobile reloads stay connected.
@@ -709,24 +709,24 @@ export default function LandingPage() {
             <span className="text-ink font-medium">KineticLog</span>
             <span>· Dual-licensed MIT OR Apache-2.0</span>
           </div>
-          <div className="flex flex-wrap items-center gap-6">
+          <div className="flex flex-wrap items-center gap-4">
             <button
               type="button"
               onClick={() => navigate("/log")}
-              className="min-h-[44px] inline-flex items-center hover:text-ink transition-colors"
+              className="min-h-[44px] min-w-[44px] px-2 inline-flex items-center justify-center hover:text-ink transition-colors"
             >
               App
             </button>
             <button
               type="button"
               onClick={() => navigate("/settings")}
-              className="min-h-[44px] inline-flex items-center hover:text-ink transition-colors"
+              className="min-h-[44px] min-w-[44px] px-2 inline-flex items-center justify-center hover:text-ink transition-colors"
             >
               Settings
             </button>
             <a
               href="./privacy.html"
-              className="min-h-[44px] inline-flex items-center hover:text-ink transition-colors"
+              className="min-h-[44px] min-w-[44px] px-2 inline-flex items-center justify-center hover:text-ink transition-colors"
             >
               Privacy
             </a>
@@ -734,7 +734,7 @@ export default function LandingPage() {
               href={RELEASES_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[44px] inline-flex items-center hover:text-ink transition-colors"
+              className="min-h-[44px] min-w-[44px] px-2 inline-flex items-center justify-center hover:text-ink transition-colors"
             >
               Releases
             </a>
@@ -742,7 +742,7 @@ export default function LandingPage() {
               href={REPO_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[44px] inline-flex items-center hover:text-ink transition-colors"
+              className="min-h-[44px] min-w-[44px] px-2 inline-flex items-center justify-center hover:text-ink transition-colors"
             >
               GitHub
             </a>

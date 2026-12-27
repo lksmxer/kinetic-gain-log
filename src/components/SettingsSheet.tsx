@@ -103,7 +103,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange
 
           <div className="space-y-2">
             <p className="type-mono text-ink-muted">Color theme</p>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {ACCENT_OPTIONS.map((opt) => {
                 const active = accentTheme === opt.id;
                 return (

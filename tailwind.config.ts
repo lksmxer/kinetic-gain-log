@@ -50,39 +50,39 @@ export default {
         warning: "var(--warning)",
         danger: "var(--danger)",
 
-        // shadcn/ui token compatibility
-        border: "hsl(var(--border))",
-        input: "hsl(var(--input))",
-        ring: "hsl(var(--ring))",
-        background: "hsl(var(--background))",
-        foreground: "hsl(var(--foreground))",
+        // shadcn/ui token compatibility mapped to live M3 vars
+        border: "var(--hairline)",
+        input: "var(--hairline)",
+        ring: "var(--primary-bright)",
+        background: "var(--canvas)",
+        foreground: "var(--ink)",
         primary: {
           DEFAULT: "var(--primary)",
           foreground: "var(--on-primary)",
         },
         secondary: {
-          DEFAULT: "hsl(var(--secondary))",
-          foreground: "hsl(var(--secondary-foreground))",
+          DEFAULT: "var(--secondary-container)",
+          foreground: "var(--on-secondary-container)",
         },
         destructive: {
-          DEFAULT: "hsl(var(--destructive))",
-          foreground: "hsl(var(--destructive-foreground))",
+          DEFAULT: "var(--danger)",
+          foreground: "var(--on-primary)",
         },
         muted: {
-          DEFAULT: "hsl(var(--muted))",
-          foreground: "hsl(var(--muted-foreground))",
+          DEFAULT: "var(--surface-toggle)",
+          foreground: "var(--ink-subtle)",
         },
         accent: {
-          DEFAULT: "hsl(var(--accent))",
-          foreground: "hsl(var(--accent-foreground))",
+          DEFAULT: "var(--primary-container)",
+          foreground: "var(--on-primary-container)",
         },
         popover: {
-          DEFAULT: "hsl(var(--popover))",
-          foreground: "hsl(var(--popover-foreground))",
+          DEFAULT: "var(--surface-highest)",
+          foreground: "var(--ink)",
         },
         card: {
-          DEFAULT: "hsl(var(--card))",
-          foreground: "hsl(var(--card-foreground))",
+          DEFAULT: "var(--surface-track)",
+          foreground: "var(--ink)",
         },
       },
       borderRadius: {

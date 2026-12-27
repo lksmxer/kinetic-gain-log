@@ -94,7 +94,7 @@ export const ExercisePickerSheet: React.FC<ExercisePickerSheetProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-surface-low border-0 w-full rounded-t-[28px] rounded-b-none sm:rounded-[28px] top-auto bottom-0 translate-y-0 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2 max-w-[540px] max-h-[85dvh] flex flex-col gap-3.5 p-5 sm:p-6 text-ink">
+      <DialogContent className="bg-surface-low border-0 w-full rounded-t-[28px] rounded-b-none sm:rounded-[28px] top-auto bottom-0 translate-y-0 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2 max-w-[540px] max-h-[85dvh] flex flex-col gap-3.5 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 text-ink">
         <DialogHeader className="text-left space-y-1">
           <DialogTitle className="type-title text-ink">{title}</DialogTitle>
           <DialogDescription className="type-body-sm text-ink-muted">
@@ -119,26 +119,32 @@ export const ExercisePickerSheet: React.FC<ExercisePickerSheetProps> = ({
           />
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 shrink-0 -mx-1 px-1">
-          {CATEGORY_CHIPS.map((chip) => {
-            const active = category === chip.id;
-            return (
-              <button
-                key={chip.id}
-                type="button"
-                onClick={() => handleCategoryChange(chip.id)}
-                aria-pressed={active}
-                className={`shrink-0 h-[44px] px-3.5 rounded-full type-tab inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-                  active
-                    ? "bg-secondary-container text-on-secondary-container font-semibold"
-                    : "bg-track text-ink-inactive hover:text-ink hover:bg-toggle"
-                }`}
-              >
-                {active ? <Check size={14} strokeWidth={2.5} aria-hidden="true" /> : null}
-                {chip.label}
-              </button>
-            );
-          })}
+        <div className="relative shrink-0 -mx-1">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 px-1 pr-8">
+            {CATEGORY_CHIPS.map((chip) => {
+              const active = category === chip.id;
+              return (
+                <button
+                  key={chip.id}
+                  type="button"
+                  onClick={() => handleCategoryChange(chip.id)}
+                  aria-pressed={active}
+                  className={`shrink-0 h-[44px] px-3.5 rounded-full type-tab inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                    active
+                      ? "bg-secondary-container text-on-secondary-container font-semibold"
+                      : "bg-track text-ink-inactive hover:text-ink hover:bg-toggle"
+                  }`}
+                >
+                  {active ? <Check size={14} strokeWidth={2.5} aria-hidden="true" /> : null}
+                  {chip.label}
+                </button>
+              );
+            })}
+          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-surface-low to-transparent"
+          />
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1">

@@ -99,7 +99,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           <button
             type="button"
             onClick={() => navigate("/")}
-            className="inline-flex items-center gap-2.5 shrink-0 min-h-[44px]"
+            className="inline-flex items-center justify-center gap-2.5 shrink-0 min-h-[44px] min-w-[44px]"
             aria-label="KineticLog home"
           >
             <BrandMark size={28} />
