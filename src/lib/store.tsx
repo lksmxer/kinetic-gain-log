@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { v4 as uuidv4 } from "uuid";
+import { createId } from "@/lib/utils";
 import { format } from "date-fns";
 import {
   AppSettings,
@@ -74,7 +74,7 @@ const DEFAULT_SETTINGS: AppSettings = {
 
 export function createBlankWorkout(unit: AppSettings["unit"] = "kg", name: string = "New Workout"): Workout {
   return {
-    id: uuidv4(),
+    id: createId(),
     date: format(new Date(), "yyyy-MM-dd"),
     name,
     exercises: [],
@@ -86,18 +86,18 @@ export function createBlankWorkout(unit: AppSettings["unit"] = "kg", name: strin
 
 function cloneWorkoutForRepeat(source: Workout, unit: AppSettings["unit"]): Workout {
   return {
-    id: uuidv4(),
+    id: createId(),
     date: format(new Date(), "yyyy-MM-dd"),
     name: source.name,
     notes: "",
     unit: source.unit ?? unit,
     updatedAt: new Date().toISOString(),
     exercises: source.exercises.map((exercise) => ({
-      id: uuidv4(),
+      id: createId(),
       name: exercise.name,
       notes: exercise.notes,
       sets: exercise.sets.map((set) => ({
-        id: uuidv4(),
+        id: createId(),
         weight: set.weight,
         reps: set.reps,
         rir: set.rir,
@@ -630,7 +630,7 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
       setState((prev) => ({
         ...prev,
         activeDraft: {
-          id: uuidv4(),
+          id: createId(),
           date: format(new Date(), "yyyy-MM-dd"),
           name: title,
           notes: "Pre-loaded from next-workout weight targets.",
@@ -639,11 +639,11 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
           exercises: valid.map((item) => {
             const rpe = Math.max(5, Math.min(10, 10 - item.rir));
             return {
-              id: uuidv4(),
+              id: createId(),
               name: item.exerciseName.trim(),
               notes: "",
               sets: Array.from({ length: 3 }, () => ({
-                id: uuidv4(),
+                id: createId(),
                 weight: item.weight,
                 reps: item.reps,
                 rir: item.rir,

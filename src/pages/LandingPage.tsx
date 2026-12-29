@@ -175,7 +175,7 @@ export default function LandingPage() {
             </span>
           </button>
 
-          <nav className="hidden md:flex items-center gap-1" aria-label="Landing sections">
+          <nav className="hidden lg:flex items-center gap-1" aria-label="Landing sections">
             {[
               { id: "preview", label: "Overview" },
               { id: "features", label: "Progression" },
@@ -230,7 +230,7 @@ export default function LandingPage() {
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
               aria-expanded={menuOpen}
-              className="md:hidden h-[44px] px-3.5 rounded-full border border-key-border bg-track text-ink type-tab inline-flex items-center gap-1.5 active:brightness-95"
+              className="lg:hidden h-[44px] px-3.5 rounded-full border border-key-border bg-track text-ink type-tab inline-flex items-center gap-1.5 active:brightness-95"
             >
               {menuOpen ? (
                 <X size={17} aria-hidden="true" />
@@ -244,7 +244,7 @@ export default function LandingPage() {
 
         {/* Mobile Drawer */}
         {menuOpen ? (
-          <div className="md:hidden border-b border-hairline bg-canvas px-5 py-4 space-y-2 shadow-stuck">
+          <div className="lg:hidden border-b border-hairline bg-canvas px-5 py-4 space-y-2 shadow-stuck">
             {[
               { id: "preview", label: "Overview" },
               { id: "features", label: "Progression" },
@@ -614,15 +614,15 @@ export default function LandingPage() {
             <div className="space-y-2">
               <h3 className="type-title text-ink">Optional Google Drive sync</h3>
               <p className="type-body-sm text-ink-muted">
-                Works offline with zero account. When connected in{" "}
-                <button
-                  type="button"
-                  onClick={() => navigate("/settings")}
-                  className="min-h-[44px] min-w-[44px] px-2 inline-flex items-center justify-center text-accent-text underline"
-                >
-                  Settings
-                </button>, KineticLog merges workouts and target rules in drive.file scope and caches the ~1-hour token locally so mobile reloads stay connected.
+                Works offline with zero account. When connected in Settings, KineticLog merges workouts and target rules in drive.file scope and caches the ~1-hour token locally so mobile reloads stay connected.
               </p>
+              <button
+                type="button"
+                onClick={() => navigate("/settings")}
+                className="mt-1 h-[44px] px-4 rounded-full bg-track text-accent-text hover:bg-toggle active:brightness-95 type-tab inline-flex items-center gap-1.5 transition-colors"
+              >
+                Open Drive settings
+              </button>
             </div>
           </div>
         </section>
@@ -704,10 +704,10 @@ export default function LandingPage() {
 
       <footer className="border-t border-hairline">
         <div className="max-w-[1280px] mx-auto px-5 sm:px-10 lg:px-16 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 type-body-sm text-ink-muted">
-          <div className="inline-flex items-center gap-2.5">
+          <div className="inline-flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1">
             <BrandMark size={20} />
             <span className="text-ink font-medium">KineticLog</span>
-            <span>· Dual-licensed MIT OR Apache-2.0</span>
+            <span className="whitespace-nowrap">· Dual-licensed MIT OR Apache-2.0</span>
           </div>
           <div className="flex flex-wrap items-center gap-4">
             <button

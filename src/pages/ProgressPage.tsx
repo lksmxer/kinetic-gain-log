@@ -342,7 +342,7 @@ export default function ProgressPage() {
 
       <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-3">
         <MetricCard
-          label="Ready to add weight"
+          label="Ready to progress"
           value={increaseCount}
           decimals={0}
           tone={increaseCount > 0 ? "accent" : "default"}
@@ -395,13 +395,13 @@ export default function ProgressPage() {
                 tabIndex={active ? 0 : -1}
                 onClick={() => setTab(item.id)}
                 onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                className={`min-w-0 h-[44px] sm:h-[40px] px-2 sm:px-4 rounded-full type-tab inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap active:brightness-95 ${
+                className={`min-w-0 h-[44px] sm:h-[40px] px-1.5 sm:px-4 rounded-full type-tab inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-colors whitespace-nowrap active:brightness-95 ${
                   active
                     ? "bg-secondary-container text-on-secondary-container font-semibold"
                     : "text-ink-inactive hover:text-ink"
                 }`}
               >
-                {active ? <Check size={14} strokeWidth={2.5} aria-hidden="true" /> : null}
+                {active ? <Check size={14} strokeWidth={2.5} aria-hidden="true" className="hidden sm:inline shrink-0" /> : null}
                 <span className="sm:hidden">{item.short}</span>
                 <span className="hidden sm:inline">{item.label}</span>
               </button>
@@ -961,7 +961,7 @@ export default function ProgressPage() {
                     <div className="min-w-0">
                       <p className="type-title text-ink truncate">{row.name}</p>
                       <p className="type-mono text-ink-muted mt-0.5 tabular-nums">
-                        Brzycki estimate · {row.source}
+                        Brzycki estimate · <span className="whitespace-nowrap">{row.source}</span>
                       </p>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">

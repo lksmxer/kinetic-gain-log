@@ -8,7 +8,7 @@
         <item name="colorAccent">#6750a4</item>
         <item name="android:windowBackground">#fef7ff</item>
         <item name="android:statusBarColor">#fef7ff</item>
-        <item name="android:navigationBarColor">#fef7ff</item>
+        <item name="android:navigationBarColor">#141218</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
 
@@ -17,17 +17,17 @@
         <item name="windowNoTitle">true</item>
         <item name="android:windowBackground">#fef7ff</item>
         <item name="android:statusBarColor">#fef7ff</item>
-        <item name="android:navigationBarColor">#fef7ff</item>
+        <item name="android:navigationBarColor">#141218</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">#fef7ff</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo_light</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
         <item name="android:windowBackground">#fef7ff</item>
         <item name="android:statusBarColor">#fef7ff</item>
-        <item name="android:navigationBarColor">#fef7ff</item>
+        <item name="android:navigationBarColor">#141218</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

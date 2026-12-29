@@ -1,5 +1,5 @@
 import { expect, test, describe } from "bun:test";
-import { cn } from "./utils";
+import { cn, createId } from "./utils";
 
 describe("cn", () => {
   test("concatenates basic strings", () => {
@@ -33,5 +33,16 @@ describe("cn", () => {
 
   test("handles complex nesting", () => {
     expect(cn("a", ["b", ["c", { d: true }]])).toBe("a b c d");
+  });
+});
+
+describe("createId", () => {
+  test("returns unique UUID v4 strings", () => {
+    const uuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    const a = createId();
+    const b = createId();
+    expect(a).toMatch(uuidV4);
+    expect(b).toMatch(uuidV4);
+    expect(a).not.toBe(b);
   });
 });

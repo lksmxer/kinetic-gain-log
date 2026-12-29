@@ -194,16 +194,17 @@ export default function TimerPage() {
       </div>
 
       <p className="type-body-sm text-ink-subtle text-center mt-5">
-        Screen wake lock stays active best-effort. Configure defaults and auto-start in{" "}
+        Screen wake lock stays active best-effort. Configure timer defaults and auto-start in Settings.
+      </p>
+      <div className="flex justify-center mt-2">
         <button
           type="button"
           onClick={() => navigate("/settings")}
-          className="min-h-[44px] min-w-[44px] px-2 inline-flex items-center justify-center text-accent-text hover:underline"
+          className="h-[44px] px-4 rounded-full bg-track text-accent-text hover:bg-toggle active:brightness-95 type-tab inline-flex items-center gap-1.5 transition-colors"
         >
-          Settings
+          Timer settings
         </button>
-        .
-      </p>
+      </div>
     </div>
   );
 }

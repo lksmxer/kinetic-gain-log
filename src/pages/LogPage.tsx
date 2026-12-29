@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowUpRight,
@@ -15,7 +15,7 @@ import {
   Timer as TimerIcon,
   Upload,
 } from "lucide-react";
-import { v4 as uuidv4 } from "uuid";
+import { createId } from "@/lib/utils";
 import type { Exercise, Workout } from "@/models/workout";
 import { useWorkoutStore } from "@/lib/store";
 import { useDriveSync } from "@/hooks/use-drive-sync";
@@ -100,6 +100,16 @@ export default function LogPage() {
   const [importOpen, setImportOpen] = useState(false);
   const [driveBrowserOpen, setDriveBrowserOpen] = useState(false);
   const [sessionMenuOpen, setSessionMenuOpen] = useState(false);
+  const [sessionMenuAlignRight, setSessionMenuAlignRight] = useState(false);
+
+  useEffect(() => {
+    if (!sessionMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSessionMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [sessionMenuOpen]);
   const [pickerState, setPickerState] = useState<{
     open: boolean;
     exerciseId: string | null;
@@ -179,7 +189,7 @@ export default function LogPage() {
     (selectedName: string) => {
       if (pickerState.exerciseId === null) {
         const newExercise: Exercise = {
-          id: uuidv4(),
+          id: createId(),
           name: selectedName,
           sets: [],
           notes: "",
@@ -267,7 +277,7 @@ export default function LogPage() {
       exerciseTargets,
       unit,
       settings,
-      () => uuidv4()
+      () => createId()
     );
     if (result.updatedCount === 0) {
       toast({
@@ -355,7 +365,13 @@ export default function LogPage() {
           <div className="relative sm:hidden">
             <button
               type="button"
-              onClick={() => setSessionMenuOpen((v) => !v)}
+              onClick={(e) => {
+                if (!sessionMenuOpen) {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  setSessionMenuAlignRight(rect.left + 204 > window.innerWidth);
+                }
+                setSessionMenuOpen((v) => !v);
+              }}
               aria-expanded={sessionMenuOpen}
               className={actionChip}
             >
@@ -366,12 +382,12 @@ export default function LogPage() {
               <>
                 <div
                   aria-hidden="true"
-                  className="fixed inset-0 z-20"
+                  className="fixed inset-0 z-40"
                   onClick={() => setSessionMenuOpen(false)}
                 />
                 <div
                   role="menu"
-                  className="absolute left-0 top-[48px] z-30 min-w-[192px] rounded-[16px] bg-surface-highest border border-hairline shadow-stuck p-1.5 flex flex-col gap-0.5"
+                  className={`absolute ${sessionMenuAlignRight ? "right-0" : "left-0"} top-[48px] z-50 min-w-[192px] max-w-[calc(100vw-24px)] rounded-[16px] bg-surface-highest border border-hairline shadow-stuck p-1.5 flex flex-col gap-0.5`}
                 >
                   <button
                     type="button"

@@ -1,6 +1,8 @@
 import { Component, lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
 import { MemoryRouter, Routes, Route, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { Toaster } from "@/components/ui/toaster";
+import { ToastAction } from "@/components/ui/toast";
+import { toast } from "@/hooks/use-toast";
 import { ThemeProvider } from "@/hooks/use-theme";
 import { WorkoutStoreProvider } from "@/lib/store";
 import { RestTimerProvider } from "@/hooks/use-rest-timer";
@@ -8,6 +10,7 @@ import { DriveSyncProvider } from "@/hooks/use-drive-sync";
 import { AppShell } from "@/components/AppShell";
 import { persistActiveView, readStoredActiveView, resolveInitialRoute } from "@/lib/navigation";
 import { isNativeApp } from "@/lib/nativeOAuth";
+import { registerPwaServiceWorker } from "@/lib/pwa";
 import LandingPage from "@/pages/LandingPage";
 import LogPage from "@/pages/LogPage";
 import AuthCallbackPage from "@/pages/AuthCallbackPage";
@@ -149,19 +152,35 @@ function ShellRoutes() {
   );
 }
 
-const App = () => (
-  <ThemeProvider defaultTheme="dark">
-    <WorkoutStoreProvider>
-      <RestTimerProvider>
-        <DriveSyncProvider>
-          <Toaster />
-          <MemoryRouter initialEntries={[INITIAL_ENTRY]}>
-            <ShellRoutes />
-          </MemoryRouter>
-        </DriveSyncProvider>
-      </RestTimerProvider>
-    </WorkoutStoreProvider>
-  </ThemeProvider>
-);
+const App = () => {
+  useEffect(() => {
+    return registerPwaServiceWorker((applyUpdate) => {
+      toast({
+        title: "Update available",
+        description: "Reload to use the latest version of KineticLog.",
+        action: (
+          <ToastAction altText="Reload app" onClick={applyUpdate}>
+            Reload
+          </ToastAction>
+        ),
+      });
+    });
+  }, []);
+
+  return (
+    <ThemeProvider defaultTheme="dark">
+      <WorkoutStoreProvider>
+        <RestTimerProvider>
+          <DriveSyncProvider>
+            <Toaster />
+            <MemoryRouter initialEntries={[INITIAL_ENTRY]}>
+              <ShellRoutes />
+            </MemoryRouter>
+          </DriveSyncProvider>
+        </RestTimerProvider>
+      </WorkoutStoreProvider>
+    </ThemeProvider>
+  );
+};
 
 export default App;
