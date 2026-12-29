@@ -1,4 +1,4 @@
-import React, { useMemo, useState, memo } from "react";
+import React, { useEffect, useMemo, useState, memo } from "react";
 import type {
   AppSettings,
   EffortScale,
@@ -27,8 +27,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { v4 as uuidv4 } from "uuid";
-import { cn } from "@/lib/utils";
+import { cn, createId } from "@/lib/utils";
 import {
   calculateOneRepMax,
   calculatePlatesPerSide,
@@ -131,6 +130,15 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
     const [showRuleEditor, setShowRuleEditor] = useState(false);
     const [showMoreMenu, setShowMoreMenu] = useState(false);
 
+    useEffect(() => {
+      if (!showMoreMenu) return;
+      const onKeyDown = (e: KeyboardEvent) => {
+        if (e.key === "Escape") setShowMoreMenu(false);
+      };
+      window.addEventListener("keydown", onKeyDown);
+      return () => window.removeEventListener("keydown", onKeyDown);
+    }, [showMoreMenu]);
+
     const activeIncrement =
       savedTarget?.increment ?? recommendation?.increment ?? (unit === "lb" ? 5 : 2.5);
 
@@ -190,7 +198,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
       const defaultRpe = previous?.rpe ?? Math.max(5, Math.min(10, 10 - defaultRir));
 
       const newSet: WorkoutSet = {
-        id: uuidv4(),
+        id: createId(),
         reps: defaultReps,
         weight: defaultWeight,
         rir: defaultRir,
@@ -218,7 +226,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
           sets: [
             ...exercise.sets,
             {
-              id: uuidv4(),
+              id: createId(),
               weight: targetW,
               reps: targetReps,
               rir: targetRir,
@@ -465,12 +473,12 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
                   <>
                     <div
                       aria-hidden="true"
-                      className="fixed inset-0 z-20"
+                      className="fixed inset-0 z-40"
                       onClick={() => setShowMoreMenu(false)}
                     />
                     <div
                       role="menu"
-                      className="absolute right-0 top-[48px] z-30 min-w-[180px] rounded-[16px] bg-surface-highest border border-hairline shadow-stuck p-1.5 flex flex-col gap-0.5"
+                      className="absolute right-0 top-[48px] z-50 min-w-[180px] rounded-[16px] bg-surface-highest border border-hairline shadow-stuck p-1.5 flex flex-col gap-0.5"
                     >
                       {warmupBaseWeight > 0 ? (
                         <>
