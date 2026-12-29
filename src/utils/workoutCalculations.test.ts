@@ -1,10 +1,13 @@
 
 import { expect, test, describe } from "bun:test";
 import {
+  buildExercisePrBaselineMap,
+  buildWorkoutSaveSummary,
   calculateOneRepMax,
   calculatePlatesPerSide,
   calculateVolumeByExercise,
   convertWeight,
+  detectSetPr,
   generateWarmupSets,
   getExerciseRecentHistory,
 } from "./workoutCalculations";
@@ -326,5 +329,95 @@ describe("getExerciseRecentHistory", () => {
     const single = getExerciseRecentHistory([workouts[1]], "Bench Press", "kg");
     expect(single.sessions).toHaveLength(1);
     expect(single.e1rmDelta).toBeNull();
+  });
+});
+
+describe("PR detection and workout save summary", () => {
+  const prior: Workout[] = [
+    {
+      id: "prev-1",
+      date: "2026-12-27",
+      name: "Push Day",
+      notes: "",
+      unit: "kg",
+      updatedAt: "2026-12-27T12:00:00Z",
+      exercises: [
+        {
+          id: "e1",
+          name: "Bench Press",
+          notes: "",
+          sets: [
+            { id: "w1", weight: 40, reps: 10, isWarmup: true, completed: true },
+            { id: "s1", weight: 80, reps: 5, completed: true }, // e1RM = 90
+          ],
+        },
+      ],
+    },
+    {
+      id: "prev-lb",
+      date: "2026-12-20",
+      name: "Lower Day",
+      notes: "",
+      unit: "lb",
+      updatedAt: "2026-12-20T12:00:00Z",
+      exercises: [
+        {
+          id: "e2",
+          name: "Squat",
+          notes: "",
+          sets: [{ id: "s2", weight: 220.5, reps: 5, completed: true }], // ~100 kg
+        },
+      ],
+    },
+  ];
+
+  test("detects weight and e1RM PRs only on completed working sets with mixed-unit conversion", () => {
+    const map = buildExercisePrBaselineMap(prior, "kg");
+    expect(map.get("bench press")).toEqual({ bestWeight: 80, bestE1rm: 90 });
+    expect(map.get("squat")?.bestWeight).toBe(100);
+
+    expect(detectSetPr({ id: "a", weight: 90, reps: 5, completed: false }, map.get("bench press"))).toBeNull();
+    expect(detectSetPr({ id: "b", weight: 90, reps: 5, isWarmup: true, completed: true }, map.get("bench press"))).toBeNull();
+    expect(detectSetPr({ id: "c", weight: 85, reps: 5, completed: true }, undefined)).toBeNull();
+    expect(detectSetPr({ id: "d", weight: 82.5, reps: 5, completed: true }, map.get("bench press"))).toBe("weight");
+    expect(detectSetPr({ id: "e", weight: 80, reps: 6, completed: true }, map.get("bench press"))).toBe("e1rm");
+    expect(detectSetPr({ id: "f", weight: 80, reps: 5, completed: true }, map.get("bench press"))).toBeNull();
+  });
+
+  test("builds workout save summary with tonnage delta, deduped PR per exercise, and streak", () => {
+    const saved: Workout = {
+      id: "today",
+      date: "2026-12-28",
+      name: "Push Day",
+      notes: "",
+      unit: "kg",
+      updatedAt: "2026-12-28T12:00:00Z",
+      exercises: [
+        {
+          id: "e1",
+          name: "Bench Press",
+          notes: "",
+          sets: [
+            { id: "s1", weight: 80, reps: 6, completed: true }, // e1RM PR
+            { id: "s2", weight: 85, reps: 5, completed: true }, // Weight PR (wins over e1RM PR)
+          ],
+        },
+      ],
+    };
+
+    const summary = buildWorkoutSaveSummary(saved, prior, "kg");
+    expect(summary.totalVolume).toBe(905); // 480 + 425
+    expect(summary.previousVolume).toBe(400);
+    expect(summary.volumeDelta).toBe(505);
+    expect(summary.volumeDeltaPct).toBe(126);
+    expect(summary.completedWorkingSets).toBe(2);
+    expect(summary.prsHit).toHaveLength(1);
+    expect(summary.prsHit[0]).toMatchObject({
+      exerciseName: "Bench Press",
+      kind: "weight",
+      value: 85,
+      previousBest: 80,
+      setLabel: "85 × 5",
+    });
   });
 });

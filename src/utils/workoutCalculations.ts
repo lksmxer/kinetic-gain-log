@@ -580,3 +580,197 @@ export function getExerciseRecentHistory(
 
   return { sessions, bestE1rm, e1rmDelta };
 }
+
+export interface ExercisePrBaseline {
+  bestWeight: number;
+  bestE1rm: number;
+}
+
+export type SetPrKind = "weight" | "e1rm";
+
+export interface WorkoutPrHit {
+  exerciseName: string;
+  kind: SetPrKind;
+  value: number;
+  previousBest: number;
+  setLabel: string;
+}
+
+export interface WorkoutSaveSummary {
+  workoutName: string;
+  date: string;
+  exerciseCount: number;
+  completedWorkingSets: number;
+  totalVolume: number;
+  previousVolume: number | null;
+  volumeDelta: number | null;
+  volumeDeltaPct: number | null;
+  streakDays: number;
+  prsHit: WorkoutPrHit[];
+}
+
+export function buildExercisePrBaselineMap(
+  workouts: Workout[],
+  targetUnit: WeightUnit,
+  excludeWorkoutId?: string
+): Map<string, ExercisePrBaseline> {
+  const map = new Map<string, ExercisePrBaseline>();
+
+  for (const workout of workouts) {
+    if (excludeWorkoutId && workout.id === excludeWorkoutId) continue;
+    const fromUnit = workout.unit ?? targetUnit;
+
+    for (const rawExercise of workout.exercises) {
+      const key = rawExercise.name.trim().toLowerCase();
+      if (!key) continue;
+      const converted = normalizeExerciseSetsUnit(rawExercise, fromUnit, targetUnit);
+
+      let bestWeight = map.get(key)?.bestWeight ?? 0;
+      let bestE1rm = map.get(key)?.bestE1rm ?? 0;
+
+      for (const set of converted.sets ?? []) {
+        if (set.isWarmup || !set.weight || !set.reps || set.weight <= 0 || set.reps <= 0) {
+          continue;
+        }
+        if (set.weight > bestWeight) bestWeight = set.weight;
+        const e1rm = set.weight * (36 / (37 - Math.min(set.reps, 36)));
+        if (e1rm > bestE1rm) bestE1rm = e1rm;
+      }
+
+      if (bestWeight > 0) {
+        map.set(key, {
+          bestWeight: Math.round(bestWeight * 100) / 100,
+          bestE1rm: Math.round(bestE1rm * 100) / 100,
+        });
+      }
+    }
+  }
+
+  return map;
+}
+
+export function detectSetPr(
+  set: Set,
+  baseline: ExercisePrBaseline | undefined
+): SetPrKind | null {
+  if (
+    !baseline ||
+    baseline.bestWeight <= 0 ||
+    !set.completed ||
+    set.isWarmup ||
+    !set.weight ||
+    set.weight <= 0 ||
+    !set.reps ||
+    set.reps <= 0
+  ) {
+    return null;
+  }
+
+  if (set.weight > baseline.bestWeight) return "weight";
+  const e1rm = set.weight * (36 / (37 - Math.min(set.reps, 36)));
+  if (e1rm > baseline.bestE1rm + 0.05) return "e1rm";
+  return null;
+}
+
+function sumWorkoutWorkingVolume(workout: Workout, targetUnit: WeightUnit): {
+  volume: number;
+  completedWorkingSets: number;
+} {
+  const fromUnit = workout.unit ?? targetUnit;
+  let volume = 0;
+  let completedWorkingSets = 0;
+
+  for (const rawExercise of workout.exercises) {
+    const converted = normalizeExerciseSetsUnit(rawExercise, fromUnit, targetUnit);
+    for (const set of converted.sets ?? []) {
+      if (set.isWarmup) continue;
+      if (set.completed) completedWorkingSets += 1;
+      if (set.weight && set.reps && set.weight > 0 && set.reps > 0) {
+        volume += set.weight * set.reps;
+      }
+    }
+  }
+
+  return { volume: Math.round(volume * 10) / 10, completedWorkingSets };
+}
+
+export function buildWorkoutSaveSummary(
+  savedWorkout: Workout,
+  priorWorkouts: Workout[],
+  unit: WeightUnit
+): WorkoutSaveSummary {
+  const priors = priorWorkouts.filter((w) => w.id !== savedWorkout.id);
+  const { volume: totalVolume, completedWorkingSets } = sumWorkoutWorkingVolume(savedWorkout, unit);
+
+  const targetNameKey = savedWorkout.name.trim().toLowerCase();
+  const sortedPriors = [...priors].sort((a, b) => {
+    const byDate = b.date.localeCompare(a.date);
+    if (byDate !== 0) return byDate;
+    return (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "");
+  });
+  const matchingPrior =
+    (targetNameKey
+      ? sortedPriors.find((w) => w.name.trim().toLowerCase() === targetNameKey)
+      : undefined) ?? sortedPriors[0];
+
+  const previousVolume = matchingPrior ? sumWorkoutWorkingVolume(matchingPrior, unit).volume : null;
+  const volumeDelta =
+    previousVolume !== null ? Math.round((totalVolume - previousVolume) * 10) / 10 : null;
+  const volumeDeltaPct =
+    previousVolume !== null && previousVolume > 0 && volumeDelta !== null
+      ? Math.round((volumeDelta / previousVolume) * 100)
+      : null;
+
+  const baselines = buildExercisePrBaselineMap(priors, unit, savedWorkout.id);
+  const fromUnit = savedWorkout.unit ?? unit;
+  const prsByKey = new Map<string, WorkoutPrHit>();
+
+  for (const rawExercise of savedWorkout.exercises) {
+    const trimmed = rawExercise.name.trim();
+    const key = trimmed.toLowerCase();
+    const baseline = baselines.get(key);
+    if (!key || !baseline) continue;
+
+    const converted = normalizeExerciseSetsUnit(rawExercise, fromUnit, unit);
+    for (const set of converted.sets ?? []) {
+      const kind = detectSetPr(set, baseline);
+      if (!kind || !set.weight || !set.reps) continue;
+
+      const e1rm = Math.round(set.weight * (36 / (37 - Math.min(set.reps, 36))) * 10) / 10;
+      const value = kind === "weight" ? Math.round(set.weight * 10) / 10 : e1rm;
+      const previousBest =
+        kind === "weight"
+          ? Math.round(baseline.bestWeight * 10) / 10
+          : Math.round(baseline.bestE1rm * 10) / 10;
+      const setLabel = `${Math.round(set.weight * 100) / 100} × ${set.reps}`;
+
+      const existing = prsByKey.get(key);
+      if (
+        !existing ||
+        (kind === "weight" && existing.kind !== "weight") ||
+        (kind === existing.kind && value > existing.value)
+      ) {
+        prsByKey.set(key, {
+          exerciseName: trimmed,
+          kind,
+          value,
+          previousBest,
+          setLabel,
+        });
+      }
+    }
+  }
+
+  return {
+    workoutName: savedWorkout.name || "Untitled session",
+    date: savedWorkout.date,
+    exerciseCount: savedWorkout.exercises.length,
+    completedWorkingSets,
+    totalVolume,
+    previousVolume,
+    volumeDelta,
+    volumeDeltaPct,
+    streakDays: calculateStreak([savedWorkout, ...priors]),
+    prsHit: Array.from(prsByKey.values()),
+  };
+}

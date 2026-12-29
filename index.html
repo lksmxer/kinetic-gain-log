@@ -17,10 +17,15 @@
         var a = v && v.settings && v.settings.accentTheme;
         var dc = { purple: "#141218", blue: "#111318", sage: "#11140f", terracotta: "#1a110f" };
         var lc = { purple: "#fef7ff", blue: "#f9f9ff", sage: "#f7fbf1", terracotta: "#fff8f6" };
+        var df = { purple: "#e6e0e9", blue: "#e3e2e6", sage: "#e2e3dd", terracotta: "#f1dfd9" };
+        var lf = { purple: "#1d1b20", blue: "#1b1b1f", sage: "#1a1c19", terracotta: "#231917" };
         if (!dc[a]) a = "purple";
+        var bg = t === "dark" ? dc[a] : lc[a];
+        var fg = t === "dark" ? df[a] : lf[a];
         r.classList.remove("light", "dark"); r.classList.add(t); r.dataset.accent = a;
+        r.style.backgroundColor = bg; r.style.color = fg;
         var m = document.querySelector('meta[name="theme-color"]');
-        if (m) m.setAttribute("content", t === "dark" ? dc[a] : lc[a]);
+        if (m) m.setAttribute("content", bg);
       } catch (e) {}
     </script>
     <meta name="format-detection" content="telephone=no" />
@@ -53,13 +58,14 @@
   </head>
 
   <body>
-    <div id="root">
+    <div id="root"></div>
+    <noscript>
       <main style="max-width:720px;margin:0 auto;padding:32px 20px;font-family:system-ui,sans-serif">
         <h1>KineticLog</h1>
-        <p>Local-first strength and workout tracker with optional Google Drive sync.</p>
+        <p>Local-first strength and workout tracker with optional Google Drive sync. Enable JavaScript to run the app.</p>
         <p><a href="./privacy.html">Privacy Policy</a></p>
       </main>
-    </div>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

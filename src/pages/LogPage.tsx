@@ -21,9 +21,12 @@ import { useWorkoutStore } from "@/lib/store";
 import { useDriveSync } from "@/hooks/use-drive-sync";
 import { formatTimerSeconds, useRestTimer, useRestTimerActions } from "@/hooks/use-rest-timer";
 import {
+  buildExercisePrBaselineMap,
+  buildWorkoutSaveSummary,
   calculateWorkoutSummary,
   convertWeight,
   getUniqueExerciseNames,
+  type WorkoutSaveSummary,
 } from "@/utils/workoutCalculations";
 import {
   applyTargetsToWorkout,
@@ -35,8 +38,6 @@ import { downloadWorkout } from "@/utils/fileUtils";
 import { toast } from "@/hooks/use-toast";
 import ExerciseItem from "@/components/ExerciseItem";
 import { InlineRestTimerBar } from "@/components/InlineRestTimerBar";
-import ImportDialog from "@/components/ImportDialog";
-import { DriveBrowserDialog } from "@/components/DriveBrowserDialog";
 import { MetricCard } from "@/components/MetricCard";
 import { BottomActionBar } from "@/components/BottomActionBar";
 
@@ -45,6 +46,13 @@ const ExercisePickerSheet = lazy(() =>
 );
 const ExerciseHistorySheet = lazy(() =>
   import("@/components/ExerciseHistorySheet").then((m) => ({ default: m.ExerciseHistorySheet }))
+);
+const ImportDialog = lazy(() => import("@/components/ImportDialog"));
+const DriveBrowserDialog = lazy(() =>
+  import("@/components/DriveBrowserDialog").then((m) => ({ default: m.DriveBrowserDialog }))
+);
+const WorkoutSummarySheet = lazy(() =>
+  import("@/components/WorkoutSummarySheet").then((m) => ({ default: m.WorkoutSummarySheet }))
 );
 
 function LogBottomBar({
@@ -119,6 +127,7 @@ export default function LogPage() {
     currentName: string;
   }>({ open: false, exerciseId: null, currentName: "" });
   const [historyExerciseName, setHistoryExerciseName] = useState<string | null>(null);
+  const [saveSummary, setSaveSummary] = useState<WorkoutSaveSummary | null>(null);
   const openExerciseHistory = useCallback((exerciseName: string) => {
     const trimmed = exerciseName.trim();
     if (trimmed) setHistoryExerciseName(trimmed);
@@ -131,6 +140,10 @@ export default function LogPage() {
   const exerciseSuggestions = useMemo(() => getUniqueExerciseNames(workouts), [workouts]);
   const targetMap = useMemo(() => buildTargetMap(exerciseTargets), [exerciseTargets]);
   const pinnedTemplates = useMemo(() => workouts.filter((w) => w.isTemplate), [workouts]);
+  const prBaselineMap = useMemo(
+    () => buildExercisePrBaselineMap(workouts, unit, activeDraft.id),
+    [workouts, unit, activeDraft.id]
+  );
   const previousSetsByKey = useMemo(() => {
     const map = new Map<string, Workout["exercises"][number]["sets"]>();
     for (const w of workouts) {
@@ -253,7 +266,12 @@ export default function LogPage() {
   }, [settings.autoStartTimer, startDefault]);
 
   const handleSave = () => {
+    const priorWorkouts = workouts;
     const saved = saveActiveWorkout();
+    if (saved.exercises.length > 0) {
+      setSaveSummary(buildWorkoutSaveSummary(saved, priorWorkouts, unit));
+      return;
+    }
     toast({
       title: "Workout saved",
       description: `${saved.name} saved to your local log.`,
@@ -662,6 +680,7 @@ export default function LogPage() {
                   workoutId={activeDraft.id}
                   savedTarget={savedTarget}
                   previousSets={previousSets}
+                  prBaseline={exerciseKey ? prBaselineMap.get(exerciseKey) : undefined}
                   onRequestPicker={openEditExercisePicker}
                   onOpenHistory={openExerciseHistory}
                   onSaveTarget={upsertExerciseTarget}
@@ -725,26 +744,48 @@ export default function LogPage() {
         </Suspense>
       ) : null}
 
-      <ImportDialog
-        open={importOpen}
-        onOpenChange={setImportOpen}
-        onImportWorkout={(w, mode) => {
-          importSingleWorkout(w, mode);
-          toast({
-            title: mode === "save" ? "Workout saved" : "Workout opened",
-            description: `${w.name} loaded into your session.`,
-          });
-        }}
-        onImportVault={(vault, mode) => {
-          applyVaultImport(vault, mode);
-          toast({
-            title: mode === "replace" ? "Backup restored" : "Backup merged",
-            description: `${vault.workouts.length} workouts processed.`,
-          });
-        }}
-      />
+      {importOpen ? (
+        <Suspense fallback={null}>
+          <ImportDialog
+            open={importOpen}
+            onOpenChange={setImportOpen}
+            onImportWorkout={(w, mode) => {
+              importSingleWorkout(w, mode);
+              toast({
+                title: mode === "save" ? "Workout saved" : "Workout opened",
+                description: `${w.name} loaded into your session.`,
+              });
+            }}
+            onImportVault={(vault, mode) => {
+              applyVaultImport(vault, mode);
+              toast({
+                title: mode === "replace" ? "Backup restored" : "Backup merged",
+                description: `${vault.workouts.length} workouts processed.`,
+              });
+            }}
+          />
+        </Suspense>
+      ) : null}
 
-      <DriveBrowserDialog open={driveBrowserOpen} onOpenChange={setDriveBrowserOpen} />
+      {driveBrowserOpen ? (
+        <Suspense fallback={null}>
+          <DriveBrowserDialog open={driveBrowserOpen} onOpenChange={setDriveBrowserOpen} />
+        </Suspense>
+      ) : null}
+
+      {saveSummary !== null ? (
+        <Suspense fallback={null}>
+          <WorkoutSummarySheet
+            open={saveSummary !== null}
+            onOpenChange={(open) => {
+              if (!open) setSaveSummary(null);
+            }}
+            summary={saveSummary}
+            unit={unit}
+            onViewProgress={() => navigate("/progress")}
+          />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

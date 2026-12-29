@@ -12,14 +12,28 @@ import { AppShell } from "@/components/AppShell";
 import { persistActiveView, readStoredActiveView, resolveInitialRoute } from "@/lib/navigation";
 import { isNativeApp } from "@/lib/nativeOAuth";
 import { registerPwaServiceWorker } from "@/lib/pwa";
-import LandingPage from "@/pages/LandingPage";
 import LogPage from "@/pages/LogPage";
-import AuthCallbackPage from "@/pages/AuthCallbackPage";
 
+const LandingPage = lazy(() => import("@/pages/LandingPage"));
+const AuthCallbackPage = lazy(() => import("@/pages/AuthCallbackPage"));
 const HistoryPage = lazy(() => import("@/pages/HistoryPage"));
 const TimerPage = lazy(() => import("@/pages/TimerPage"));
 const ProgressPage = lazy(() => import("@/pages/ProgressPage"));
 const SettingsPage = lazy(() => import("@/pages/SettingsPage"));
+
+function RouteSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Loading view"
+      className="max-w-[960px] mx-auto px-4 sm:px-8 pt-6 sm:pt-10 min-h-[60vh] space-y-4"
+    >
+      <div className="h-5 w-28 rounded-full bg-track animate-pulse" />
+      <div className="h-10 w-2/3 rounded-[14px] bg-track animate-pulse" />
+      <div className="h-36 w-full rounded-[24px] bg-track animate-pulse mt-6" />
+    </div>
+  );
+}
 
 class RouteErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
   state = { hasError: false };
@@ -90,6 +104,24 @@ function ShellRoutes() {
   }, [location.pathname]);
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    const prefetch = () => {
+      void import("@/pages/HistoryPage");
+      void import("@/pages/TimerPage");
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === "function") {
+      const id = w.requestIdleCallback(prefetch);
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(prefetch, 1500);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
     if (!isNativeApp()) return;
     let disposed = false;
     let removeListener: (() => void) | null = null;
@@ -114,30 +146,28 @@ function ShellRoutes() {
 
   if (location.pathname === "/auth-callback") {
     return (
-      <Routes>
-        <Route path="/auth-callback" element={<AuthCallbackPage />} />
-      </Routes>
+      <Suspense fallback={<div className="min-h-[100dvh] bg-canvas" />}>
+        <Routes>
+          <Route path="/auth-callback" element={<AuthCallbackPage />} />
+        </Routes>
+      </Suspense>
     );
   }
 
   if (isLanding) {
     return (
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-      </Routes>
+      <Suspense fallback={<div className="min-h-[100dvh] bg-canvas" />}>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+        </Routes>
+      </Suspense>
     );
   }
 
   return (
     <AppShell>
       <RouteErrorBoundary>
-        <Suspense
-          fallback={
-            <div className="max-w-[960px] mx-auto px-4 sm:px-8 pt-10 type-body-sm text-ink-muted">
-              Loading view...
-            </div>
-          }
-        >
+        <Suspense fallback={<RouteSkeleton />}>
           <Routes>
             <Route path="/log" element={<LogPage />} />
             <Route path="/history" element={<HistoryPage />} />

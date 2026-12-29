@@ -67,6 +67,8 @@ export function ThemeProvider({
     const root = window.document.documentElement;
     root.classList.remove("light", "dark");
     root.classList.add(theme);
+    root.style.removeProperty("background-color");
+    root.style.removeProperty("color");
     const accent = root.dataset.accent ?? "purple";
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
