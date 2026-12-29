@@ -1,6 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { createId } from "@/lib/utils";
-import { format } from "date-fns";
+import { createId, formatIsoDate } from "@/lib/utils";
 import {
   AppSettings,
   appSettingsSchema,
@@ -75,7 +74,7 @@ const DEFAULT_SETTINGS: AppSettings = {
 export function createBlankWorkout(unit: AppSettings["unit"] = "kg", name: string = "New Workout"): Workout {
   return {
     id: createId(),
-    date: format(new Date(), "yyyy-MM-dd"),
+    date: formatIsoDate(new Date()),
     name,
     exercises: [],
     notes: "",
@@ -87,7 +86,7 @@ export function createBlankWorkout(unit: AppSettings["unit"] = "kg", name: strin
 function cloneWorkoutForRepeat(source: Workout, unit: AppSettings["unit"]): Workout {
   return {
     id: createId(),
-    date: format(new Date(), "yyyy-MM-dd"),
+    date: formatIsoDate(new Date()),
     name: source.name,
     notes: "",
     unit: source.unit ?? unit,
@@ -631,7 +630,7 @@ export const WorkoutStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
         ...prev,
         activeDraft: {
           id: createId(),
-          date: format(new Date(), "yyyy-MM-dd"),
+          date: formatIsoDate(new Date()),
           name: title,
           notes: "Pre-loaded from next-workout weight targets.",
           unit: prev.settings.unit,

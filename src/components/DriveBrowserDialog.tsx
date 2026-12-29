@@ -6,7 +6,7 @@ import { useDriveSync } from "@/hooks/use-drive-sync";
 import { useWorkoutStore } from "@/lib/store";
 import { importAnyWorkoutData } from "@/utils/fileUtils";
 import { toast } from "@/hooks/use-toast";
-import { format } from "date-fns";
+import { formatShortDateTime } from "@/lib/utils";
 
 interface DriveBrowserDialogProps {
   open: boolean;
@@ -186,7 +186,7 @@ export const DriveBrowserDialog: React.FC<DriveBrowserDialogProps> = ({
                       <p className="type-body-sm font-medium text-ink truncate">{file.name}</p>
                       <p className="type-key text-ink-muted mt-0.5 tabular-nums">
                         {file.modifiedTime
-                          ? format(new Date(file.modifiedTime), "MMM d, yyyy · HH:mm")
+                          ? formatShortDateTime(new Date(file.modifiedTime))
                           : "Saved file"}
                         {file.size ? ` · ${formatSize(file.size)}` : ""}
                       </p>

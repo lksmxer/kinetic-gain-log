@@ -28,11 +28,11 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { format } from "date-fns";
+import { formatShortDateTime } from "@/lib/utils";
 import { useWorkoutStore } from "@/lib/store";
 import { useDriveSync } from "@/hooks/use-drive-sync";
 import { useAppUpdater } from "@/hooks/use-app-updater";
-import { useTheme, type ThemePreference } from "@/hooks/use-theme";
+import { ACCENT_THEME_PRESETS, useTheme, type ThemePreference } from "@/hooks/use-theme";
 import { formatTimerSeconds, TIMER_PRESETS, useRestTimerActions } from "@/hooks/use-rest-timer";
 import {
   downloadBlob,
@@ -49,7 +49,7 @@ import { BrandMark } from "@/components/BrandMark";
 import { toast } from "@/hooks/use-toast";
 import { OBTAINIUM_ADD_URL } from "@/lib/appUpdater";
 import { HOSTED_AUTH_CALLBACK_URL, HOSTED_ORIGIN } from "@/lib/nativeOAuth";
-import type { AccentTheme, KineticVault, Workout } from "@/models/workout";
+import type { KineticVault, Workout } from "@/models/workout";
 
 type SettingsSection = "all" | "appearance" | "training" | "sync" | "data" | "about";
 
@@ -57,20 +57,6 @@ const RELEASES_URL = "https://github.com/lksmxer/kinetic-gain-log/releases";
 const REPO_URL = "https://github.com/lksmxer/kinetic-gain-log";
 const APP_VERSION = __APP_VERSION__;
 const HOSTED_OAUTH_ORIGIN = HOSTED_ORIGIN;
-
-const ACCENT_PRESETS: {
-  id: AccentTheme;
-  label: string;
-  darkSwatch: string;
-  lightSwatch: string;
-  darkBg: string;
-  lightBg: string;
-}[] = [
-  { id: "purple", label: "Purple", darkSwatch: "#d0bcff", lightSwatch: "#6750a4", darkBg: "#4f378b", lightBg: "#eaddff" },
-  { id: "blue", label: "Pixel Blue", darkSwatch: "#aac7ff", lightSwatch: "#415f91", darkBg: "#284777", lightBg: "#d6e3ff" },
-  { id: "sage", label: "Sage Green", darkSwatch: "#a3d398", lightSwatch: "#3c6939", darkBg: "#255025", lightBg: "#bef0b2" },
-  { id: "terracotta", label: "Terracotta", darkSwatch: "#ffb5a0", lightSwatch: "#8f4c38", darkBg: "#723523", lightBg: "#ffdbd1" },
-];
 
 const SECTION_ITEMS: { id: SettingsSection; label: string; icon: typeof Palette }[] = [
   { id: "all", label: "All", icon: SlidersHorizontal },
@@ -484,7 +470,7 @@ export default function SettingsPage() {
             <div className="pt-4 border-t border-hairline space-y-3">
               <p className="type-subtitle text-ink">Color theme</p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                {ACCENT_PRESETS.map((preset) => {
+                {ACCENT_THEME_PRESETS.map((preset) => {
                   const active = activeAccent === preset.id;
                   return (
                     <button
@@ -838,7 +824,7 @@ export default function SettingsPage() {
                     <p className="type-body-sm text-ink-muted truncate">{account.emailAddress}</p>
                     {lastSyncedAt ? (
                       <p className="type-key text-ink-subtle mt-1 tabular-nums">
-                        Last synced {format(new Date(lastSyncedAt), "MMM d, yyyy · HH:mm")}
+                        Last synced {formatShortDateTime(new Date(lastSyncedAt))}
                       </p>
                     ) : null}
                   </div>
