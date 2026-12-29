@@ -1,9 +1,9 @@
 import type { Workout } from "@/models/workout";
-import { format, subDays } from "date-fns";
+import { formatIsoDate, subtractDays } from "@/lib/utils";
 
 export function buildDemoWorkouts(referenceDate: Date = new Date()): Workout[] {
-  const day = (daysAgo: number) => format(subDays(referenceDate, daysAgo), "yyyy-MM-dd");
-  const stamp = (daysAgo: number) => subDays(referenceDate, daysAgo).toISOString();
+  const day = (daysAgo: number) => formatIsoDate(subtractDays(referenceDate, daysAgo));
+  const stamp = (daysAgo: number) => subtractDays(referenceDate, daysAgo).toISOString();
 
   return [
     {

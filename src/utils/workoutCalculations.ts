@@ -1,5 +1,5 @@
 import type { Exercise, Set, WeightUnit, Workout } from "@/models/workout";
-import { format, subDays } from "date-fns";
+import { formatIsoDate, formatWeekdayInitial, subtractDays } from "@/lib/utils";
 
 function normalizeExerciseSetsUnit(
   exercise: Exercise,
@@ -311,12 +311,12 @@ export const calculateStreak = (workouts: Workout[], referenceDate: Date = new D
   const days = new Set(workouts.map((w) => w.date));
   let count = 0;
   let cursor = new Date(referenceDate);
-  if (!days.has(format(cursor, "yyyy-MM-dd"))) {
-    cursor = subDays(cursor, 1);
+  if (!days.has(formatIsoDate(cursor))) {
+    cursor = subtractDays(cursor, 1);
   }
-  while (days.has(format(cursor, "yyyy-MM-dd"))) {
+  while (days.has(formatIsoDate(cursor))) {
     count++;
-    cursor = subDays(cursor, 1);
+    cursor = subtractDays(cursor, 1);
   }
   return count;
 };
@@ -338,13 +338,13 @@ export const getLast7DaysActivity = (
     counts.set(w.date, (counts.get(w.date) ?? 0) + 1);
   }
   return Array.from({ length: 7 }, (_, i) => {
-    const d = subDays(referenceDate, 6 - i);
-    const iso = format(d, "yyyy-MM-dd");
+    const d = subtractDays(referenceDate, 6 - i);
+    const iso = formatIsoDate(d);
     const count = counts.get(iso) ?? 0;
     return {
       date: iso,
-      label: format(d, "EEE").slice(0, 1),
-      dayNum: format(d, "d"),
+      label: formatWeekdayInitial(d),
+      dayNum: String(d.getDate()),
       done: count > 0,
       count,
     };

@@ -1,4 +1,4 @@
-import { format, subDays } from "date-fns";
+import { formatIsoDate, subtractDays } from "@/lib/utils";
 import { EXERCISE_LIBRARY } from "@/data/exercises";
 import {
   EXERCISE_CATEGORY_LABELS,
@@ -38,8 +38,8 @@ export function calculateWeeklyMuscleVolume(
   referenceDate: Date = new Date()
 ): WeeklyMuscleVolumeSummary {
   const safeDays = Math.max(1, Math.floor(days));
-  const cutoff = format(subDays(referenceDate, safeDays - 1), "yyyy-MM-dd");
-  const today = format(referenceDate, "yyyy-MM-dd");
+  const cutoff = formatIsoDate(subtractDays(referenceDate, safeDays - 1));
+  const today = formatIsoDate(referenceDate);
 
   const categoryMap = new Map<string, MuscleVolumeCategory>(BUILTIN_CATEGORY_MAP);
   for (const entry of customExercises) {

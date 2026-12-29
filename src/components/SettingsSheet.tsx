@@ -19,8 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { AccentTheme } from "@/models/workout";
-import { useTheme, type ThemePreference } from "@/hooks/use-theme";
+import { ACCENT_THEME_PRESETS, useTheme, type ThemePreference } from "@/hooks/use-theme";
 import { useWorkoutStore } from "@/lib/store";
 import { useDriveSync } from "@/hooks/use-drive-sync";
 
@@ -30,13 +29,6 @@ interface SettingsSheetProps {
 }
 
 const REST_QUICK_PRESETS = [60, 90, 120, 180] as const;
-
-const ACCENT_OPTIONS: { id: AccentTheme; label: string; darkDot: string; lightDot: string }[] = [
-  { id: "purple", label: "Purple", darkDot: "#d0bcff", lightDot: "#6750a4" },
-  { id: "blue", label: "Blue", darkDot: "#aac7ff", lightDot: "#415f91" },
-  { id: "sage", label: "Sage", darkDot: "#a3d398", lightDot: "#3c6939" },
-  { id: "terracotta", label: "Terracotta", darkDot: "#ffb5a0", lightDot: "#8f4c38" },
-];
 
 export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange }) => {
   const navigate = useNavigate();
@@ -104,7 +96,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange
           <div className="space-y-2">
             <p className="type-mono text-ink-muted">Color theme</p>
             <div className="grid grid-cols-2 gap-2">
-              {ACCENT_OPTIONS.map((opt) => {
+              {ACCENT_THEME_PRESETS.map((opt) => {
                 const active = accentTheme === opt.id;
                 return (
                   <button
@@ -120,7 +112,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange
                   >
                     <span
                       className="w-3.5 h-3.5 rounded-full inline-flex items-center justify-center shrink-0"
-                      style={{ backgroundColor: theme === "dark" ? opt.darkDot : opt.lightDot }}
+                      style={{ backgroundColor: theme === "dark" ? opt.darkSwatch : opt.lightSwatch }}
                       aria-hidden="true"
                     >
                       {active ? (
@@ -131,7 +123,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange
                         />
                       ) : null}
                     </span>
-                    <span className="truncate">{opt.label}</span>
+                    <span className="truncate">{opt.shortLabel}</span>
                   </button>
                 );
               })}

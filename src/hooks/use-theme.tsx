@@ -1,8 +1,26 @@
 import { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
 import { syncAppFavicon } from "@/lib/favicon";
+import type { AccentTheme } from "@/models/workout";
 
 export type ThemePreference = "dark" | "light" | "system";
 export type ResolvedTheme = "dark" | "light";
+
+export interface AccentThemePreset {
+  id: AccentTheme;
+  label: string;
+  shortLabel: string;
+  darkSwatch: string;
+  lightSwatch: string;
+  darkBg: string;
+  lightBg: string;
+}
+
+export const ACCENT_THEME_PRESETS: AccentThemePreset[] = [
+  { id: "purple", label: "Purple", shortLabel: "Purple", darkSwatch: "#d0bcff", lightSwatch: "#6750a4", darkBg: "#4f378b", lightBg: "#eaddff" },
+  { id: "blue", label: "Pixel Blue", shortLabel: "Blue", darkSwatch: "#aac7ff", lightSwatch: "#415f91", darkBg: "#284777", lightBg: "#d6e3ff" },
+  { id: "sage", label: "Sage Green", shortLabel: "Sage", darkSwatch: "#a3d398", lightSwatch: "#3c6939", darkBg: "#255025", lightBg: "#bef0b2" },
+  { id: "terracotta", label: "Terracotta", shortLabel: "Terracotta", darkSwatch: "#ffb5a0", lightSwatch: "#8f4c38", darkBg: "#723523", lightBg: "#ffdbd1" },
+];
 
 type ThemeProviderProps = {
   children: React.ReactNode;
