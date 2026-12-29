@@ -7,6 +7,7 @@ import { ThemeProvider } from "@/hooks/use-theme";
 import { WorkoutStoreProvider } from "@/lib/store";
 import { RestTimerProvider } from "@/hooks/use-rest-timer";
 import { DriveSyncProvider } from "@/hooks/use-drive-sync";
+import { AppUpdaterProvider } from "@/hooks/use-app-updater";
 import { AppShell } from "@/components/AppShell";
 import { persistActiveView, readStoredActiveView, resolveInitialRoute } from "@/lib/navigation";
 import { isNativeApp } from "@/lib/nativeOAuth";
@@ -172,10 +173,12 @@ const App = () => {
       <WorkoutStoreProvider>
         <RestTimerProvider>
           <DriveSyncProvider>
-            <Toaster />
-            <MemoryRouter initialEntries={[INITIAL_ENTRY]}>
-              <ShellRoutes />
-            </MemoryRouter>
+            <AppUpdaterProvider>
+              <Toaster />
+              <MemoryRouter initialEntries={[INITIAL_ENTRY]}>
+                <ShellRoutes />
+              </MemoryRouter>
+            </AppUpdaterProvider>
           </DriveSyncProvider>
         </RestTimerProvider>
       </WorkoutStoreProvider>

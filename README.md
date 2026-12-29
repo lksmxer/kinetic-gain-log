@@ -76,7 +76,9 @@ Safari may clear local web storage if an installed web app goes unopened for abo
 
 Every version bump in `package.json` on `main` (or pushed `v*` tag) triggers [`.github/workflows/android-build.yml`](./.github/workflows/android-build.yml). The workflow compiles a versioned release APK (`kineticlog-v<version>.apk`) with `debuggable false`, `allowBackup="false"`, `usesCleartextTraffic="false"`, R8 shrinking (`minifyEnabled true` and `shrinkResources true` with `-dontobfuscate`), minimal `INTERNET` permission, SLSA build provenance attestation, and automatic GitHub Release publishing.
 
-Download builds from [GitHub Releases](https://github.com/lksmxer/kinetic-gain-log/releases).
+Download builds from [GitHub Releases](https://github.com/lksmxer/kinetic-gain-log/releases), or track releases automatically with [Obtainium](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2Flksmxer%2Fkinetic-gain-log) (zero Play Store account needed).
+
+From `v3.0.14` onward, UI and JS updates download directly inside the Android app from GitHub Pages (`version.json` + SHA-256 verified `web-bundle.zip`) with a live progress bar, automatic rollback on boot failure, and a user-confirmed **Restart now** prompt. Only native `android/` changes require installing a new APK, keeping Android permissions limited to `INTERNET`.
 
 ### Google Play Protect notes
 
@@ -97,7 +99,7 @@ Add four repository secrets under Settings > Secrets and variables > Actions: `K
 Verify a downloaded APK's SLSA provenance:
 
 ```bash
-gh attestation verify kineticlog-v3.0.13.apk --repo lksmxer/kinetic-gain-log
+gh attestation verify kineticlog-v3.0.14.apk --repo lksmxer/kinetic-gain-log
 ```
 
 ### Building the APK locally

@@ -52,7 +52,12 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.endsWith("/auth-callback.html") || url.pathname.endsWith("/sw.js")) return;
+  if (
+    url.pathname.endsWith("/auth-callback.html") ||
+    url.pathname.endsWith("/sw.js") ||
+    url.pathname.endsWith("/version.json") ||
+    url.pathname.endsWith("/web-bundle.zip")
+  ) return;
 
   const scopeUrl = new URL(self.registration.scope);
   const scopePath = scopeUrl.pathname;

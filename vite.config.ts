@@ -33,10 +33,18 @@ function pwaServiceWorkerPlugin(): Plugin {
   };
 }
 
+function computeVersionCode(version: string): number {
+  const base = version.split("-")[0] ?? "0.0.0";
+  const [maj = 0, min = 0, pat = 0] = base.split(".").map((n) => Number.parseInt(n, 10) || 0);
+  return maj * 10000 + min * 100 + pat;
+}
+
 export default defineConfig({
   base: "./",
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    __APP_VERSION_CODE__: computeVersionCode(pkg.version),
+    __NATIVE_VERSION__: Number((pkg as { kineticNativeVersion?: number }).kineticNativeVersion ?? 1),
   },
   server: {
     host: "::",

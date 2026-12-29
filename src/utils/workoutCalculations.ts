@@ -497,3 +497,86 @@ export function convertWeight(weight: number, fromUnit: WeightUnit, toUnit: Weig
   const factor = toUnit === "lb" ? 2.20462 : 1 / 2.20462;
   return Math.round(weight * factor * 4) / 4;
 }
+
+export interface ExerciseHistorySession {
+  workoutId: string;
+  workoutName: string;
+  date: string;
+  workingSets: Set[];
+  bestE1rm: number;
+  topWeight: number;
+  volume: number;
+}
+
+export interface ExerciseHistorySummary {
+  sessions: ExerciseHistorySession[];
+  bestE1rm: number | null;
+  e1rmDelta: number | null;
+}
+
+export function getExerciseRecentHistory(
+  workouts: Workout[],
+  exerciseName: string,
+  targetUnit: WeightUnit,
+  excludeWorkoutId?: string,
+  limit: number = 5
+): ExerciseHistorySummary {
+  const key = exerciseName.trim().toLowerCase();
+  if (!key || limit <= 0) {
+    return { sessions: [], bestE1rm: null, e1rmDelta: null };
+  }
+
+  const ordered = [...workouts].sort((a, b) => {
+    const byDate = b.date.localeCompare(a.date);
+    if (byDate !== 0) return byDate;
+    return (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "");
+  });
+
+  const sessions: ExerciseHistorySession[] = [];
+  for (const workout of ordered) {
+    if (excludeWorkoutId && workout.id === excludeWorkoutId) continue;
+    const fromUnit = workout.unit ?? targetUnit;
+    const workingSets: Set[] = [];
+    let bestE1rm = 0;
+    let topWeight = 0;
+    let volume = 0;
+
+    for (const rawExercise of workout.exercises) {
+      if (rawExercise.name.trim().toLowerCase() !== key) continue;
+      const converted = normalizeExerciseSetsUnit(rawExercise, fromUnit, targetUnit);
+      const e1rm = calculateOneRepMax(converted);
+      if (e1rm && e1rm > bestE1rm) bestE1rm = e1rm;
+
+      for (const set of converted.sets ?? []) {
+        if (set.isWarmup) continue;
+        workingSets.push(set);
+        if (set.weight && set.reps && set.weight > 0 && set.reps > 0) {
+          volume += set.weight * set.reps;
+          if (set.weight > topWeight) topWeight = set.weight;
+        }
+      }
+    }
+
+    if (workingSets.length > 0) {
+      sessions.push({
+        workoutId: workout.id,
+        workoutName: workout.name || "Untitled session",
+        date: workout.date,
+        workingSets,
+        bestE1rm: Math.round(bestE1rm * 10) / 10,
+        topWeight: Math.round(topWeight * 10) / 10,
+        volume: Math.round(volume * 10) / 10,
+      });
+      if (sessions.length >= limit) break;
+    }
+  }
+
+  const validE1rms = sessions.map((s) => s.bestE1rm).filter((v) => v > 0);
+  const bestE1rm = validE1rms.length > 0 ? Math.max(...validE1rms) : null;
+  const e1rmDelta =
+    validE1rms.length >= 2
+      ? Math.round((validE1rms[0] - validE1rms[validE1rms.length - 1]) * 10) / 10
+      : null;
+
+  return { sessions, bestE1rm, e1rmDelta };
+}

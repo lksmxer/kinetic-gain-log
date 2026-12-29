@@ -9,3 +9,5 @@ interface ImportMeta {
 }
 
 declare const __APP_VERSION__: string;
+declare const __APP_VERSION_CODE__: number;
+declare const __NATIVE_VERSION__: number;

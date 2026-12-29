@@ -19,6 +19,7 @@ import {
   ChevronUp,
   Equal,
   Flame,
+  History,
   Minus,
   MoreVertical,
   Plus,
@@ -98,6 +99,7 @@ interface ExerciseItemProps {
   savedTarget?: ExerciseTarget;
   previousSets?: WorkoutSet[];
   onRequestPicker: (exerciseId: string, currentName: string) => void;
+  onOpenHistory?: (exerciseName: string) => void;
   onSaveTarget?: (target: Omit<ExerciseTarget, "updatedAt">) => void;
   onResetTarget?: (exerciseName: string) => void;
   onUpdate: (exercise: Exercise) => void;
@@ -118,6 +120,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
     savedTarget,
     previousSets,
     onRequestPicker,
+    onOpenHistory,
     onSaveTarget,
     onResetTarget,
     onUpdate,
@@ -848,6 +851,8 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
                       weightStep={activeIncrement}
                       effortScale={effortScale}
                       previousSet={previousSet}
+                      exerciseName={exercise.name}
+                      onOpenHistory={onOpenHistory}
                       onChange={updateSet}
                       onDelete={deleteSet}
                       onCompleted={onSetCompleted}
@@ -906,6 +911,8 @@ interface SetRowProps {
   weightStep: number;
   effortScale: EffortScale;
   previousSet?: WorkoutSet;
+  exerciseName: string;
+  onOpenHistory?: (exerciseName: string) => void;
   onChange: (set: WorkoutSet) => void;
   onDelete: (id: string) => void;
   onCompleted?: () => void;
@@ -920,6 +927,8 @@ const SetRow: React.FC<SetRowProps> = memo(
     weightStep,
     effortScale,
     previousSet,
+    exerciseName,
+    onOpenHistory,
     onChange,
     onDelete,
     onCompleted,
@@ -1116,12 +1125,29 @@ const SetRow: React.FC<SetRowProps> = memo(
         </div>
 
         {previousSet ? (
-          <p className="type-key text-ink-muted tabular-nums px-1">
-            Prev: {formatCompact(previousSet.weight ?? 0)} x {previousSet.reps}
-            {previousSet.rir !== undefined
-              ? ` · ${effortScale === "rpe" ? `RPE ${previousSet.rpe ?? Math.max(5, Math.min(10, 10 - previousSet.rir))}` : `RIR ${previousSet.rir}`}`
-              : ""}
-          </p>
+          onOpenHistory && exerciseName.trim() ? (
+            <button
+              type="button"
+              onClick={() => onOpenHistory(exerciseName)}
+              aria-label={`View recent history for ${exerciseName}`}
+              className="min-h-[44px] sm:min-h-[32px] px-2 -mx-1 self-start rounded-[10px] inline-flex items-center gap-1.5 type-key text-ink-muted hover:text-accent-text hover:bg-surface-low active:brightness-95 transition-colors tabular-nums"
+            >
+              <History size={13} strokeWidth={1.9} aria-hidden="true" />
+              <span>
+                Prev: {formatCompact(previousSet.weight ?? 0)} x {previousSet.reps}
+                {previousSet.rir !== undefined
+                  ? ` · ${effortScale === "rpe" ? `RPE ${previousSet.rpe ?? Math.max(5, Math.min(10, 10 - previousSet.rir))}` : `RIR ${previousSet.rir}`}`
+                  : ""}
+              </span>
+            </button>
+          ) : (
+            <p className="type-key text-ink-muted tabular-nums px-1">
+              Prev: {formatCompact(previousSet.weight ?? 0)} x {previousSet.reps}
+              {previousSet.rir !== undefined
+                ? ` · ${effortScale === "rpe" ? `RPE ${previousSet.rpe ?? Math.max(5, Math.min(10, 10 - previousSet.rir))}` : `RIR ${previousSet.rir}`}`
+                : ""}
+            </p>
+          )
         ) : null}
       </div>
     );

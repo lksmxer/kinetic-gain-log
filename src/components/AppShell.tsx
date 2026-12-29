@@ -4,6 +4,7 @@ import {
   CalendarDays,
   Cloud,
   CloudOff,
+  Download,
   Dumbbell,
   Loader2,
   Moon,
@@ -11,11 +12,13 @@ import {
   Sun,
   Timer,
   TrendingUp,
+  X,
 } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
 import { useTheme } from "@/hooks/use-theme";
 import { formatTimerSeconds, useRestTimer } from "@/hooks/use-rest-timer";
 import { useDriveSync } from "@/hooks/use-drive-sync";
+import { useAppUpdater } from "@/hooks/use-app-updater";
 
 const NAV_ITEMS = [
   { to: "/log", label: "Log", icon: Dumbbell },
@@ -29,6 +32,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const { theme, setTheme } = useTheme();
   const { isRunning, secondsLeft } = useRestTimer();
   const { status, account, hasClientId, connect } = useDriveSync();
+  const updater = useAppUpdater();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -188,6 +192,82 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           </div>
         </div>
       </header>
+
+      {updater.supported &&
+      !updater.dismissed &&
+      (updater.status === "available" ||
+        updater.status === "downloading" ||
+        updater.status === "extracting" ||
+        updater.status === "ready") ? (
+        <div
+          role="status"
+          className="bg-surface-low border-b border-hairline px-4 sm:px-8 py-2.5"
+        >
+          <div className="max-w-[1200px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="flex items-center gap-2 min-w-0">
+                <Download size={15} className="text-accent-text shrink-0" aria-hidden="true" />
+                <p className="type-tab text-ink truncate tabular-nums">
+                  {updater.status === "ready"
+                    ? `Update v${updater.stagedVersion ?? updater.remote?.version ?? ""} ready`
+                    : updater.status === "extracting"
+                    ? `Preparing v${updater.remote?.version ?? ""}…`
+                    : updater.status === "downloading"
+                    ? `Downloading v${updater.remote?.version ?? ""} · ${updater.progress}%`
+                    : updater.updateKind === "apk"
+                    ? `Update v${updater.remote?.version ?? ""} (APK)`
+                    : `KineticLog v${updater.remote?.version ?? ""} available`}
+                </p>
+              </div>
+              {updater.status === "downloading" || updater.status === "extracting" ? (
+                <div
+                  role="progressbar"
+                  aria-valuenow={updater.progress}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label="Update download progress"
+                  className="h-2 w-full rounded-full bg-surface-highest overflow-hidden"
+                >
+                  <div
+                    className="h-full rounded-full bg-primary transition-[width] duration-150"
+                    style={{ width: `${updater.progress}%` }}
+                  />
+                </div>
+              ) : null}
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {updater.status === "ready" ? (
+                <button
+                  type="button"
+                  onClick={() => void updater.restartToApply()}
+                  className="h-[44px] sm:h-[36px] px-4 rounded-full bg-primary text-on-primary type-tab hover:brightness-110 active:brightness-95 transition whitespace-nowrap"
+                >
+                  Restart now
+                </button>
+              ) : updater.status === "available" ? (
+                <button
+                  type="button"
+                  onClick={() => void updater.startDownload()}
+                  className="h-[44px] sm:h-[36px] px-4 rounded-full bg-primary-container text-on-primary-container type-tab hover:brightness-110 active:brightness-95 transition whitespace-nowrap"
+                >
+                  {updater.updateKind === "apk" ? "Download APK" : "Download"}
+                </button>
+              ) : null}
+              {updater.status === "available" || updater.status === "ready" ? (
+                <button
+                  type="button"
+                  onClick={updater.dismissBanner}
+                  aria-label="Dismiss update notice"
+                  className="h-[44px] w-[44px] sm:h-[36px] sm:w-[36px] rounded-full text-ink-muted hover:text-ink hover:bg-toggle inline-flex items-center justify-center transition-colors"
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <main id="main-content" tabIndex={-1} className="flex-1 w-full focus-visible:outline-none">
         {children}

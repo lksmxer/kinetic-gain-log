@@ -31,6 +31,7 @@ import {
 import { format } from "date-fns";
 import { useWorkoutStore } from "@/lib/store";
 import { useDriveSync } from "@/hooks/use-drive-sync";
+import { useAppUpdater } from "@/hooks/use-app-updater";
 import { useTheme, type ThemePreference } from "@/hooks/use-theme";
 import { formatTimerSeconds, TIMER_PRESETS, useRestTimerActions } from "@/hooks/use-rest-timer";
 import {
@@ -46,6 +47,7 @@ import { SectionHeader } from "@/components/SectionHeader";
 import { DriveBrowserDialog } from "@/components/DriveBrowserDialog";
 import { BrandMark } from "@/components/BrandMark";
 import { toast } from "@/hooks/use-toast";
+import { OBTAINIUM_ADD_URL } from "@/lib/appUpdater";
 import { HOSTED_AUTH_CALLBACK_URL, HOSTED_ORIGIN } from "@/lib/nativeOAuth";
 import type { AccentTheme, KineticVault, Workout } from "@/models/workout";
 
@@ -110,6 +112,7 @@ export default function SettingsPage() {
     pullReplaceFromDrive,
     saveWorkoutToDrive,
   } = useDriveSync();
+  const updater = useAppUpdater();
 
   const [section, setSection] = useState<SettingsSection>("all");
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -1287,6 +1290,89 @@ export default function SettingsPage() {
               <strong className="text-ink font-medium">Play Protect note:</strong> Direct sideloaded APKs outside Google Play can display an informational scan prompt, especially when signed with a temporary debug certificate. Maintainers can configure persistent release keystore secrets in GitHub Actions for consistent signing and in-place upgrades.
             </p>
 
+            {updater.supported ? (
+              <div className="rounded-[20px] bg-track p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="type-subtitle text-ink">App updates</p>
+                    <p className="type-key text-ink-muted tabular-nums">
+                      {updater.status === "checking"
+                        ? "Checking GitHub Pages for updates…"
+                        : updater.status === "up-to-date"
+                        ? "You are on the latest version."
+                        : updater.status === "ready"
+                        ? `v${updater.stagedVersion ?? updater.remote?.version ?? ""} downloaded and verified.`
+                        : updater.status === "extracting"
+                        ? `Preparing v${updater.remote?.version ?? ""}…`
+                        : updater.status === "downloading"
+                        ? `Downloading v${updater.remote?.version ?? ""} · ${updater.progress}%`
+                        : updater.status === "available"
+                        ? updater.updateKind === "apk"
+                          ? `v${updater.remote?.version ?? ""} requires an APK update.`
+                          : `v${updater.remote?.version ?? ""} is ready to download.`
+                        : updater.status === "error"
+                        ? updater.errorMessage ?? "Could not check for updates."
+                        : "Checks once daily for UI and JS updates."}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={
+                      updater.status === "checking" ||
+                      updater.status === "downloading" ||
+                      updater.status === "extracting"
+                    }
+                    onClick={() => void updater.checkForUpdates(true)}
+                    className={rowBtn}
+                  >
+                    <RefreshCw
+                      size={14}
+                      className={updater.status === "checking" ? "animate-spin" : ""}
+                      aria-hidden="true"
+                    />
+                    Check for updates
+                  </button>
+                </div>
+
+                {updater.status === "downloading" || updater.status === "extracting" ? (
+                  <div
+                    role="progressbar"
+                    aria-valuenow={updater.progress}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label="Update download progress"
+                    className="h-2 w-full rounded-full bg-surface-highest overflow-hidden"
+                  >
+                    <div
+                      className="h-full rounded-full bg-primary transition-[width] duration-150"
+                      style={{ width: `${updater.progress}%` }}
+                    />
+                  </div>
+                ) : null}
+
+                {updater.status === "ready" ? (
+                  <button
+                    type="button"
+                    onClick={() => void updater.restartToApply()}
+                    className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition"
+                  >
+                    Restart now
+                  </button>
+                ) : updater.status === "available" ? (
+                  <button
+                    type="button"
+                    onClick={() => void updater.startDownload()}
+                    className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition"
+                  >
+                    <Download size={15} aria-hidden="true" />
+                    {updater.updateKind === "apk"
+                      ? `Download v${updater.remote?.version ?? ""} APK`
+                      : `Download v${updater.remote?.version ?? ""}`}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+
             <div className="flex flex-wrap gap-2 pt-1">
               <a
                 href={RELEASES_URL}
@@ -1296,6 +1382,15 @@ export default function SettingsPage() {
               >
                 <Download size={15} aria-hidden="true" />
                 Android APK Releases
+              </a>
+              <a
+                href={OBTAINIUM_ADD_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={rowBtn}
+              >
+                <RefreshCw size={14} aria-hidden="true" />
+                Track in Obtainium
               </a>
               <a
                 href={REPO_URL}
