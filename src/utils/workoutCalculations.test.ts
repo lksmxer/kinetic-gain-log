@@ -6,8 +6,9 @@ import {
   calculateVolumeByExercise,
   convertWeight,
   generateWarmupSets,
+  getExerciseRecentHistory,
 } from "./workoutCalculations";
-import { Exercise } from "@/models/workout";
+import { Exercise, Workout } from "@/models/workout";
 
 describe("calculateOneRepMax", () => {
   test("should return null for exercise with no sets", () => {
@@ -272,5 +273,58 @@ describe("convertWeight", () => {
     expect(convertWeight(100, "kg", "lb")).toBe(220.5);
     expect(convertWeight(225, "lb", "kg")).toBe(102);
     expect(convertWeight(82.5, "kg", "kg")).toBe(82.5);
+  });
+});
+
+describe("getExerciseRecentHistory", () => {
+  const makeWorkout = (
+    id: string,
+    date: string,
+    unit: "kg" | "lb",
+    weight: number,
+    reps: number,
+    name = "Push Day"
+  ): Workout => ({
+    id,
+    date,
+    name,
+    notes: "",
+    unit,
+    updatedAt: `${date}T12:00:00Z`,
+    exercises: [
+      {
+        id: `${id}-e1`,
+        name: "Bench Press",
+        notes: "",
+        sets: [
+          { id: `${id}-w1`, weight: 40, reps: 10, isWarmup: true, completed: true },
+          { id: `${id}-s1`, weight, reps, rir: 2, completed: true },
+        ],
+      },
+    ],
+  });
+
+  test("excludes active draft, limits results, converts mixed units, and computes e1RM delta", () => {
+    const workouts: Workout[] = [
+      makeWorkout("draft", "2026-12-29", "kg", 200, 5),
+      makeWorkout("w1", "2026-12-01", "kg", 80, 5),
+      makeWorkout("w2", "2026-12-05", "lb", 220.5, 5), // ~100 kg
+      makeWorkout("w3", "2026-12-10", "kg", 85, 5),
+      makeWorkout("w4", "2026-12-15", "kg", 87.5, 5),
+      makeWorkout("w5", "2026-12-20", "kg", 90, 5),
+      makeWorkout("w6", "2026-12-25", "kg", 92.5, 5),
+    ];
+
+    const summary = getExerciseRecentHistory(workouts, "bench press", "kg", "draft", 5);
+    expect(summary.sessions.map((s) => s.workoutId)).toEqual(["w6", "w5", "w4", "w3", "w2"]);
+    expect(summary.sessions[0].workingSets).toHaveLength(1);
+    expect(summary.sessions[4].topWeight).toBe(100);
+    // w6 e1RM = 92.5 * 36/32 = 104.1; w2 e1RM = 100 * 36/32 = 112.5
+    expect(summary.bestE1rm).toBe(112.5);
+    expect(summary.e1rmDelta).toBe(-8.4);
+
+    const single = getExerciseRecentHistory([workouts[1]], "Bench Press", "kg");
+    expect(single.sessions).toHaveLength(1);
+    expect(single.e1rmDelta).toBeNull();
   });
 });

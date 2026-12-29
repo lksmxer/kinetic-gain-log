@@ -43,6 +43,9 @@ import { BottomActionBar } from "@/components/BottomActionBar";
 const ExercisePickerSheet = lazy(() =>
   import("@/components/ExercisePickerSheet").then((m) => ({ default: m.ExercisePickerSheet }))
 );
+const ExerciseHistorySheet = lazy(() =>
+  import("@/components/ExerciseHistorySheet").then((m) => ({ default: m.ExerciseHistorySheet }))
+);
 
 function LogBottomBar({
   title,
@@ -115,6 +118,11 @@ export default function LogPage() {
     exerciseId: string | null;
     currentName: string;
   }>({ open: false, exerciseId: null, currentName: "" });
+  const [historyExerciseName, setHistoryExerciseName] = useState<string | null>(null);
+  const openExerciseHistory = useCallback((exerciseName: string) => {
+    const trimmed = exerciseName.trim();
+    if (trimmed) setHistoryExerciseName(trimmed);
+  }, []);
 
   const unit = activeDraft.unit ?? settings.unit;
   const effortScale = settings.effortScale ?? "rir";
@@ -655,6 +663,7 @@ export default function LogPage() {
                   savedTarget={savedTarget}
                   previousSets={previousSets}
                   onRequestPicker={openEditExercisePicker}
+                  onOpenHistory={openExerciseHistory}
                   onSaveTarget={upsertExerciseTarget}
                   onResetTarget={removeExerciseTarget}
                   onUpdate={updateExercise}
@@ -696,6 +705,22 @@ export default function LogPage() {
             onSelect={handleSelectExerciseName}
             onAddCustomExercise={addCustomExercise}
             onRemoveCustomExercise={removeCustomExercise}
+          />
+        </Suspense>
+      ) : null}
+
+      {historyExerciseName !== null ? (
+        <Suspense fallback={null}>
+          <ExerciseHistorySheet
+            open={historyExerciseName !== null}
+            onOpenChange={(open) => {
+              if (!open) setHistoryExerciseName(null);
+            }}
+            exerciseName={historyExerciseName}
+            workouts={workouts}
+            unit={unit}
+            effortScale={effortScale}
+            excludeWorkoutId={activeDraft.id}
           />
         </Suspense>
       ) : null}

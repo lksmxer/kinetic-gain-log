@@ -35,6 +35,9 @@ jobs:
           VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
         run: npm run build
 
+      - name: Generate OTA web bundle and version manifest
+        run: python3 scripts/generate-ota-manifest.py dist package.json
+
       - name: Setup Pages
         uses: actions/configure-pages@v6
 
