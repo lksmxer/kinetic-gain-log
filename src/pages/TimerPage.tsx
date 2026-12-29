@@ -60,7 +60,7 @@ export default function TimerPage() {
       <div className="mt-8 m3-card p-6 sm:p-10">
         <div className="h-[10px] w-full rounded-full bg-surface-highest overflow-hidden mb-8">
           <div
-            className="h-full rounded-full bg-primary transition-all duration-300 ease-out"
+            className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
             style={{ width: `${Math.round(progress * 100)}%` }}
           />
         </div>
@@ -92,7 +92,7 @@ export default function TimerPage() {
             type="button"
             onClick={toggle}
             aria-label={isRunning ? "Pause timer" : "Start timer"}
-            className={`h-[72px] w-[72px] bg-primary text-on-primary inline-flex items-center justify-center hover:brightness-110 transition-all shadow-stuck ${
+            className={`h-[72px] w-[72px] bg-primary text-on-primary inline-flex items-center justify-center hover:brightness-110 transition-[border-radius,filter] shadow-stuck ${
               isRunning ? "rounded-full" : "rounded-[24px]"
             }`}
           >

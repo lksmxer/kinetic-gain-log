@@ -26,13 +26,16 @@ import {
   Search,
   SlidersHorizontal,
   Trash2,
+  Trophy,
   X,
 } from "lucide-react";
 import { cn, createId } from "@/lib/utils";
 import {
   calculateOneRepMax,
   calculatePlatesPerSide,
+  detectSetPr,
   generateWarmupSets,
+  type ExercisePrBaseline,
 } from "@/utils/workoutCalculations";
 import {
   calculateNextWeightRecommendation,
@@ -98,6 +101,7 @@ interface ExerciseItemProps {
   workoutId?: string;
   savedTarget?: ExerciseTarget;
   previousSets?: WorkoutSet[];
+  prBaseline?: ExercisePrBaseline;
   onRequestPicker: (exerciseId: string, currentName: string) => void;
   onOpenHistory?: (exerciseName: string) => void;
   onSaveTarget?: (target: Omit<ExerciseTarget, "updatedAt">) => void;
@@ -119,6 +123,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
     workoutId,
     savedTarget,
     previousSets,
+    prBaseline,
     onRequestPicker,
     onOpenHistory,
     onSaveTarget,
@@ -851,6 +856,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
                       weightStep={activeIncrement}
                       effortScale={effortScale}
                       previousSet={previousSet}
+                      prBaseline={prBaseline}
                       exerciseName={exercise.name}
                       onOpenHistory={onOpenHistory}
                       onChange={updateSet}
@@ -911,6 +917,7 @@ interface SetRowProps {
   weightStep: number;
   effortScale: EffortScale;
   previousSet?: WorkoutSet;
+  prBaseline?: ExercisePrBaseline;
   exerciseName: string;
   onOpenHistory?: (exerciseName: string) => void;
   onChange: (set: WorkoutSet) => void;
@@ -927,6 +934,7 @@ const SetRow: React.FC<SetRowProps> = memo(
     weightStep,
     effortScale,
     previousSet,
+    prBaseline,
     exerciseName,
     onOpenHistory,
     onChange,
@@ -994,6 +1002,7 @@ const SetRow: React.FC<SetRowProps> = memo(
       effortScale === "rpe" ? `RPE ${rpeVal}` : `RIR ${rirVal}`;
     const effortSecondary =
       effortScale === "rpe" ? `RIR ${rirVal}` : `RPE ${rpeVal}`;
+    const prKind = detectSetPr(set, prBaseline);
 
     return (
       <div
@@ -1124,30 +1133,40 @@ const SetRow: React.FC<SetRowProps> = memo(
           </span>
         </div>
 
-        {previousSet ? (
-          onOpenHistory && exerciseName.trim() ? (
-            <button
-              type="button"
-              onClick={() => onOpenHistory(exerciseName)}
-              aria-label={`View recent history for ${exerciseName}`}
-              className="min-h-[44px] sm:min-h-[32px] px-2 -mx-1 self-start rounded-[10px] inline-flex items-center gap-1.5 type-key text-ink-muted hover:text-accent-text hover:bg-surface-low active:brightness-95 transition-colors tabular-nums"
-            >
-              <History size={13} strokeWidth={1.9} aria-hidden="true" />
-              <span>
-                Prev: {formatCompact(previousSet.weight ?? 0)} x {previousSet.reps}
-                {previousSet.rir !== undefined
-                  ? ` · ${effortScale === "rpe" ? `RPE ${previousSet.rpe ?? Math.max(5, Math.min(10, 10 - previousSet.rir))}` : `RIR ${previousSet.rir}`}`
-                  : ""}
+        {previousSet || prKind ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {previousSet ? (
+              onOpenHistory && exerciseName.trim() ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenHistory(exerciseName)}
+                  aria-label={`View recent history for ${exerciseName}`}
+                  className="min-h-[44px] sm:min-h-[32px] px-2 -mx-1 self-start rounded-[10px] inline-flex items-center gap-1.5 type-key text-ink-muted hover:text-accent-text hover:bg-surface-low active:brightness-95 transition-colors tabular-nums"
+                >
+                  <History size={13} strokeWidth={1.9} aria-hidden="true" />
+                  <span>
+                    Prev: {formatCompact(previousSet.weight ?? 0)} x {previousSet.reps}
+                    {previousSet.rir !== undefined
+                      ? ` · ${effortScale === "rpe" ? `RPE ${previousSet.rpe ?? Math.max(5, Math.min(10, 10 - previousSet.rir))}` : `RIR ${previousSet.rir}`}`
+                      : ""}
+                  </span>
+                </button>
+              ) : (
+                <p className="type-key text-ink-muted tabular-nums px-1">
+                  Prev: {formatCompact(previousSet.weight ?? 0)} x {previousSet.reps}
+                  {previousSet.rir !== undefined
+                    ? ` · ${effortScale === "rpe" ? `RPE ${previousSet.rpe ?? Math.max(5, Math.min(10, 10 - previousSet.rir))}` : `RIR ${previousSet.rir}`}`
+                    : ""}
+                </p>
+              )
+            ) : null}
+            {prKind ? (
+              <span className="inline-flex items-center gap-1 h-[24px] px-2.5 rounded-full bg-primary-container text-on-primary-container type-key font-semibold shrink-0 whitespace-nowrap">
+                <Trophy size={11} strokeWidth={2.2} aria-hidden="true" />
+                {prKind === "weight" ? "Weight PR" : "1RM PR"}
               </span>
-            </button>
-          ) : (
-            <p className="type-key text-ink-muted tabular-nums px-1">
-              Prev: {formatCompact(previousSet.weight ?? 0)} x {previousSet.reps}
-              {previousSet.rir !== undefined
-                ? ` · ${effortScale === "rpe" ? `RPE ${previousSet.rpe ?? Math.max(5, Math.min(10, 10 - previousSet.rir))}` : `RIR ${previousSet.rir}`}`
-                : ""}
-            </p>
-          )
+            ) : null}
+          </div>
         ) : null}
       </div>
     );

@@ -22,7 +22,7 @@ import {
   EXERCISE_CATEGORY_LABELS,
   type ExerciseCategory,
   type ExerciseLibraryEntry,
-} from "@/data/exercises";
+} from "@/data/exerciseCategories";
 import { z } from "zod";
 
 const STORAGE_KEY = "kinetic-gain-log-v2";

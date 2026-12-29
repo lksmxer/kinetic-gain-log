@@ -36,6 +36,7 @@ import {
   calculateVolumeByExercise,
   getUniqueExerciseNames,
 } from "@/utils/workoutCalculations";
+import { calculateWeeklyMuscleVolume } from "@/utils/muscleVolume";
 import {
   buildTargetMap,
   calculateAllNextTargets,
@@ -112,6 +113,7 @@ export default function ProgressPage() {
     workouts,
     activeDraft,
     exerciseTargets,
+    customExercises,
     settings,
     upsertExerciseTarget,
     removeExerciseTarget,
@@ -122,6 +124,7 @@ export default function ProgressPage() {
 
   const [tab, setTab] = useState<ProgressTab>("targets");
   const [volumeScope, setVolumeScope] = useState<VolumeScope>("all");
+  const [muscleWindowDays, setMuscleWindowDays] = useState<7 | 30>(7);
   const [selectedExercise, setSelectedExercise] = useState<string>("");
   const [expanded1RM, setExpanded1RM] = useState<string | null>(null);
   const [selectedForSession, setSelectedForSession] = useState<string[]>([]);
@@ -133,6 +136,11 @@ export default function ProgressPage() {
   const [ruleManual, setRuleManual] = useState("");
   const [ruleModel, setRuleModel] = useState<ProgressionModel>("auto");
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const muscleVolume = useMemo(
+    () => calculateWeeklyMuscleVolume(workouts, customExercises, muscleWindowDays),
+    [workouts, customExercises, muscleWindowDays]
+  );
 
   const unit = settings.unit;
   const isDark = theme === "dark";
@@ -934,6 +942,78 @@ export default function ProgressPage() {
             ) : (
               <p className="type-body-sm text-ink-muted py-12 text-center">
                 Add weight and reps to your exercises to see volume analysis.
+              </p>
+            )}
+          </div>
+
+          <div className="m3-card p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="type-title text-ink">Working sets by muscle group</h2>
+                <p className="type-body-sm text-ink-muted mt-0.5 tabular-nums">
+                  {muscleVolume.totalWorkingSets} working set
+                  {muscleVolume.totalWorkingSets === 1 ? "" : "s"} across{" "}
+                  {muscleVolume.activeWorkoutsCount} session
+                  {muscleVolume.activeWorkoutsCount === 1 ? "" : "s"}
+                  {muscleWindowDays === 7 ? " · 10–20 sets/wk typical target" : ""}
+                </p>
+              </div>
+              <div className="inline-flex rounded-full bg-track border border-hairline p-1">
+                <button
+                  type="button"
+                  onClick={() => setMuscleWindowDays(7)}
+                  aria-pressed={muscleWindowDays === 7}
+                  className={`h-[44px] sm:h-[38px] px-4 rounded-full type-tab transition-colors active:brightness-95 ${
+                    muscleWindowDays === 7
+                      ? "bg-primary-container text-on-primary-container font-semibold"
+                      : "text-ink-inactive hover:text-ink"
+                  }`}
+                >
+                  7 days
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMuscleWindowDays(30)}
+                  aria-pressed={muscleWindowDays === 30}
+                  className={`h-[44px] sm:h-[38px] px-4 rounded-full type-tab transition-colors active:brightness-95 ${
+                    muscleWindowDays === 30
+                      ? "bg-primary-container text-on-primary-container font-semibold"
+                      : "text-ink-inactive hover:text-ink"
+                  }`}
+                >
+                  30 days
+                </button>
+              </div>
+            </div>
+
+            {muscleVolume.rows.length > 0 ? (
+              <div className="space-y-3.5 pt-1">
+                {(() => {
+                  const maxSets = Math.max(...muscleVolume.rows.map((r) => r.workingSets), 1);
+                  return muscleVolume.rows.map((row) => (
+                    <div key={row.category} className="space-y-1.5">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="type-tab font-semibold text-ink">{row.label}</span>
+                        <span className="type-key text-ink-muted tabular-nums whitespace-nowrap">
+                          {row.workingSets} set{row.workingSets === 1 ? "" : "s"} · {row.totalReps} reps
+                        </span>
+                      </div>
+                      <div className="h-2.5 w-full rounded-full bg-surface-highest overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
+                          style={{ width: `${Math.round((row.workingSets / maxSets) * 100)}%` }}
+                        />
+                      </div>
+                      <p className="text-[12px] text-ink-subtle truncate">
+                        {row.exercises.join(", ")}
+                      </p>
+                    </div>
+                  ));
+                })()}
+              </div>
+            ) : (
+              <p className="type-body-sm text-ink-muted py-6 text-center">
+                No working sets logged in the last {muscleWindowDays} days.
               </p>
             )}
           </div>

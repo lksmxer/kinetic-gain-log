@@ -20,7 +20,7 @@ export const InlineRestTimerBar: React.FC = () => {
         style={{ backgroundColor: "color-mix(in srgb, var(--on-primary-container) 18%, transparent)" }}
       >
         <div
-          className="h-full rounded-full bg-primary transition-all duration-300 ease-out"
+          className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
           style={{ width: `${Math.round(progress * 100)}%` }}
         />
       </div>

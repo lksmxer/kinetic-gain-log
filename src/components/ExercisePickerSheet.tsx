@@ -94,7 +94,10 @@ export const ExercisePickerSheet: React.FC<ExercisePickerSheetProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-surface-low border-0 w-full rounded-t-[28px] rounded-b-none sm:rounded-[28px] top-auto bottom-0 translate-y-0 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2 max-w-[540px] max-h-[85dvh] flex flex-col gap-3.5 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 text-ink">
+      <DialogContent
+        variant="sheet"
+        className="max-w-[540px] max-h-[85dvh] flex flex-col gap-3.5 text-ink"
+      >
         <DialogHeader className="text-left space-y-1">
           <DialogTitle className="type-title text-ink">{title}</DialogTitle>
           <DialogDescription className="type-body-sm text-ink-muted">
