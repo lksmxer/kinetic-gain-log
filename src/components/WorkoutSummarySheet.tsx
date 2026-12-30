@@ -139,7 +139,7 @@ export const WorkoutSummarySheet: React.FC<WorkoutSummarySheetProps> = ({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="flex-1 min-w-[120px] h-[44px] px-5 rounded-full bg-primary text-on-primary type-button hover:brightness-110 active:brightness-95 transition"
+            className="flex-1 min-w-[120px] h-[44px] px-5 rounded-full bg-primary text-on-primary type-button hover:brightness-110 active:brightness-95 transition-colors"
           >
             Done
           </button>
@@ -149,7 +149,7 @@ export const WorkoutSummarySheet: React.FC<WorkoutSummarySheetProps> = ({
               onOpenChange(false);
               onViewProgress();
             }}
-            className="flex-1 min-w-[140px] h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container type-button-link hover:brightness-110 active:brightness-95 transition"
+            className="flex-1 min-w-[140px] h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container type-button-link hover:brightness-110 active:brightness-95 transition-colors"
           >
             View progress
           </button>

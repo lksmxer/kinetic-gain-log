@@ -135,7 +135,7 @@ Store `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD` un
 **Verify SLSA provenance:**
 
 ```bash
-gh attestation verify kineticlog-v3.0.16.apk --repo lksmxer/kinetic-gain-log
+gh attestation verify kineticlog-v3.0.17.apk --repo lksmxer/kinetic-gain-log
 ```
 
 **Build the APK locally:**

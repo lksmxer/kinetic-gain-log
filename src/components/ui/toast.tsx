@@ -13,7 +13,7 @@ const ToastViewport = React.forwardRef<
   <ToastPrimitives.Viewport
     ref={ref}
     className={cn(
-      "fixed bottom-[calc(156px+env(safe-area-inset-bottom))] left-1/2 z-[100] flex max-h-screen w-[calc(100%-24px)] max-w-[420px] -translate-x-1/2 flex-col-reverse gap-2 sm:bottom-[96px] sm:left-auto sm:right-6 sm:translate-x-0 sm:flex-col",
+      "fixed top-[calc(72px+env(safe-area-inset-top))] bottom-auto left-1/2 z-[100] flex max-h-screen w-[calc(100%-24px)] max-w-[420px] -translate-x-1/2 flex-col gap-2 sm:top-auto sm:bottom-[96px] sm:left-auto sm:right-6 sm:translate-x-0",
       className
     )}
     {...props}
@@ -24,7 +24,7 @@ ToastViewport.displayName = ToastPrimitives.Viewport.displayName
 type ToastVariant = "default" | "destructive"
 
 const TOAST_BASE_CLASSES =
-  "group pointer-events-auto relative flex w-full items-center justify-between gap-3 overflow-hidden rounded-[16px] border border-hairline py-3 pl-4 pr-2 shadow-stuck transition-[transform,opacity] data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-80 data-[state=closed]:slide-out-to-right-full data-[state=open]:slide-in-from-bottom-full"
+  "group pointer-events-auto relative flex w-full items-center justify-between gap-3 overflow-hidden rounded-[16px] border border-hairline py-3 pl-4 pr-2 shadow-stuck transition-[transform,opacity] data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-80 data-[state=closed]:slide-out-to-right-full data-[state=open]:slide-in-from-top-full sm:data-[state=open]:slide-in-from-bottom-full"
 
 const Toast = React.forwardRef<
   React.ElementRef<typeof ToastPrimitives.Root>,

@@ -139,7 +139,7 @@ export const DriveBrowserDialog: React.FC<DriveBrowserDialogProps> = ({
             onClick={fetchFiles}
             disabled={loading}
             aria-label="Refresh Drive files"
-            className="h-[44px] w-[44px] rounded-full bg-secondary-container text-on-secondary-container inline-flex items-center justify-center hover:brightness-110 active:brightness-95 transition disabled:opacity-50 shrink-0"
+            className="h-[44px] w-[44px] rounded-full bg-secondary-container text-on-secondary-container inline-flex items-center justify-center hover:brightness-110 active:brightness-95 transition-colors disabled:opacity-50 shrink-0"
           >
             <RefreshCw size={15} className={loading ? "animate-spin" : ""} aria-hidden="true" />
           </button>
@@ -157,7 +157,7 @@ export const DriveBrowserDialog: React.FC<DriveBrowserDialogProps> = ({
               <button
                 type="button"
                 onClick={fetchFiles}
-                className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container type-tab inline-flex items-center gap-1.5 hover:brightness-110 active:brightness-95 transition"
+                className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container type-tab inline-flex items-center gap-1.5 hover:brightness-110 active:brightness-95 transition-colors"
               >
                 <RefreshCw size={14} aria-hidden="true" />
                 Retry
@@ -199,7 +199,7 @@ export const DriveBrowserDialog: React.FC<DriveBrowserDialogProps> = ({
                         type="button"
                         onClick={() => handleLoad(file, "save")}
                         disabled={loadingFileId !== null}
-                        className="h-[44px] sm:h-[38px] px-4 rounded-full border border-key-border bg-surface-low text-ink-soft hover:text-ink type-tab transition disabled:opacity-50"
+                        className="h-[44px] sm:h-[38px] px-4 rounded-full border border-key-border bg-surface-low text-ink-soft hover:text-ink type-tab transition-colors disabled:opacity-50"
                       >
                         {loadingFileId === `${file.id}:save` ? "Saving..." : "Save"}
                       </button>
@@ -208,7 +208,7 @@ export const DriveBrowserDialog: React.FC<DriveBrowserDialogProps> = ({
                       type="button"
                       onClick={() => handleLoad(file, "open")}
                       disabled={loadingFileId !== null}
-                      className="h-[44px] sm:h-[38px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-tab hover:brightness-110 active:brightness-95 transition disabled:opacity-50"
+                      className="h-[44px] sm:h-[38px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-tab hover:brightness-110 active:brightness-95 transition-colors disabled:opacity-50"
                     >
                       {loadingFileId === `${file.id}:open`
                         ? "Loading..."

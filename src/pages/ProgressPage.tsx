@@ -429,7 +429,7 @@ export default function ProgressPage() {
             <button
               type="button"
               onClick={handleLoadDemo}
-              className="h-[44px] px-6 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition"
+              className="h-[44px] px-6 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition-colors"
             >
               <ListPlus size={16} strokeWidth={1.8} aria-hidden="true" />
               Load demo workouts
@@ -437,7 +437,7 @@ export default function ProgressPage() {
             <button
               type="button"
               onClick={() => navigate("/log")}
-              className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container type-button-link inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition"
+              className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container type-button-link inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition-colors"
             >
               Log a session
             </button>
@@ -460,7 +460,7 @@ export default function ProgressPage() {
                 type="button"
                 onClick={handleStartFromTargets}
                 disabled={actionableTargets.length === 0}
-                className="h-[44px] px-5 m3-fab bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition disabled:opacity-40 whitespace-nowrap"
+                className="h-[44px] px-5 m3-fab bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition-colors disabled:opacity-40 whitespace-nowrap"
               >
                 <Play size={14} strokeWidth={2.2} aria-hidden="true" />
                 {selectedForSession.length > 0
@@ -470,7 +470,7 @@ export default function ProgressPage() {
               <button
                 type="button"
                 onClick={handleExportVault}
-                className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-2 transition whitespace-nowrap"
+                className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-2 transition-colors whitespace-nowrap"
               >
                 <Download size={14} strokeWidth={1.8} aria-hidden="true" />
                 Export vault
@@ -497,7 +497,7 @@ export default function ProgressPage() {
                             aria-pressed={isSelected}
                             aria-label={`Include ${rec.exerciseName} in next session`}
                             className={cn(
-                              "h-[44px] min-w-[44px] px-3 rounded-[14px] type-tab inline-flex items-center justify-center gap-1 transition active:brightness-95",
+                              "h-[44px] min-w-[44px] px-3 rounded-[14px] type-tab inline-flex items-center justify-center gap-1 transition-colors active:brightness-95",
                               isSelected
                                 ? "bg-primary text-on-primary font-semibold"
                                 : "bg-surface-low text-ink-soft hover:text-ink hover:bg-surface-highest"
@@ -565,7 +565,7 @@ export default function ProgressPage() {
                         onClick={() => openRuleEditor(rec)}
                         aria-expanded={isEditing}
                         className={cn(
-                          "h-[44px] px-4 rounded-full type-tab inline-flex items-center gap-1.5 transition whitespace-nowrap active:brightness-95",
+                          "h-[44px] px-4 rounded-full type-tab inline-flex items-center gap-1.5 transition-colors whitespace-nowrap active:brightness-95",
                           isEditing
                             ? "bg-primary-container text-on-primary-container font-semibold"
                             : "bg-surface-low text-ink-soft hover:text-ink hover:bg-surface-highest"
@@ -672,7 +672,7 @@ export default function ProgressPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="submit"
-                          className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-tab hover:brightness-110 active:brightness-95 transition"
+                          className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-tab hover:brightness-110 active:brightness-95 transition-colors"
                         >
                           Save rule
                         </button>
@@ -687,7 +687,7 @@ export default function ProgressPage() {
                                 description: `${rec.exerciseName} now uses automatic defaults.`,
                               });
                             }}
-                            className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-tab hover:brightness-110 active:brightness-95 transition"
+                            className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-tab hover:brightness-110 active:brightness-95 transition-colors"
                           >
                             Reset rule
                           </button>
@@ -695,7 +695,7 @@ export default function ProgressPage() {
                         <button
                           type="button"
                           onClick={() => setEditingRuleName(null)}
-                          className="h-[44px] px-4 rounded-full bg-surface-low text-ink-soft hover:text-ink type-tab transition"
+                          className="h-[44px] px-4 rounded-full bg-surface-low text-ink-soft hover:text-ink type-tab transition-colors"
                         >
                           Cancel
                         </button>
