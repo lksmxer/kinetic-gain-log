@@ -240,7 +240,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange
                   onOpenChange(false);
                   void connect();
                 }}
-                className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-tab inline-flex items-center gap-1.5 hover:brightness-110 active:brightness-95 transition whitespace-nowrap disabled:opacity-50"
+                className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-tab inline-flex items-center gap-1.5 hover:brightness-110 active:brightness-95 transition-colors whitespace-nowrap disabled:opacity-50"
               >
                 <Cloud size={14} aria-hidden="true" />
                 {status === "connecting"
@@ -259,7 +259,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({ open, onOpenChange
             <button
               type="button"
               onClick={handleOpenFull}
-              className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-1.5 hover:brightness-110 active:brightness-95 transition whitespace-nowrap"
+              className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-1.5 hover:brightness-110 active:brightness-95 transition-colors whitespace-nowrap"
             >
               All Settings &amp; Data
             </button>

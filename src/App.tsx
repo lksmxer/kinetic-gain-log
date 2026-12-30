@@ -50,7 +50,7 @@ class RouteErrorBoundary extends Component<{ children: ReactNode }, { hasError: 
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button hover:brightness-110 transition"
+          className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button hover:brightness-110 transition-colors"
         >
           Reload app
         </button>
@@ -99,7 +99,7 @@ function ShellRoutes() {
   }, [location.key, navigationType]);
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     persistActiveView(location.pathname);
   }, [location.pathname]);
 
@@ -108,6 +108,8 @@ function ShellRoutes() {
     const prefetch = () => {
       void import("@/pages/HistoryPage");
       void import("@/pages/TimerPage");
+      void import("@/pages/ProgressPage");
+      void import("@/pages/SettingsPage");
     };
     const w = window as Window & {
       requestIdleCallback?: (cb: () => void) => number;
@@ -189,6 +191,7 @@ const App = () => {
       toast({
         title: "Update available",
         description: "Reload to use the latest version of KineticLog.",
+        duration: 60000,
         action: (
           <ToastAction altText="Reload app" onClick={applyUpdate}>
             Reload

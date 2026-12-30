@@ -40,7 +40,7 @@ export const InlineRestTimerBar: React.FC = () => {
             type="button"
             onClick={() => adjustSeconds(-15)}
             aria-label="Subtract 15 seconds from rest timer"
-            className="h-[44px] px-3 rounded-full bg-surface-low text-ink hover:bg-toggle type-key tabular-nums transition"
+            className="h-[44px] px-3 rounded-full bg-surface-low text-ink hover:bg-toggle type-key tabular-nums transition-colors"
           >
             -15s
           </button>
@@ -48,7 +48,7 @@ export const InlineRestTimerBar: React.FC = () => {
             type="button"
             onClick={() => adjustSeconds(15)}
             aria-label="Add 15 seconds to rest timer"
-            className="h-[44px] px-3 rounded-full bg-surface-low text-ink hover:bg-toggle type-key tabular-nums transition"
+            className="h-[44px] px-3 rounded-full bg-surface-low text-ink hover:bg-toggle type-key tabular-nums transition-colors"
           >
             +15s
           </button>
@@ -56,7 +56,7 @@ export const InlineRestTimerBar: React.FC = () => {
             type="button"
             onClick={toggle}
             aria-label={isRunning ? "Pause rest timer" : "Resume rest timer"}
-            className="h-[44px] w-[44px] rounded-full bg-primary text-on-primary inline-flex items-center justify-center hover:brightness-110 transition"
+            className="h-[44px] w-[44px] rounded-full bg-primary text-on-primary inline-flex items-center justify-center hover:brightness-110 transition-colors"
           >
             {isRunning ? (
               <Pause size={17} strokeWidth={2} aria-hidden="true" />
@@ -68,7 +68,7 @@ export const InlineRestTimerBar: React.FC = () => {
             type="button"
             onClick={reset}
             aria-label="Skip rest timer"
-            className="h-[44px] w-[44px] rounded-full bg-surface-low text-ink hover:bg-toggle inline-flex items-center justify-center transition"
+            className="h-[44px] w-[44px] rounded-full bg-surface-low text-ink hover:bg-toggle inline-flex items-center justify-center transition-colors"
           >
             <X size={17} strokeWidth={2} aria-hidden="true" />
           </button>

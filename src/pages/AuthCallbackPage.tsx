@@ -65,7 +65,7 @@ export default function AuthCallbackPage() {
             {returnUrl && (
               <a
                 href={returnUrl}
-                className="flex items-center justify-center w-full h-[44px] rounded-full bg-primary text-on-primary type-button hover:brightness-110 active:brightness-95 transition"
+                className="flex items-center justify-center w-full h-[44px] rounded-full bg-primary text-on-primary type-button hover:brightness-110 active:brightness-95 transition-colors"
               >
                 Return to KineticLog
               </a>
@@ -80,7 +80,7 @@ export default function AuthCallbackPage() {
               type="button"
               onClick={start}
               disabled={busy}
-              className="w-full h-[44px] rounded-full bg-primary text-on-primary type-button hover:brightness-110 active:brightness-95 transition disabled:opacity-60"
+              className="w-full h-[44px] rounded-full bg-primary text-on-primary type-button hover:brightness-110 active:brightness-95 transition-colors disabled:opacity-60"
             >
               {busy ? "Waiting for Google..." : "Continue with Google"}
             </button>

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { startTransition } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   CalendarDays,
@@ -42,6 +42,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
   const isNavActive = (to: string) =>
     location.pathname === to || (to === "/settings" && location.pathname === "/data");
+
+  const go = (to: string) => {
+    if (isNavActive(to)) return;
+    startTransition(() => navigate(to));
+  };
 
   const handleSkipToContent = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
@@ -91,6 +96,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       ? "bg-track border border-danger text-danger hover:brightness-110"
       : "bg-primary-container text-on-primary-container hover:brightness-110";
 
+  const showMobileHeaderTimer =
+    isRunning && location.pathname !== "/timer" && location.pathname !== "/log";
+  const showHeaderTimer = isRunning && location.pathname !== "/timer";
+
   return (
     <div className="min-h-[100dvh] bg-canvas text-ink flex flex-col">
       <a href="#main-content" onClick={handleSkipToContent} className="skip-link">
@@ -98,25 +107,28 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       </a>
 
       {/* Single frosted surface layer per view (top header only). */}
-      <header className="sticky top-0 z-40 kinetic-frosted-bar pt-[env(safe-area-inset-top)]">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-8 h-[64px] flex items-center justify-between gap-3">
+      <header className="sticky top-0 z-40 kinetic-frosted-bar transform-gpu pt-[env(safe-area-inset-top)]">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-8 h-[64px] flex md:grid md:grid-cols-[1fr_auto_1fr] items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => navigate("/")}
-            className="inline-flex items-center justify-center gap-2.5 shrink-0 min-h-[44px] min-w-[44px]"
+            className="inline-flex md:justify-self-start items-center justify-center gap-2.5 shrink-0 min-h-[44px] min-w-[44px]"
             aria-label="KineticLog home"
           >
             <BrandMark size={28} />
             <span
               className={`type-subtitle font-semibold text-ink tracking-[-0.015em] ${
-                isRunning ? "hidden sm:inline" : ""
+                showMobileHeaderTimer ? "hidden sm:inline" : ""
               }`}
             >
               KineticLog
             </span>
           </button>
 
-          <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
+          <nav
+            className="hidden md:flex md:justify-self-center items-center gap-1"
+            aria-label="Main navigation"
+          >
             {NAV_ITEMS.map((item) => {
               const isActive = isNavActive(item.to);
               const showTimerBadge = item.to === "/timer" && isRunning;
@@ -124,29 +136,34 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 <button
                   key={item.to}
                   type="button"
-                  onClick={() => navigate(item.to)}
+                  onClick={() => go(item.to)}
                   aria-current={isActive ? "page" : undefined}
-                  className={`shrink-0 px-4 h-[40px] inline-flex items-center gap-1.5 rounded-full type-tab transition-colors whitespace-nowrap active:brightness-95 ${
+                  className={`relative shrink-0 px-4 h-[40px] inline-flex items-center gap-1.5 rounded-full type-tab transition-colors whitespace-nowrap active:brightness-95 ${
                     isActive
                       ? "bg-secondary-container text-on-secondary-container font-semibold"
                       : "text-ink-inactive hover:text-ink hover:bg-track"
                   }`}
                 >
                   <span>{item.label}</span>
-                  {showTimerBadge ? (
-                    <span className="type-key tabular-nums">{formatTimerSeconds(secondsLeft)}</span>
+                  {showTimerBadge && !isActive ? (
+                    <span
+                      className="absolute top-1.5 right-2 h-2 w-2 rounded-full bg-primary"
+                      aria-hidden="true"
+                    />
                   ) : null}
                 </button>
               );
             })}
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {isRunning ? (
+          <div className="flex md:justify-self-end items-center gap-2 shrink-0">
+            {showHeaderTimer ? (
               <button
                 type="button"
-                onClick={() => navigate("/timer")}
-                className="md:hidden h-[44px] px-3.5 rounded-full bg-primary-container text-on-primary-container type-key tabular-nums inline-flex items-center gap-1.5 active:brightness-95"
+                onClick={() => go("/timer")}
+                className={`${
+                  showMobileHeaderTimer ? "inline-flex" : "hidden md:inline-flex"
+                } h-[44px] md:h-[40px] px-3.5 rounded-full bg-primary-container text-on-primary-container type-key tabular-nums items-center gap-1.5 active:brightness-95 transition-colors`}
                 aria-label="Open active rest timer"
               >
                 <Timer size={15} strokeWidth={1.9} aria-hidden="true" />
@@ -164,7 +181,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   ? account?.emailAddress || "Google Drive connected"
                   : cloudPillAria
               }
-              className={`h-[44px] w-[44px] sm:w-auto px-0 sm:px-3.5 rounded-full type-tab inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap active:brightness-95 disabled:opacity-60 shrink-0 ${cloudPillClass}`}
+              className={`h-[44px] w-[44px] sm:w-auto px-0 sm:px-3.5 rounded-full type-tab inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap active:brightness-95 disabled:opacity-60 shrink-0 ${cloudPillClass}`}
             >
               {status === "connecting" || status === "syncing" ? (
                 <Loader2 size={15} className="animate-spin" aria-hidden="true" />
@@ -241,7 +258,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 <button
                   type="button"
                   onClick={() => void updater.restartToApply()}
-                  className="h-[44px] sm:h-[36px] px-4 rounded-full bg-primary text-on-primary type-tab hover:brightness-110 active:brightness-95 transition whitespace-nowrap"
+                  className="h-[44px] sm:h-[36px] px-4 rounded-full bg-primary text-on-primary type-tab hover:brightness-110 active:brightness-95 transition-colors whitespace-nowrap"
                 >
                   Restart now
                 </button>
@@ -249,7 +266,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 <button
                   type="button"
                   onClick={() => void updater.startDownload()}
-                  className="h-[44px] sm:h-[36px] px-4 rounded-full bg-primary-container text-on-primary-container type-tab hover:brightness-110 active:brightness-95 transition whitespace-nowrap"
+                  className="h-[44px] sm:h-[36px] px-4 rounded-full bg-primary-container text-on-primary-container type-tab hover:brightness-110 active:brightness-95 transition-colors whitespace-nowrap"
                 >
                   {updater.updateKind === "apk" ? "Download APK" : "Download"}
                 </button>
@@ -276,7 +293,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       {/* Solid Material 3 Navigation Bar keeps backdrop blur capped at 1 element. */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-50 kinetic-solid-bar pb-[env(safe-area-inset-bottom)]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-50 kinetic-solid-bar transform-gpu select-none pb-[env(safe-area-inset-bottom)]"
       >
         <div className="grid grid-cols-5 h-[76px] px-1">
           {NAV_ITEMS.map((item) => {
@@ -291,14 +308,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               <button
                 key={item.to}
                 type="button"
-                onClick={() => navigate(item.to)}
+                onClick={() => go(item.to)}
                 aria-current={isActive ? "page" : undefined}
-                className={`relative flex flex-col items-center justify-center gap-1 min-h-[48px] transition-colors ${
-                  isActive ? "text-ink" : "text-ink-inactive active:text-ink"
+                className={`relative flex flex-col items-center justify-center gap-1 min-h-[48px] ${
+                  isActive ? "text-ink" : "text-ink-inactive"
                 }`}
               >
                 <div
-                  className={`relative flex items-center justify-center h-[32px] w-[64px] rounded-full transition-colors ${
+                  className={`relative flex items-center justify-center h-[32px] w-[64px] rounded-full ${
                     isActive ? "bg-secondary-container text-on-secondary-container" : ""
                   }`}
                 >

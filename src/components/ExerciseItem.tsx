@@ -616,7 +616,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
                       <button
                         type="button"
                         onClick={handleUseTarget}
-                        className="h-[44px] px-4 rounded-full bg-primary text-on-primary hover:brightness-110 active:brightness-95 type-button-link inline-flex items-center gap-1.5 transition whitespace-nowrap"
+                        className="h-[44px] px-4 rounded-full bg-primary text-on-primary hover:brightness-110 active:brightness-95 type-button-link inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                       >
                         Use target
                       </button>
@@ -626,7 +626,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
                         type="button"
                         onClick={handleToggleRuleEditor}
                         aria-expanded={showRuleEditor}
-                        className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-1.5 transition whitespace-nowrap"
+                        className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                       >
                         <SlidersHorizontal size={14} strokeWidth={1.9} aria-hidden="true" />
                         Rule
@@ -748,14 +748,14 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="submit"
-                        className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button-link hover:brightness-110 transition"
+                        className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button-link hover:brightness-110 transition-colors"
                       >
                         Save rule
                       </button>
                       <button
                         type="button"
                         onClick={() => setShowRuleEditor(false)}
-                        className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-tab hover:brightness-110 transition"
+                        className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-tab hover:brightness-110 transition-colors"
                       >
                         Cancel
                       </button>
@@ -766,7 +766,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
                             onResetTarget(exercise.name.trim());
                             setShowRuleEditor(false);
                           }}
-                          className="h-[44px] px-4 rounded-full text-danger hover:bg-track type-tab inline-flex items-center gap-1 transition"
+                          className="h-[44px] px-4 rounded-full text-danger hover:bg-track type-tab inline-flex items-center gap-1 transition-colors"
                         >
                           <X size={14} aria-hidden="true" />
                           Reset to auto
@@ -877,7 +877,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
                 <button
                   type="button"
                   onClick={() => addSet(false)}
-                  className="flex-1 sm:flex-none h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-button-link inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
+                  className="flex-1 sm:flex-none h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-button-link inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
                 >
                   <Plus size={15} strokeWidth={2} aria-hidden="true" />
                   Add Set
@@ -885,7 +885,7 @@ const ExerciseItem: React.FC<ExerciseItemProps> = memo(
                 <button
                   type="button"
                   onClick={() => addSet(true)}
-                  className="h-[44px] px-4 rounded-full bg-surface-low text-ink-soft hover:bg-toggle active:brightness-95 type-tab inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
+                  className="h-[44px] px-4 rounded-full bg-surface-low text-ink-soft hover:bg-toggle active:brightness-95 type-tab inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
                 >
                   Warm-up
                 </button>

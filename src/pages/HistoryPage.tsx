@@ -127,7 +127,7 @@ export default function HistoryPage() {
         <button
           type="button"
           onClick={() => navigate("/log")}
-          className="h-[48px] px-6 m3-fab bg-primary text-on-primary type-button inline-flex items-center justify-center gap-2 hover:brightness-110 active:brightness-95 transition shrink-0"
+          className="h-[48px] px-6 m3-fab bg-primary text-on-primary type-button inline-flex items-center justify-center gap-2 hover:brightness-110 active:brightness-95 transition-colors shrink-0"
         >
           <Plus size={17} strokeWidth={2} aria-hidden="true" />
           Log session
@@ -191,7 +191,7 @@ export default function HistoryPage() {
                     <button
                       type="button"
                       onClick={() => handleOpen(workout.id)}
-                      className="h-[44px] sm:h-[40px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-1.5 transition"
+                      className="h-[44px] sm:h-[40px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-1.5 transition-colors"
                     >
                       <FolderOpen size={14} strokeWidth={1.8} aria-hidden="true" />
                       Open

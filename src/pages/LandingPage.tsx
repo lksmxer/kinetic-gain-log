@@ -211,7 +211,7 @@ export default function LandingPage() {
               type="button"
               onClick={() => setSettingsOpen(true)}
               aria-label="Open website settings"
-              className="hidden sm:inline-flex items-center gap-1.5 h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-tab hover:brightness-110 active:brightness-95 transition whitespace-nowrap"
+              className="hidden sm:inline-flex items-center gap-1.5 h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-tab hover:brightness-110 active:brightness-95 transition-colors whitespace-nowrap"
             >
               <Settings size={15} strokeWidth={1.8} aria-hidden="true" />
               Settings
@@ -220,7 +220,7 @@ export default function LandingPage() {
             <button
               type="button"
               onClick={() => navigate("/log")}
-              className="hidden sm:inline-flex items-center justify-center h-[44px] px-5 rounded-full bg-primary text-on-primary type-button hover:brightness-110 active:brightness-95 transition whitespace-nowrap"
+              className="hidden sm:inline-flex items-center justify-center h-[44px] px-5 rounded-full bg-primary text-on-primary type-button hover:brightness-110 active:brightness-95 transition-colors whitespace-nowrap"
             >
               Open workout log
             </button>
@@ -309,14 +309,14 @@ export default function LandingPage() {
               <button
                 type="button"
                 onClick={() => navigate("/log")}
-                className="h-[48px] px-7 rounded-full bg-primary text-on-primary type-button inline-flex items-center justify-center hover:brightness-110 active:brightness-95 transition"
+                className="h-[48px] px-7 rounded-full bg-primary text-on-primary type-button inline-flex items-center justify-center hover:brightness-110 active:brightness-95 transition-colors"
               >
                 Open workout log
               </button>
               <button
                 type="button"
                 onClick={handleLoadSampleSessions}
-                className="h-[48px] px-7 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-button inline-flex items-center justify-center transition"
+                className="h-[48px] px-7 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-button inline-flex items-center justify-center transition-colors"
               >
                 Load sample sessions
               </button>
@@ -554,14 +554,14 @@ export default function LandingPage() {
                 <button
                   type="button"
                   onClick={() => navigate("/progress")}
-                  className="h-[46px] px-6 rounded-full bg-primary text-on-primary type-button inline-flex items-center hover:brightness-110 active:brightness-95 transition"
+                  className="h-[46px] px-6 rounded-full bg-primary text-on-primary type-button inline-flex items-center hover:brightness-110 active:brightness-95 transition-colors"
                 >
                   Inspect Next Targets
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate("/settings")}
-                  className="h-[46px] px-5 rounded-full bg-secondary-container text-on-secondary-container type-tab inline-flex items-center hover:brightness-110 active:brightness-95 transition"
+                  className="h-[46px] px-5 rounded-full bg-secondary-container text-on-secondary-container type-tab inline-flex items-center hover:brightness-110 active:brightness-95 transition-colors"
                 >
                   Configure defaults
                 </button>
@@ -684,7 +684,7 @@ export default function LandingPage() {
               <button
                 type="button"
                 onClick={() => navigate("/log")}
-                className="h-[48px] px-7 rounded-full bg-primary text-on-primary type-button inline-flex items-center justify-center hover:brightness-110 active:brightness-95 transition whitespace-nowrap"
+                className="h-[48px] px-7 rounded-full bg-primary text-on-primary type-button inline-flex items-center justify-center hover:brightness-110 active:brightness-95 transition-colors whitespace-nowrap"
               >
                 Open workout log
               </button>
@@ -692,7 +692,7 @@ export default function LandingPage() {
                 href={RELEASES_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="h-[48px] px-6 rounded-full bg-surface-low text-ink type-button inline-flex items-center justify-center gap-2 hover:bg-toggle active:brightness-95 transition whitespace-nowrap"
+                className="h-[48px] px-6 rounded-full bg-surface-low text-ink type-button inline-flex items-center justify-center gap-2 hover:bg-toggle active:brightness-95 transition-colors whitespace-nowrap"
               >
                 <Download size={16} aria-hidden="true" />
                 Android APK

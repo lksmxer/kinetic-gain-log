@@ -135,7 +135,7 @@ const ImportDialog: React.FC<ImportDialogProps> = ({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-button-link inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition"
+                className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-button-link inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition-colors"
               >
                 <Upload size={15} strokeWidth={1.7} aria-hidden="true" />
                 Upload file
@@ -148,14 +148,14 @@ const ImportDialog: React.FC<ImportDialogProps> = ({
                   <button
                     type="button"
                     onClick={() => applyVault("replace")}
-                    className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-button-link hover:brightness-110 active:brightness-95 transition"
+                    className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-button-link hover:brightness-110 active:brightness-95 transition-colors"
                   >
                     Replace all
                   </button>
                   <button
                     type="button"
                     onClick={() => applyVault("merge")}
-                    className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button hover:brightness-110 active:brightness-95 transition"
+                    className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button hover:brightness-110 active:brightness-95 transition-colors"
                   >
                     Merge library
                   </button>
@@ -166,7 +166,7 @@ const ImportDialog: React.FC<ImportDialogProps> = ({
                     <button
                       type="button"
                       onClick={() => applyWorkout("save")}
-                      className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-button-link hover:brightness-110 active:brightness-95 transition"
+                      className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-button-link hover:brightness-110 active:brightness-95 transition-colors"
                     >
                       Save to history
                     </button>
@@ -175,7 +175,7 @@ const ImportDialog: React.FC<ImportDialogProps> = ({
                     type="button"
                     disabled={preview?.kind !== "workout"}
                     onClick={() => applyWorkout("open")}
-                    className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button hover:brightness-110 active:brightness-95 transition disabled:opacity-40"
+                    className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button hover:brightness-110 active:brightness-95 transition-colors disabled:opacity-40"
                   >
                     Open in log
                   </button>

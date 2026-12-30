@@ -340,7 +340,7 @@ export default function LogPage() {
   };
 
   const actionChip =
-    "min-h-[44px] sm:h-[40px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-1.5 transition whitespace-nowrap disabled:opacity-40";
+    "min-h-[44px] sm:h-[40px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-1.5 transition-colors whitespace-nowrap disabled:opacity-40";
 
   return (
     <div className="max-w-[960px] mx-auto px-4 sm:px-8 pt-6 sm:pt-10 pb-[188px] md:pb-[128px]">
@@ -372,7 +372,7 @@ export default function LogPage() {
             type="button"
             onClick={handleApplyTargets}
             disabled={!hasApplicableTargets}
-            className="min-h-[44px] sm:h-[40px] px-4 rounded-full bg-primary-container text-on-primary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-1.5 transition whitespace-nowrap disabled:opacity-40"
+            className="min-h-[44px] sm:h-[40px] px-4 rounded-full bg-primary-container text-on-primary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-1.5 transition-colors whitespace-nowrap disabled:opacity-40"
           >
             <ArrowUpRight size={15} strokeWidth={1.9} aria-hidden="true" />
             Apply next targets
@@ -533,7 +533,7 @@ export default function LogPage() {
               <button
                 type="button"
                 onClick={handleDriveSave}
-                className="hidden sm:inline-flex min-h-[44px] sm:h-[40px] px-4 rounded-full bg-primary-container text-on-primary-container hover:brightness-110 type-tab items-center gap-1.5 transition whitespace-nowrap"
+                className="hidden sm:inline-flex min-h-[44px] sm:h-[40px] px-4 rounded-full bg-primary-container text-on-primary-container hover:brightness-110 type-tab items-center gap-1.5 transition-colors whitespace-nowrap"
               >
                 <Cloud size={15} strokeWidth={1.8} aria-hidden="true" />
                 Save to Drive
@@ -615,7 +615,7 @@ export default function LogPage() {
               <button
                 type="button"
                 onClick={openAddExercisePicker}
-                className="h-[44px] px-6 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 transition"
+                className="h-[44px] px-6 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 transition-colors"
               >
                 <Plus size={16} strokeWidth={2} aria-hidden="true" />
                 Add Exercise
@@ -624,7 +624,7 @@ export default function LogPage() {
                 <button
                   type="button"
                   onClick={handleLoadDemo}
-                  className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 type-tab inline-flex items-center gap-2 transition"
+                  className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 type-tab inline-flex items-center gap-2 transition-colors"
                 >
                   <ListPlus size={15} strokeWidth={1.8} aria-hidden="true" />
                   Load 6-session demo
@@ -646,7 +646,7 @@ export default function LogPage() {
                           description: `Started ${tpl.name}.`,
                         });
                       }}
-                      className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-1.5 transition"
+                      className="h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-1.5 transition-colors"
                     >
                       <Copy size={14} strokeWidth={1.8} aria-hidden="true" />
                       {tpl.name}
@@ -696,7 +696,7 @@ export default function LogPage() {
               <button
                 type="button"
                 onClick={openAddExercisePicker}
-                className="h-[48px] px-6 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 type-button-link inline-flex items-center gap-2 transition"
+                className="h-[48px] px-6 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 type-button-link inline-flex items-center gap-2 transition-colors"
               >
                 <Plus size={16} strokeWidth={2} aria-hidden="true" />
                 Add Exercise

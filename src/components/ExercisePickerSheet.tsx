@@ -156,7 +156,7 @@ export const ExercisePickerSheet: React.FC<ExercisePickerSheetProps> = ({
               <button
                 type="button"
                 onClick={handleAddCustom}
-                className="w-full min-h-[44px] px-3 rounded-[12px] hover:brightness-105 type-button inline-flex items-center justify-between gap-2 transition"
+                className="w-full min-h-[44px] px-3 rounded-[12px] hover:brightness-105 type-button inline-flex items-center justify-between gap-2 transition-colors"
               >
                 <span className="inline-flex items-center gap-2 min-w-0 truncate">
                   <Plus size={16} strokeWidth={2} aria-hidden="true" />

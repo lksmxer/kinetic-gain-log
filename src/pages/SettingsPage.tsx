@@ -246,7 +246,7 @@ export default function SettingsPage() {
   };
 
   const rowBtn =
-    "h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 type-button-link inline-flex items-center gap-2 transition whitespace-nowrap disabled:opacity-40";
+    "h-[44px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 type-button-link inline-flex items-center gap-2 transition-colors whitespace-nowrap disabled:opacity-40";
 
   // Authentic Material You (M3) Switch: 52x32 thick track inside a 44px touch target wrapper
   const renderM3Switch = (checked: boolean, onToggle: () => void, label: string) => (
@@ -831,7 +831,7 @@ export default function SettingsPage() {
                   <button
                     type="button"
                     onClick={disconnect}
-                    className="h-[44px] sm:h-[40px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-tab hover:brightness-110 active:brightness-95 transition shrink-0"
+                    className="h-[44px] sm:h-[40px] px-4 rounded-full bg-secondary-container text-on-secondary-container type-tab hover:brightness-110 active:brightness-95 transition-colors shrink-0"
                   >
                     Disconnect
                   </button>
@@ -856,7 +856,7 @@ export default function SettingsPage() {
                     type="button"
                     disabled={status === "syncing"}
                     onClick={() => syncNow(false)}
-                    className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition disabled:opacity-50"
+                    className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition-colors disabled:opacity-50"
                   >
                     <RefreshCw
                       size={15}
@@ -919,7 +919,7 @@ export default function SettingsPage() {
                         setConfirmPull(false);
                         pullReplaceFromDrive();
                       }}
-                      className={`h-[44px] px-4 rounded-full type-button-link inline-flex items-center gap-2 transition active:brightness-95 ${
+                      className={`h-[44px] px-4 rounded-full type-button-link inline-flex items-center gap-2 transition-colors active:brightness-95 ${
                         confirmPull
                           ? "bg-primary text-on-primary"
                           : "bg-secondary-container text-on-secondary-container hover:brightness-110"
@@ -944,7 +944,7 @@ export default function SettingsPage() {
                     type="button"
                     disabled={status === "connecting" || !hasClientId}
                     onClick={connect}
-                    className="h-[44px] px-6 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition disabled:opacity-40"
+                    className="h-[44px] px-6 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition-colors disabled:opacity-40"
                   >
                     <Cloud size={16} strokeWidth={1.8} aria-hidden="true" />
                     {status === "connecting"
@@ -990,7 +990,7 @@ export default function SettingsPage() {
                       <button
                         type="button"
                         onClick={handleSaveClientId}
-                        className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-button-link transition shrink-0"
+                        className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-button-link transition-colors shrink-0"
                       >
                         Save ID
                       </button>
@@ -1011,7 +1011,7 @@ export default function SettingsPage() {
                               type="button"
                               onClick={handleCopyOrigin}
                               aria-label="Copy origin URL"
-                              className="h-[44px] sm:h-[38px] px-3.5 rounded-full bg-primary-container text-on-primary-container hover:brightness-110 active:brightness-95 inline-flex items-center gap-1.5 type-tab transition"
+                              className="h-[44px] sm:h-[38px] px-3.5 rounded-full bg-primary-container text-on-primary-container hover:brightness-110 active:brightness-95 inline-flex items-center gap-1.5 type-tab transition-colors"
                             >
                               {copiedOrigin ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
                               {copiedOrigin ? "Copied" : "Copy"}
@@ -1129,7 +1129,7 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={handleLoadDemo}
-                className={`h-[44px] px-4 rounded-full type-button-link inline-flex items-center gap-2 transition active:brightness-95 ${
+                className={`h-[44px] px-4 rounded-full type-button-link inline-flex items-center gap-2 transition-colors active:brightness-95 ${
                   confirmDemo
                     ? "bg-primary text-on-primary"
                     : "bg-secondary-container text-on-secondary-container hover:brightness-110"
@@ -1340,7 +1340,7 @@ export default function SettingsPage() {
                   <button
                     type="button"
                     onClick={() => void updater.restartToApply()}
-                    className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition"
+                    className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition-colors"
                   >
                     Restart now
                   </button>
@@ -1348,7 +1348,7 @@ export default function SettingsPage() {
                   <button
                     type="button"
                     onClick={() => void updater.startDownload()}
-                    className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition"
+                    className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition-colors"
                   >
                     <Download size={15} aria-hidden="true" />
                     {updater.updateKind === "apk"
@@ -1364,7 +1364,7 @@ export default function SettingsPage() {
                 href={RELEASES_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition"
+                className="h-[44px] px-5 rounded-full bg-primary text-on-primary type-button inline-flex items-center gap-2 hover:brightness-110 active:brightness-95 transition-colors"
               >
                 <Download size={15} aria-hidden="true" />
                 Android APK Releases

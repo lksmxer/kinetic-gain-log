@@ -83,7 +83,7 @@ export default function TimerPage() {
             type="button"
             onClick={() => adjustSeconds(-15)}
             aria-label="Subtract 15 seconds"
-            className="h-[48px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 type-key transition tabular-nums"
+            className="h-[48px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 type-key transition-colors tabular-nums"
           >
             -15s
           </button>
@@ -107,7 +107,7 @@ export default function TimerPage() {
             type="button"
             onClick={reset}
             aria-label="Reset timer"
-            className="h-[48px] w-[48px] rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 inline-flex items-center justify-center transition"
+            className="h-[48px] w-[48px] rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 inline-flex items-center justify-center transition-colors"
           >
             <RotateCcw size={18} strokeWidth={1.8} aria-hidden="true" />
           </button>
@@ -116,7 +116,7 @@ export default function TimerPage() {
             type="button"
             onClick={() => adjustSeconds(15)}
             aria-label="Add 15 seconds"
-            className="h-[48px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 type-key transition tabular-nums"
+            className="h-[48px] px-4 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 type-key transition-colors tabular-nums"
           >
             +15s
           </button>
@@ -165,7 +165,7 @@ export default function TimerPage() {
           <button
             type="button"
             onClick={() => setSoundEnabled(!soundEnabled)}
-            className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-2 transition"
+            className="h-[44px] px-5 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-tab inline-flex items-center gap-2 transition-colors"
           >
             {soundEnabled ? (
               <Volume2 size={16} strokeWidth={1.8} aria-hidden="true" />
