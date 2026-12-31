@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ChevronDown,
@@ -6,6 +6,7 @@ import {
   Menu,
   Moon,
   Settings,
+  Smartphone,
   Sun,
   X,
 } from "lucide-react";
@@ -13,6 +14,12 @@ import { BrandMark } from "@/components/BrandMark";
 import { SettingsSheet } from "@/components/SettingsSheet";
 import { useTheme } from "@/hooks/use-theme";
 import { useWorkoutStore } from "@/lib/store";
+import { OBTAINIUM_ADD_URL } from "@/lib/appUpdater";
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
 
 const FAQ_ITEMS = [
   {
@@ -115,6 +122,7 @@ const SESSION_PREVIEWS = [
 
 const RELEASES_URL = "https://github.com/lksmxer/kinetic-gain-log/releases";
 const REPO_URL = "https://github.com/lksmxer/kinetic-gain-log";
+const APP_VERSION = __APP_VERSION__;
 
 export default function LandingPage() {
   const navigate = useNavigate();
@@ -124,12 +132,58 @@ export default function LandingPage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [activeSessionId, setActiveSessionId] = useState<string>("push");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   const activePreview =
     SESSION_PREVIEWS.find((s) => s.id === activeSessionId) ?? SESSION_PREVIEWS[0];
+  const hasSavedWorkouts = workouts.length > 0;
 
-  const handleLoadSampleSessions = () => {
-    if (workouts.length === 0) {
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+    const handlePointerDown = (e: MouseEvent) => {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handlePointerDown);
+    };
+  }, [menuOpen]);
+
+  useEffect(() => {
+    const handleBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    const handleInstalled = () => setInstallPrompt(null);
+    window.addEventListener("beforeinstallprompt", handleBeforeInstall);
+    window.addEventListener("appinstalled", handleInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
+      window.removeEventListener("appinstalled", handleInstalled);
+    };
+  }, []);
+
+  const handleInstallPwa = async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    await installPrompt.userChoice.catch(() => null);
+    setInstallPrompt(null);
+  };
+
+  const handleSecondaryCta = () => {
+    if (!hasSavedWorkouts) {
       loadDemoData();
     }
     navigate("/progress");
@@ -146,7 +200,7 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-canvas text-ink overflow-x-hidden">
+    <div className="min-h-[100dvh] bg-canvas text-ink overflow-x-clip">
       <a
         href="#main-content"
         onClick={(e) => {
@@ -161,7 +215,7 @@ export default function LandingPage() {
       </a>
 
       {/* Landing Header (single blurred layer per view, R-10) */}
-      <header className="sticky top-0 z-40 h-[68px] kinetic-frosted-bar">
+      <header ref={headerRef} className="sticky top-0 z-40 h-[68px] kinetic-frosted-bar">
         <div className="max-w-[1200px] mx-auto h-full px-5 sm:px-10 lg:px-14 flex items-center justify-between gap-3">
           <button
             type="button"
@@ -177,7 +231,7 @@ export default function LandingPage() {
 
           <nav className="hidden lg:flex items-center gap-1" aria-label="Landing sections">
             {[
-              { id: "preview", label: "Overview" },
+              { id: "preview", label: "Screens" },
               { id: "features", label: "Progression" },
               { id: "faq", label: "Questions" },
             ].map((item) => (
@@ -222,10 +276,11 @@ export default function LandingPage() {
               onClick={() => navigate("/log")}
               className="hidden sm:inline-flex items-center justify-center h-[44px] px-5 rounded-full bg-primary text-on-primary type-button hover:brightness-110 active:brightness-95 transition-colors whitespace-nowrap"
             >
-              Open workout log
+              Open log
             </button>
 
             <button
+              ref={menuButtonRef}
               type="button"
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
@@ -246,7 +301,7 @@ export default function LandingPage() {
         {menuOpen ? (
           <div className="lg:hidden border-b border-hairline bg-canvas px-5 py-4 space-y-2 shadow-stuck">
             {[
-              { id: "preview", label: "Overview" },
+              { id: "preview", label: "Screens" },
               { id: "features", label: "Progression" },
               { id: "faq", label: "Questions" },
             ].map((item) => (
@@ -271,16 +326,6 @@ export default function LandingPage() {
                 <Settings size={15} aria-hidden="true" />
                 Website settings &amp; theme
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMenuOpen(false);
-                  navigate("/log");
-                }}
-                className="w-full h-[46px] rounded-full bg-primary text-on-primary type-button inline-flex items-center justify-center"
-              >
-                Open workout log
-              </button>
               <a
                 href={RELEASES_URL}
                 target="_blank"
@@ -288,7 +333,7 @@ export default function LandingPage() {
                 className="w-full h-[46px] rounded-full border border-key-border bg-track text-ink type-button-link inline-flex items-center justify-center gap-2"
               >
                 <Download size={15} aria-hidden="true" />
-                Android APK releases
+                Android APK (v{APP_VERSION})
               </a>
             </div>
           </div>
@@ -315,12 +360,28 @@ export default function LandingPage() {
               </button>
               <button
                 type="button"
-                onClick={handleLoadSampleSessions}
+                onClick={handleSecondaryCta}
                 className="h-[48px] px-7 rounded-full bg-secondary-container text-on-secondary-container hover:brightness-110 active:brightness-95 type-button inline-flex items-center justify-center transition-colors"
               >
-                Load sample sessions
+                {hasSavedWorkouts ? "View your progress" : "Load sample sessions"}
               </button>
             </div>
+            <p className="type-key text-ink-subtle mt-5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+              <a
+                href={RELEASES_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-accent-text hover:underline"
+              >
+                v{APP_VERSION}
+              </a>
+              <span aria-hidden="true">·</span>
+              <span>No account required</span>
+              <span aria-hidden="true">·</span>
+              <span>Works offline</span>
+              <span aria-hidden="true">·</span>
+              <span>Android APK &amp; iPhone PWA</span>
+            </p>
           </div>
 
           {/* Tonal Interactive Session Preview Frame */}
@@ -442,98 +503,65 @@ export default function LandingPage() {
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
             <div className="lg:col-span-5">
-              <p className="type-mono text-accent-text mb-2">History and analytics</p>
+              <p className="type-mono text-accent-text mb-2">Inside the app</p>
               <h2 className="type-heading-lg text-ink">
-                Every session in one searchable list.
+                Real screens, built for one thumb.
               </h2>
             </div>
             <div className="lg:col-span-6 lg:col-start-7">
               <p className="type-body-lg text-ink-muted">
-                Reopen past training blocks, repeat your last session in one tap, and inspect estimated 1RM curves and tonnage from the built-in 6-session sample or your own logs.
+                Every screenshot below comes straight from the built-in 6-session sample block — live PR badges, single effort slider, weekly muscle sets, and 5-tab mobile navigation.
               </p>
             </div>
           </div>
 
-          <div className="mt-10 rounded-[28px] bg-track overflow-hidden grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-            <div className="divide-y divide-hairline">
-              {SESSION_PREVIEWS.map((s) => {
-                const selected = s.id === activePreview.id;
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => setActiveSessionId(s.id)}
-                    aria-pressed={selected}
-                    className={`w-full text-left px-6 py-5 min-h-[72px] flex items-center justify-between gap-3 transition-colors ${
-                      selected
-                        ? "bg-primary-container text-on-primary-container"
-                        : "hover:bg-toggle text-ink"
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <p className="type-subtitle truncate">{s.name}</p>
-                      <p
-                        className={`type-key mt-0.5 tabular-nums ${
-                          selected ? "text-on-primary-container opacity-85" : "text-ink-muted"
-                        }`}
-                      >
-                        {s.meta}
-                      </p>
-                    </div>
-                    <span
-                      className={`type-key tabular-nums shrink-0 ${
-                        selected ? "text-on-primary-container" : "text-ink-inactive"
-                      }`}
-                    >
-                      {s.volume}
-                    </span>
-                  </button>
-                );
-              })}
+          <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <div className="lg:col-span-8 flex flex-col gap-5">
+              <figure className="m3-card p-3 sm:p-4 space-y-2.5">
+                <img
+                  src="./screenshots/log.png"
+                  alt="KineticLog active workout logger showing Bench Press target, Prev history hint, effort slider, and live Weight PR badges"
+                  width={1280}
+                  height={800}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-auto rounded-[16px] bg-canvas"
+                />
+                <figcaption className="type-key text-ink-muted px-1">
+                  Active logger with live <span className="text-ink">Weight PR</span> badges, tappable <span className="text-ink">Prev:</span> history hints, and a single RIR/RPE slider.
+                </figcaption>
+              </figure>
+
+              <figure className="m3-card p-3 sm:p-4 space-y-2.5">
+                <img
+                  src="./screenshots/progress-volume.png"
+                  alt="KineticLog Volume Analysis view showing working sets by muscle group with 7 days and 30 days toggle"
+                  width={1280}
+                  height={800}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-auto rounded-[16px] bg-canvas"
+                />
+                <figcaption className="type-key text-ink-muted px-1">
+                  Weekly muscle volume breakdown across <span className="text-ink">7 days</span> or <span className="text-ink">30 days</span> — warm-ups excluded automatically.
+                </figcaption>
+              </figure>
             </div>
 
-            <div className="p-6 sm:p-8 bg-surface-low flex flex-col justify-between gap-6">
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="type-mono text-ink-eyebrow">
-                    Sample 6-session block · {activePreview.date}
-                  </p>
-                  <span className="inline-flex items-center h-[26px] px-3 rounded-[10px] bg-secondary-container text-on-secondary-container type-key font-medium tabular-nums">
-                    {activePreview.volume}
-                  </span>
-                </div>
-                <h3 className="type-heading-md text-ink mt-2">{activePreview.name}</h3>
-                <p className="type-body-sm text-accent-text mt-2 tabular-nums">
-                  {activePreview.topSet} · {activePreview.e1rm}
-                </p>
-
-                <ul className="mt-5 space-y-2">
-                  {activePreview.lifts.map((lift) => (
-                    <li
-                      key={lift}
-                      className="type-body-sm text-ink-soft pl-4 relative before:content-[''] before:w-1.5 before:h-1.5 before:rounded-full before:bg-primary before:absolute before:left-0 before:top-[8px]"
-                    >
-                      {lift}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-hairline">
-                <div>
-                  <p className="type-key text-ink-muted">Sample peak e1RM</p>
-                  <p className="type-title text-ink tabular-nums mt-0.5">143.4 kg</p>
-                </div>
-                <div>
-                  <p className="type-key text-ink-muted">Sample block vol</p>
-                  <p className="type-title text-ink tabular-nums mt-0.5">16,313 kg</p>
-                </div>
-                <div>
-                  <p className="type-key text-ink-muted">Sample streak</p>
-                  <p className="type-title text-accent-text tabular-nums mt-0.5">3 days</p>
-                </div>
-              </div>
-            </div>
+            <figure className="lg:col-span-4 m3-card p-3 sm:p-4 flex flex-col justify-between gap-2.5">
+              <img
+                src="./screenshots/mobile.png"
+                alt="KineticLog 390px mobile logger showing thumb steppers, effort slider, live Weight PR badge, and bottom navigation bar"
+                width={390}
+                height={844}
+                loading="lazy"
+                decoding="async"
+                className="w-full max-w-[320px] mx-auto h-auto rounded-[20px] bg-canvas"
+              />
+              <figcaption className="type-key text-ink-muted px-1 text-center lg:text-left">
+                390px mobile view with <span className="text-ink">44px</span> tap targets, floating Save bar, and zero-account offline storage.
+              </figcaption>
+            </figure>
           </div>
         </section>
 
@@ -670,32 +698,49 @@ export default function LandingPage() {
         </section>
 
         <section className="max-w-[1200px] mx-auto px-5 sm:px-10 lg:px-14 pb-14 sm:pb-20">
-          <div className="rounded-[28px] bg-primary-container text-on-primary-container p-8 sm:p-12 flex flex-col md:flex-row md:items-center justify-between gap-8">
+          <div className="rounded-[28px] bg-primary-container text-on-primary-container p-8 sm:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
             <div className="max-w-[540px]">
-              <p className="type-mono opacity-85 mb-2">Web · PWA · Android APK</p>
+              <p className="type-mono opacity-85 mb-2">
+                Web · iPhone PWA · Android APK · v{APP_VERSION}
+              </p>
               <h2 className="type-heading-lg">
-                Open the log without creating an account.
+                Get KineticLog on every device you lift with.
               </h2>
               <p className="type-body opacity-90 mt-3">
-                Run it in your browser or install the latest Android APK release from GitHub. Export JSON backups or connect Google Drive whenever you want sync.
+                No account or App Store needed. On iPhone: open in Safari, tap Share → Add to Home Screen. Android APKs include SLSA build provenance and in-app OTA updates.
               </p>
             </div>
-            <div className="flex flex-col sm:flex-row gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={() => navigate("/log")}
-                className="h-[48px] px-7 rounded-full bg-primary text-on-primary type-button inline-flex items-center justify-center hover:brightness-110 active:brightness-95 transition-colors whitespace-nowrap"
-              >
-                Open workout log
-              </button>
+            <div className="flex flex-wrap gap-3 shrink-0">
+              {installPrompt ? (
+                <button
+                  type="button"
+                  onClick={() => void handleInstallPwa()}
+                  className="h-[48px] px-6 rounded-full bg-primary text-on-primary type-button inline-flex items-center justify-center gap-2 hover:brightness-110 active:brightness-95 transition-colors whitespace-nowrap"
+                >
+                  <Smartphone size={16} aria-hidden="true" />
+                  Install app
+                </button>
+              ) : null}
               <a
                 href={RELEASES_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="h-[48px] px-6 rounded-full bg-surface-low text-ink type-button inline-flex items-center justify-center gap-2 hover:bg-toggle active:brightness-95 transition-colors whitespace-nowrap"
+                className={`h-[48px] px-6 rounded-full type-button inline-flex items-center justify-center gap-2 hover:brightness-110 active:brightness-95 transition-colors whitespace-nowrap ${
+                  installPrompt
+                    ? "bg-surface-low text-ink hover:bg-toggle"
+                    : "bg-primary text-on-primary"
+                }`}
               >
                 <Download size={16} aria-hidden="true" />
-                Android APK
+                Android APK (v{APP_VERSION})
+              </a>
+              <a
+                href={OBTAINIUM_ADD_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="h-[48px] px-6 rounded-full bg-surface-low text-ink type-button inline-flex items-center justify-center gap-2 hover:bg-toggle active:brightness-95 transition-colors whitespace-nowrap"
+              >
+                Obtainium
               </a>
             </div>
           </div>

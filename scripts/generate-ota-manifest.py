@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 import zipfile
 
-EXCLUDED_FILES = {"sw.js", "version.json", "web-bundle.zip"}
+EXCLUDED_FILES = {"sw.js", "version.json", "web-bundle.zip", "og-preview.png", "sitemap.xml"}
 HOSTED_BASE = "https://lksmxer.github.io/kinetic-gain-log"
 REPO_BASE = "https://github.com/lksmxer/kinetic-gain-log"
 
@@ -45,7 +45,9 @@ def main() -> int:
         (
             p
             for p in dist_dir.rglob("*")
-            if p.is_file() and p.relative_to(dist_dir).as_posix() not in EXCLUDED_FILES
+            if p.is_file()
+            and (rel := p.relative_to(dist_dir).as_posix()) not in EXCLUDED_FILES
+            and not rel.startswith("screenshots/")
         ),
         key=lambda p: p.relative_to(dist_dir).as_posix(),
     )
