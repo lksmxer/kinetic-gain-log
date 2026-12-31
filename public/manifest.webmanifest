@@ -2,7 +2,7 @@
   "name": "KineticLog: Strength & Workout Tracker",
   "short_name": "KineticLog",
   "description": "Local-first strength and workout tracker with algorithmic next-workout weight targets, Material You themes, RIR/RPE logging, warm-up sets, rest timer, progress charts, and optional Google Drive sync.",
-  "start_url": "./#/log",
+  "start_url": "./",
   "id": "./",
   "scope": "./",
   "display": "standalone",

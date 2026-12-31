@@ -34,17 +34,51 @@
     <meta name="apple-mobile-web-app-title" content="KineticLog" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>KineticLog: Strength &amp; Workout Tracker</title>
+    <link rel="canonical" href="https://lksmxer.github.io/kinetic-gain-log/" />
     <meta
       name="description"
       content="Local-first strength and workout tracker with algorithmic next-workout weight targets, Google Material You themes, RIR or RPE logging, warm-up set tracking, rest timer, progress charts, and optional Google Drive sync."
     />
+    <meta property="og:site_name" content="KineticLog" />
+    <meta property="og:url" content="https://lksmxer.github.io/kinetic-gain-log/" />
     <meta property="og:title" content="KineticLog: Strength & Workout Tracker" />
     <meta
       property="og:description"
       content="Log sets, reps, effort, warm-ups, PRs, and volume with automatic next-workout weight targets and optional Google Drive sync."
     />
     <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content="https://lksmxer.github.io/kinetic-gain-log/og-preview.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="800" />
+    <meta
+      property="og:image:alt"
+      content="KineticLog dark Material You interface showing an interactive Push A session preview and auto-selected progression model."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="KineticLog: Strength & Workout Tracker" />
+    <meta
+      name="twitter:description"
+      content="Local-first strength tracker with automatic next-workout targets, live PR badges, rest timer, Android APK, iPhone PWA, and optional Google Drive sync."
+    />
+    <meta name="twitter:image" content="https://lksmxer.github.io/kinetic-gain-log/og-preview.png" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "KineticLog",
+        "url": "https://lksmxer.github.io/kinetic-gain-log/",
+        "applicationCategory": "HealthApplication",
+        "operatingSystem": "Web, Android, iOS",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "license": "https://github.com/lksmxer/kinetic-gain-log/blob/main/LICENSE",
+        "description": "Local-first strength and workout tracker with algorithmic next-workout weight targets, 405+ exercises, live PR detection, rest timer, progress charts, and optional Google Drive sync."
+      }
+    </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -60,10 +94,20 @@
   <body>
     <div id="root"></div>
     <noscript>
-      <main style="max-width:720px;margin:0 auto;padding:32px 20px;font-family:system-ui,sans-serif">
-        <h1>KineticLog</h1>
-        <p>Local-first strength and workout tracker with optional Google Drive sync. Enable JavaScript to run the app.</p>
-        <p><a href="./privacy.html">Privacy Policy</a></p>
+      <main style="max-width:720px;margin:0 auto;padding:40px 20px;font-family:system-ui,-apple-system,sans-serif;line-height:1.5">
+        <h1>KineticLog: Strength &amp; Workout Tracker</h1>
+        <p>Local-first strength and workout tracker for the browser, iPhone Home Screen PWA, and Android APK. No account required, no ads, works completely offline.</p>
+        <ul>
+          <li>Fast one-thumb logging with 405+ exercises, custom lifts, warm-up toggles, and a single RIR/RPE slider.</li>
+          <li>Algorithmic next-workout weight targets (Linear, Double Progression, Top-Set RIR) and live PR detection.</li>
+          <li>Progress charts, weekly muscle volume breakdown, rest timer, JSON/CSV backups, and optional Google Drive sync (<code>drive.file</code> scope).</li>
+        </ul>
+        <p>Enable JavaScript to launch KineticLog, or explore the project links below.</p>
+        <p>
+          <a href="https://github.com/lksmxer/kinetic-gain-log/releases/latest">Download Android APK</a> ·
+          <a href="https://github.com/lksmxer/kinetic-gain-log">GitHub</a> ·
+          <a href="./privacy.html">Privacy Policy</a>
+        </p>
       </main>
     </noscript>
     <script type="module" src="/src/main.tsx"></script>

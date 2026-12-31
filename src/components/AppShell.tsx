@@ -82,12 +82,12 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       : status === "syncing"
       ? "Syncing Google Drive"
       : status === "connected"
-      ? "Google Drive synced"
+      ? "Google Drive synced — open sync settings"
       : status === "expired" || status === "error"
       ? "Reconnect Google Drive"
       : hasClientId
       ? "Sign in with Google to sync Drive"
-      : "Open Google Drive sync settings";
+      : "Set up Google Drive sync";
 
   const cloudPillClass =
     status === "connected" || status === "syncing"
@@ -178,7 +178,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               aria-label={cloudPillAria}
               title={
                 status === "connected"
-                  ? account?.emailAddress || "Google Drive connected"
+                  ? account?.emailAddress
+                    ? `${account.emailAddress} · Open Drive settings`
+                    : "Open Google Drive sync settings"
                   : cloudPillAria
               }
               className={`h-[44px] w-[44px] sm:w-auto px-0 sm:px-3.5 rounded-full type-tab inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap active:brightness-95 disabled:opacity-60 shrink-0 ${cloudPillClass}`}
